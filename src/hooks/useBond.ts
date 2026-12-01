@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiFetch, ApiError } from '../api/client'
-import type { ApiResponse, Bond, operations } from '../api/types'
-
-type BondResponse = ApiResponse<operations['getBond']>
+import { ApiError } from '../api/client'
+import { getBond } from '../api/operations'
+import type { Bond } from '../api/types'
 
 export interface UseBondResult {
   /** Bond payload from `GET /bonds/:id`, or null before/after a failed fetch. */
@@ -57,10 +56,7 @@ export function useBond(id: string | undefined): UseBondResult {
     setData((current) => (current?.id !== targetId ? null : current))
 
     try {
-      const result = await apiFetch<BondResponse>(
-        `/bonds/${encodeURIComponent(targetId)}`,
-        { signal: controller.signal }
-      )
+      const result = await getBond({ id: targetId }, { signal: controller.signal })
 
       if (!mountedRef.current || fetchId !== fetchIdRef.current) {
         return

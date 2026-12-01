@@ -1,0 +1,115 @@
+/**
+ * Typed operation wrappers for every endpoint declared in `/openapi.yaml`.
+ *
+ * Each function maps 1:1 to an OpenAPI `operationId`, builds and encodes the
+ * path/query string from generated parameter types, and delegates transport,
+ * rate-limiting, session-epoch checks, and runtime validation to `apiFetch`.
+ *
+ * When a new operation is added to `openapi.yaml`, add a matching wrapper here
+ * and register it in `apiOperations` — `src/api/operations.test.ts` fails if
+ * any spec operation is left unwrapped.
+ */
+
+import { apiFetch, type ApiFetchOptions } from './client'
+import type {
+  ApiPathParams,
+  ApiQueryParams,
+  ApiRequestBody,
+  ApiResponse,
+  operations,
+} from './types'
+
+/** Per-request client options accepted by operation wrappers (method/body are owned by the wrapper). */
+export type OperationOptions<T> = Omit<ApiFetchOptions<T>, 'method' | 'body'>
+
+function buildQueryString(params?: Record<string, string | number | boolean | undefined>): string {
+  if (!params) return ''
+  const searchParams = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') {
+      searchParams.set(key, String(value))
+    }
+  }
+  const query = searchParams.toString()
+  return query ? `?${query}` : ''
+}
+
+/** `GET /trust-score/{address}` — Retrieve trust score for a Stellar address. */
+export function getTrustScore(
+  params: ApiPathParams<operations['getTrustScore']>,
+  options?: OperationOptions<ApiResponse<operations['getTrustScore']>>
+): Promise<ApiResponse<operations['getTrustScore']>> {
+  return apiFetch<ApiResponse<operations['getTrustScore']>>(
+    `/trust-score/${encodeURIComponent(params.address)}`,
+    options
+  )
+}
+
+/** `GET /trust-score/{address}/history` — Retrieve trust score history for a Stellar address. */
+export function getTrustScoreHistory(
+  params: ApiPathParams<operations['getTrustScoreHistory']>,
+  options?: OperationOptions<ApiResponse<operations['getTrustScoreHistory']>>
+): Promise<ApiResponse<operations['getTrustScoreHistory']>> {
+  return apiFetch<ApiResponse<operations['getTrustScoreHistory']>>(
+    `/trust-score/${encodeURIComponent(params.address)}/history`,
+    options
+  )
+}
+
+/** `GET /transactions` — List recent protocol transactions. */
+export function listTransactions(
+  params?: ApiQueryParams<operations['listTransactions']>,
+  options?: OperationOptions<ApiResponse<operations['listTransactions']>>
+): Promise<ApiResponse<operations['listTransactions']>> {
+  return apiFetch<ApiResponse<operations['listTransactions']>>(
+    `/transactions${buildQueryString(params)}`,
+    options
+  )
+}
+
+/** `GET /bonds` — List bonds for the authenticated wallet. */
+export function listBonds(
+  params?: ApiQueryParams<operations['listBonds']>,
+  options?: OperationOptions<ApiResponse<operations['listBonds']>>
+): Promise<ApiResponse<operations['listBonds']>> {
+  return apiFetch<ApiResponse<operations['listBonds']>>(
+    `/bonds${buildQueryString(params)}`,
+    options
+  )
+}
+
+/** `GET /bonds/{id}` — Retrieve a single bond by ID. */
+export function getBond(
+  params: ApiPathParams<operations['getBond']>,
+  options?: OperationOptions<ApiResponse<operations['getBond']>>
+): Promise<ApiResponse<operations['getBond']>> {
+  return apiFetch<ApiResponse<operations['getBond']>>(
+    `/bonds/${encodeURIComponent(params.id)}`,
+    options
+  )
+}
+
+/** `PATCH /settings` — Update authenticated wallet settings. */
+export function updateSettings(
+  body: ApiRequestBody<operations['updateSettings']>,
+  options?: OperationOptions<void>
+): Promise<void> {
+  return apiFetch<void>('/settings', {
+    ...options,
+    method: 'PATCH',
+    body: { ...body },
+  })
+}
+
+/**
+ * Registry of all wrapped operations, statically checked against `keyof operations`
+ * and verified at test time against every `operationId` in `openapi.yaml`.
+ */
+export const apiOperations = {
+  getTrustScore,
+  getTrustScoreHistory,
+  listTransactions,
+  listBonds,
+  getBond,
+  updateSettings,
+} as const satisfies Record<keyof operations, (...args: never[]) => Promise<unknown>>

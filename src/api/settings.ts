@@ -1,4 +1,4 @@
-import { apiFetch } from './client'
+import { updateSettings as patchSettings } from './operations'
 import type { SettingsBlob } from '../lib/settingsSchema'
 import { enqueueSettings } from '../lib/offlineOutbox'
 
@@ -38,11 +38,7 @@ export async function updateSettings(
   signal?: AbortSignal,
 ): Promise<UpdateSettingsResult> {
   try {
-    await apiFetch<void>('/settings', {
-      method: 'PATCH',
-      body: settings as unknown as Record<string, unknown>,
-      signal,
-    })
+    await patchSettings(settings, { signal })
     return 'synced'
   } catch (error) {
     if (isNetworkError(error)) {

@@ -85,8 +85,18 @@ export default function Transactions() {
 
   const { network: settingsNetwork } = useSettings()
   const { address: walletAddress, network: walletNetwork } = useWallet()
-  const { data, isLoading, error, refetch, page, totalPages, hasNextPage, goToPage, prefetchPage, pendingTimeouts } =
-    useTransactions()
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+    page,
+    totalPages,
+    hasNextPage,
+    goToPage,
+    prefetchPage,
+    pendingTimeouts,
+  } = useTransactions()
   const { addToast } = useToast()
   const [filter, setFilter] = useState<StatusFilter>('all')
   // Column sort is client-side and applies to the loaded page only. `null`
@@ -257,10 +267,7 @@ export default function Transactions() {
       0,
       Math.floor(rowsScrollTop / TRANSACTIONS_VIRTUAL_ROW_HEIGHT) - TRANSACTIONS_VIRTUAL_OVERSCAN
     )
-    const end = Math.min(
-      filtered.length,
-      start + visibleCount + TRANSACTIONS_VIRTUAL_OVERSCAN * 2
-    )
+    const end = Math.min(filtered.length, start + visibleCount + TRANSACTIONS_VIRTUAL_OVERSCAN * 2)
 
     return { start, end }
   }, [filtered.length, rowsScrollTop, shouldVirtualizeRows])
@@ -506,7 +513,9 @@ export default function Transactions() {
             disabled={isExportingAll}
             data-testid={TEST_IDS.TX_EXPORT_ALL_BUTTON}
           >
-            {isExportingAll ? t('transactions.exportAll.exporting') : t('transactions.exportAll.button')}
+            {isExportingAll
+              ? t('transactions.exportAll.exporting')
+              : t('transactions.exportAll.button')}
           </Button>
         )}
       </div>
@@ -529,6 +538,9 @@ export default function Transactions() {
           {timeoutCount === 1
             ? '1 pending transaction is taking longer than expected to confirm. It will keep retrying in the background — you can refresh the page or check it on a block explorer.'
             : `${timeoutCount} pending transactions are taking longer than expected to confirm. They will keep retrying in the background — you can refresh the page or check them on a block explorer.`}
+        </div>
+      )}
+
       {isExportingAll && (
         <div
           className="transactions__exportStatus"
@@ -712,69 +724,6 @@ export default function Transactions() {
           {filtered.length === 0 ? (
             <p className="transactions__noResults">{t('transactions.filters.noResults')}</p>
           ) : (
-            <table className="transactions__table" aria-label="Transaction history">
-              <thead>
-                <tr>
-                  <th scope="col" className="transactions__selectHeader">
-                    <input
-                      ref={selectAllRef}
-                      type="checkbox"
-                      data-testid={TEST_IDS.TX_SELECT_ALL_CHECKBOX}
-                      checked={allFilteredSelected}
-                      onChange={toggleSelectAll}
-                      aria-label={t('transactions.bulk.selectAll')}
-                    />
-                  </th>
-                  {renderSortHeader('type', t('transactions.table.type'))}
-                  {renderSortHeader('amount', t('transactions.table.amount'))}
-                  {renderSortHeader('status', t('transactions.table.status'))}
-                  {renderSortHeader('date', t('transactions.table.when'))}
-                  <th scope="col">{t('transactions.table.transaction')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((tx) => {
-                  const selected = isRowSelected(tx.id)
-                  return (
-                    <tr
-                      key={tx.id}
-                      data-selected={selected ? 'true' : undefined}
-                      className={selected ? 'transactions__row--selected' : undefined}
-                    >
-                      <td data-label="Select" className="transactions__selectCell">
-                        <input
-                          type="checkbox"
-                          checked={selected}
-                          onChange={() => toggleRow(tx.id)}
-                          aria-label={t('transactions.bulk.selectLabel', { id: tx.id })}
-                        />
-                      </td>
-                      <td data-label="Type" className="transactions__type">
-                        {tx.type}
-                      </td>
-                      <td data-label="Amount">
-                        {tx.amountUsdc != null ? formatUsdc(tx.amountUsdc) : '—'}
-                      </td>
-                      <td data-label="Status">
-                        <Badge variant={STATUS_BADGE_MAP[tx.status]} label={tx.status} />
-                      </td>
-                      <td data-label="When">
-                        <time dateTime={tx.timestamp}>{relativeTime(tx.timestamp)}</time>
-                      </td>
-                      <td data-label="Transaction">
-                        <AddressDisplay address={tx.hash} className="transactions__hash" />{' '}
-                        <a
-                          href={explorerUrl(getTxNetwork(tx), tx.hash)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="transactions__explorerLink"
-                          aria-label={t('transactions.table.viewOnExplorer', {
-                            hash: truncateAddress(tx.hash),
-                          })}
-                        >
-                          {t('transactions.table.viewLink')}
-                        </a>
-                      </td>
             <div
               style={
                 shouldVirtualizeRows

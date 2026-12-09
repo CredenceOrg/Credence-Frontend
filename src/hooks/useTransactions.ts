@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { apiFetch, ApiError, ApiSessionConflictError, getIdentityEpoch } from '../api/client'
-import type { ApiResponse, operations, Transaction } from '../api/types'
+import { ApiError, ApiSessionConflictError, getIdentityEpoch } from '../api/client'
+import { listTransactions } from '../api/operations'
+import type { Transaction } from '../api/types'
+import { validateTransactionList } from '../api/validators'
 import { getTransaction } from '../lib/horizon'
 import { useWallet } from '../context/WalletContext'
 import { useSettings } from '../context/SettingsContext'
@@ -39,8 +41,6 @@ export const MAX_PAGES = 1000
  */
 const MAX_CACHED_PAGES = 50
 
-type TransactionsResponse = ApiResponse<operations['listTransactions']>
-
 /**
  * Server data for a single page plus the opaque cursor that a later request
  * must echo back verbatim to fetch the next page. `nextCursor` is `undefined`
@@ -55,6 +55,7 @@ interface InFlightPage {
   controller: AbortController
   promise: Promise<FetchedPage | null>
 }
+
 /**
  * Fetch a single cursor page of transactions using the shared `PAGE_SIZE`
  * and active identity epoch. Reused by both `useTransactions` and full-history
@@ -64,18 +65,16 @@ export async function fetchTransactionsPage(
   cursor?: string,
   options: { signal?: AbortSignal; identityEpoch?: number } = {}
 ): Promise<FetchedPage> {
-  const params = new URLSearchParams()
-  params.set('limit', String(PAGE_SIZE))
-  if (cursor) {
-    params.set('cursor', cursor)
-  }
-
   const epoch = options.identityEpoch ?? getIdentityEpoch()
 
-  const result = await apiFetch<TransactionsResponse>(`/transactions?${params.toString()}`, {
-    signal: options.signal,
-    identityEpoch: epoch,
-  })
+  const result = await listTransactions(
+    { limit: PAGE_SIZE, cursor },
+    {
+      signal: options.signal,
+      identityEpoch: epoch,
+      validate: validateTransactionList,
+    }
+  )
 
   if (options.signal?.aborted) {
     throw new DOMException('The operation was aborted.', 'AbortError')
@@ -186,9 +185,6 @@ export function useTransactions(): UseTransactionsResult {
       // A response that lands after abort (refetch / unmount / superseded
       // navigation) must not be written into a cache that may already have
       // been cleared, or it would resurrect a stale chain.
-      if (signal?.aborted) {
-        throw new DOMException('The operation was aborted.', 'AbortError')
-      }
       const result = await fetchTransactionsPage(cursor, { signal })
 
       // Advance the forward chain and cache the raw page. This is idempotent:

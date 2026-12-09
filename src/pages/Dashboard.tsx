@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import ActionCard from '../components/ActionCard'
@@ -26,44 +26,16 @@ import { tierForScore } from '../lib/tier'
 import './Dashboard.css'
 
 const onboardingSteps = [
-  {
-    title: 'Welcome to your dashboard',
-    description: 'Start with the trust score overview to see how your on-chain reputation is trending.',
-    target: 'trust-score',
-  },
-  {
-    title: 'Review active bonds',
-    description: 'Track the bonds you already have on the books and the next unlocks from the summary card.',
-    target: 'active-bonds',
-  },
-  {
-    title: 'Monitor recent activity',
-    description: 'Follow the latest attestations and protocol updates to stay current with your account.',
-    target: 'recent-activity',
-  },
-  {
-    title: 'Jump to key workflows',
-    description: 'Use the shortcuts section to move quickly into bond creation, trust review, or attestations.',
-    target: 'shortcuts',
-  },
+  { key: 'welcome', target: 'trust-score' },
+  { key: 'activeBonds', target: 'active-bonds' },
+  { key: 'recentActivity', target: 'recent-activity' },
+  { key: 'shortcuts', target: 'shortcuts' },
 ] as const
 
 const shortcuts = [
-  {
-    to: '/bond',
-    label: 'Create bond',
-    description: 'Start a new USDC bond with trust-backed terms.',
-  },
-  {
-    to: '/trust',
-    label: 'View trust score',
-    description: 'See the details behind your on-chain reputation.',
-  },
-  {
-    to: '/attestations',
-    label: 'Review attestations',
-    description: 'Check recent attestations and protocol approvals.',
-  },
+  { key: 'createBond', to: '/bond' },
+  { key: 'viewTrustScore', to: '/trust' },
+  { key: 'reviewAttestations', to: '/attestations' },
 ] as const
 
 export default function Dashboard() {
@@ -117,7 +89,7 @@ export default function Dashboard() {
   const showRecentActivity = !widgetParam || widgetParam === 'recent-activity'
   const showShortcuts = !widgetParam || widgetParam === 'shortcuts'
 
-  const currentOnboardingStep = useMemo(() => onboardingSteps[onboardingStep], [onboardingStep])
+  const currentOnboardingStep = onboardingSteps[onboardingStep]
 
   const completeOnboarding = () => {
     window.localStorage.removeItem(ONBOARDING_STEP_STORAGE_KEY)
@@ -275,7 +247,7 @@ export default function Dashboard() {
                   <p className="dashboard__metric">{formatUsdc(totalBonded)}</p>
                   <p className="dashboard__metricLabel">{activeBonds.length} active bonds</p>
                 </div>
-                <Badge variant="active" />
+                <Badge variant="active" label={t('dashboard.bondStatus.active')} />
               </div>
               <ul className="dashboard__bondList" aria-label="Active bond summary">
                 {activeBonds.map((bond) => (
@@ -284,7 +256,12 @@ export default function Dashboard() {
                       <p className="dashboard__bondAmount">{formatUsdc(bond.amountUsdc)}</p>
                       <p className="dashboard__bondMeta">Unlocks {bond.unlockLabel}</p>
                     </div>
-                    <Badge variant={bond.status} />
+                    <Badge
+                      variant={bond.status}
+                      label={t(`dashboard.bondStatus.${bond.status}`, {
+                        defaultValue: t('dashboard.bondStatus.unknown'),
+                      })}
+                    />
                   </li>
                 ))}
               </ul>
@@ -341,8 +318,8 @@ export default function Dashboard() {
           <div className="dashboard__shortcutList">
             {shortcuts.map((shortcut) => (
               <Link className="dashboard__shortcut" key={shortcut.to} to={shortcut.to}>
-                <span className="dashboard__shortcutLabel">{shortcut.label}</span>
-                <span className="dashboard__shortcutDescription">{shortcut.description}</span>
+                <span className="dashboard__shortcutLabel">{t(`dashboard.shortcuts.${shortcut.key}.label`)}</span>
+                <span className="dashboard__shortcutDescription">{t(`dashboard.shortcuts.${shortcut.key}.description`)}</span>
               </Link>
             ))}
           </div>
@@ -420,14 +397,14 @@ export default function Dashboard() {
                 <div>
                   <p className="dashboard__onboardingEyebrow">Quick tour</p>
                   <h2 id="dashboard-tour-title" className="dashboard__onboardingTitle">
-                    {currentOnboardingStep.title}
+                    {t(`dashboard.onboarding.${currentOnboardingStep.key}.title`)}
                   </h2>
                 </div>
                 <span className="dashboard__onboardingProgress">
                   {onboardingStep + 1}/{onboardingSteps.length}
                 </span>
               </div>
-              <p className="dashboard__onboardingDescription">{currentOnboardingStep.description}</p>
+              <p className="dashboard__onboardingDescription">{t(`dashboard.onboarding.${currentOnboardingStep.key}.description`)}</p>
               <div className="dashboard__onboardingActions">
                 <Button type="button" variant="ghost" onClick={skipOnboarding}>
                   Skip tour

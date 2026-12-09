@@ -60,7 +60,46 @@
     "activeBondsCount": "{{count}} active bonds",
     "unlocks": "Unlocks {{date}}",
     "recentActivity": "Recent Activity",
-    "shortcuts": "Shortcuts",
+    "onboarding": {
+      "welcome": {
+        "title": "Welcome to your dashboard",
+        "description": "Start with the trust score overview to see how your on-chain reputation is trending."
+      },
+      "activeBonds": {
+        "title": "Review active bonds",
+        "description": "Track the bonds you already have on the books and the next unlocks from the summary card."
+      },
+      "recentActivity": {
+        "title": "Monitor recent activity",
+        "description": "Follow the latest attestations and protocol updates to stay current with your account."
+      },
+      "shortcuts": {
+        "title": "Jump to key workflows",
+        "description": "Use the shortcuts section to move quickly into bond creation, trust review, or attestations."
+      }
+    },
+    "shortcuts": {
+      "title": "Shortcuts",
+      "createBond": {
+        "label": "Create bond",
+        "description": "Start a new USDC bond with trust-backed terms."
+      },
+      "viewTrustScore": {
+        "label": "View trust score",
+        "description": "See the details behind your on-chain reputation."
+      },
+      "reviewAttestations": {
+        "label": "Review attestations",
+        "description": "Check recent attestations and protocol approvals."
+      }
+    },
+    "bondStatus": {
+      "active": "Active",
+      "locked": "Locked",
+      "slashed": "Slashed",
+      "grace-period": "Grace Period",
+      "unknown": "Unknown"
+    },
     "createBond": "Create bond",
     "createBondDescription": "Lock more USDC into reputation bonds.",
     "viewTrustScore": "View trust score",

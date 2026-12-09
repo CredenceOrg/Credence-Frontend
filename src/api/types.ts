@@ -73,6 +73,27 @@ export type ApiResponse<
   Op extends { responses: { 200: { content: { 'application/json': unknown } } } },
 > = Op['responses'][200]['content']['application/json']
 
+/**
+ * Extracts the `application/json` request body type of a named operation.
+ */
+export type ApiRequestBody<
+  Op extends { requestBody: { content: { 'application/json': unknown } } },
+> = Op['requestBody']['content']['application/json']
+
+/**
+ * Extracts the required path parameter object for a named operation.
+ */
+export type ApiPathParams<
+  Op extends { parameters: { path: Record<string, unknown> } },
+> = Op['parameters']['path']
+
+/**
+ * Extracts the query parameter object for a named operation.
+ */
+export type ApiQueryParams<
+  Op extends { parameters: { query?: Record<string, unknown> } },
+> = NonNullable<Op['parameters']['query']>
+
 // ── Boundary / recovery helpers ─────────────────────────────────────────────
 
 /**

@@ -223,6 +223,7 @@ export function useApiQuery<T>(
         }
       }
     },
+    [staleTimeMs, ttlMs, gcTimeMs, cacheKey]
     [staleTimeMs, ttlMs, gcTimeMs]
   )
 

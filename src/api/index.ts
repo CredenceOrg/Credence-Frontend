@@ -55,4 +55,15 @@ export type {
 export { ApiRateLimiter } from './rateLimit'
 export type { ApiRateLimiterDecision, ApiRateLimiterOptions } from './rateLimit'
 
+export {
+  getTrustScore,
+  getTrustScoreHistory,
+  listTransactions,
+  listBonds,
+  getBond,
+  updateSettings,
+  apiOperations,
+} from './operations'
+export type { OperationOptions } from './operations'
+
 export * from './types'

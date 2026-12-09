@@ -24,14 +24,34 @@ import type { TrustScore, Bond, Transaction, BondStatus, TrustTier } from '@/api
 
 All names that existed before the codegen migration are still exported, so existing code requires no changes.
 
-### Derive a response type directly from an operation
+### Call endpoints via typed operation wrappers (recommended)
+
+Prefer the operation wrappers in [`src/api/operations.ts`](../src/api/operations.ts) over calling `apiFetch` directly with hand-written paths. Each wrapper corresponds 1:1 to an `operationId` in `openapi.yaml`, encodes path and query parameters safely, and infers request/response types directly from the generated `operations` map:
 
 ```ts
-import { apiFetch } from '@/api/client'
-import type { operations, ApiResponse } from '@/api/types'
+import { getTrustScore, listTransactions, updateSettings } from '@/api/operations'
 
-// The return type is inferred from the spec — no manual annotation.
-const score = await apiFetch<ApiResponse<operations['getTrustScore']>>(`/trust-score/${address}`)
+// Path parameter is required and URI-encoded; return type is TrustScore.
+const score = await getTrustScore({ address }, { signal })
+
+// Query parameters are typed from the spec; return type is TransactionList.
+const page = await listTransactions({ limit: 20, cursor }, { signal })
+
+// Request body is typed from the Settings schema and sent via PATCH /settings.
+await updateSettings(settings, { signal })
+```
+
+`src/api/operations.test.ts` parses every `operationId` in `openapi.yaml` and fails if any spec operation is missing a wrapper in `src/api/operations.ts`.
+
+### Derive a response type directly from an operation
+
+When writing low-level utilities or custom validators, you can also extract operation types directly:
+
+```ts
+import type { operations, ApiResponse, ApiRequestBody } from '@/api/types'
+
+type TrustScoreResponse = ApiResponse<operations['getTrustScore']>
+type UpdateSettingsBody = ApiRequestBody<operations['updateSettings']>
 ```
 
 `ApiResponse<Op>` extracts the `application/json` body of the HTTP 200 response for a given operation, so the type always mirrors the spec.
@@ -67,14 +87,16 @@ npm test               # src/api/types.test.ts guards all public aliases
 | Add required field      | Breaking     | Run `generate:api`, fix any callers that produce the type      |
 | Remove / rename a field | Breaking     | Run `generate:api`, `tsc` will surface every affected callsite |
 | Change an enum value    | Breaking     | Run `generate:api`, `tsc` will surface literal-type mismatches |
-| Add a new endpoint      | Non-breaking | Add path + schema to spec, run `generate:api`, write a hook    |
+| Add a new endpoint      | Non-breaking | Add path + schema to spec, run `generate:api`, add a wrapper in `src/api/operations.ts` |
 
 ## File index
 
-| File                    | Purpose                                       |
-| ----------------------- | --------------------------------------------- |
-| `openapi.yaml`          | OpenAPI 3.1 spec — the single source of truth |
-| `src/api/generated.ts`  | Auto-generated types (do not edit by hand)    |
-| `src/api/types.ts`      | Public aliases + `ApiResponse<Op>` helper     |
-| `src/api/client.ts`     | `apiFetch<T>()` generic HTTP wrapper          |
-| `src/api/types.test.ts` | Structural type + runtime shape tests         |
+| File                        | Purpose                                                           |
+| --------------------------- | ----------------------------------------------------------------- |
+| `openapi.yaml`              | OpenAPI 3.1 spec — the single source of truth                     |
+| `src/api/generated.ts`      | Auto-generated types (do not edit by hand)                        |
+| `src/api/types.ts`          | Public aliases + `ApiResponse<Op>` / `ApiRequestBody<Op>` helpers |
+| `src/api/operations.ts`     | Typed 1:1 operation wrappers with parameter encoding              |
+| `src/api/operations.test.ts`| Operation wrapper unit tests + `openapi.yaml` coverage guard      |
+| `src/api/client.ts`         | `apiFetch<T>()` generic HTTP wrapper                              |
+| `src/api/types.test.ts`     | Structural type + runtime shape tests                             |

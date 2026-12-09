@@ -59,45 +59,46 @@ export interface AppProps {
 export function App({ children, errorFallback, loadingFallback }: AppProps = {}) {
   return (
     <BrowserRouter>
-      <WidgetCacheProvider>
-        <SettingsProvider>
-          <ToastProvider>
-            <WalletProvider>
-              <ErrorBoundary fallback={errorFallback}>
-                <Suspense
-                  fallback={
-                    loadingFallback ?? (
-                      <div role="status" aria-live="polite">
-                        Loading...
-                      </div>
-                    )
-                  }
-                >
-                  {children ?? (
-                    <Routes>
-                      <Route path="/" element={<Layout />}>
-                        <Route index element={<Home />} />
-                        <Route path="trust" element={<TrustScore />} />
-                        <Route path="trust/summary" element={<TrustSummary />} />
-                        <Route path="trust/:address" element={<TrustScore />} />
-                        <Route path="test-amount-input" element={<AmountInputTestPage />} />
-                        <Route path="signin" element={<SignIn />} />
-                        <Route element={<RequireWallet />}>
-                          <Route path="dashboard" element={<Dashboard />} />
-                          <Route path="bond" element={<Bond />} />
-                          <Route path="bond/new" element={<CreateBondPage />} />
-                          <Route path="bond/:id" element={<BondDetail />} />
-                          <Route path="attestations" element={<Attestations />} />
-                          <Route path="transactions" element={<Transactions />} />
-                          <Route path="settings" element={<Settings />} />
+      <FeatureFlagProvider>
+        <WidgetCacheProvider>
+          <SettingsProvider>
+            <ToastProvider>
+              <WalletProvider>
+                <ErrorBoundary fallback={errorFallback}>
+                  <Suspense
+                    fallback={
+                      loadingFallback ?? (
+                        <div role="status" aria-live="polite">
+                          Loading...
+                        </div>
+                      )
+                    }
+                  >
+                    {children ?? (
+                      <Routes>
+                        <Route path="/" element={<Layout />}>
+                          <Route index element={<Home />} />
+                          <Route path="trust" element={<TrustScore />} />
+                          <Route path="trust/summary" element={<TrustSummary />} />
+                          <Route path="trust/:address" element={<TrustScore />} />
+                          <Route path="test-amount-input" element={<AmountInputTestPage />} />
+                          <Route path="signin" element={<SignIn />} />
+                          <Route element={<RequireWallet />}>
+                            <Route path="dashboard" element={<Dashboard />} />
+                            <Route path="bond" element={<Bond />} />
+                            <Route path="bond/new" element={<CreateBondPage />} />
+                            <Route path="bond/:id" element={<BondDetail />} />
+                            <Route path="attestations" element={<Attestations />} />
+                            <Route path="transactions" element={<Transactions />} />
+                            <Route path="settings" element={<Settings />} />
+                          </Route>
+                          {import.meta.env.DEV && ToastTest && (
+                            <Route path="dev/toasts" element={<ToastTest />} />
+                          )}
+                          <Route path="*" element={<NotFound />} />
                         </Route>
-                        {import.meta.env.DEV && ToastTest && (
-                          <Route path="dev/toasts" element={<ToastTest />} />
-                        )}
-                        <Route path="*" element={<NotFound />} />
-                      </Route>
-                    </Routes>
-                  )}
+                      </Routes>
+                    )}
                   </Suspense>
                   <BreakpointOverlay />
                   <DebugOverlay />

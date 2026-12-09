@@ -246,29 +246,29 @@ export interface operations {
         address: components["parameters"]["StellarAddress"];
       };
     };
-    /** @description Retrieve trust score history for a Stellar address */
-    getTrustScoreHistory: {
-      parameters: {
-        path: {
-          address: components["parameters"]["StellarAddress"];
-        };
-      };
-      responses: {
-        /** @description Trust score history returned successfully. */
-        200: {
-          content: {
-            "application/json": components["schemas"]["TrustScoreHistory"];
-          };
-        };
-        400: components["responses"]["BadRequest"];
-        404: components["responses"]["NotFound"];
-      };
-    };
     responses: {
       /** @description Trust score returned successfully. */
       200: {
         content: {
           "application/json": components["schemas"]["TrustScore"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  /** @description Retrieve trust score history for a Stellar address */
+  getTrustScoreHistory: {
+    parameters: {
+      path: {
+        address: components["parameters"]["StellarAddress"];
+      };
+    };
+    responses: {
+      /** @description Trust score history returned successfully. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TrustScoreHistory"];
         };
       };
       400: components["responses"]["BadRequest"];

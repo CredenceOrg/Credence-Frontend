@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiFetch, ApiError } from '../api/client'
+import { ApiError } from '../api/client'
+import { getTrustScore } from '../api/operations'
 import type { TrustScore } from '../api/types'
 import { validateTrustScore } from '../api/validators'
 import { useSettings } from '../context/SettingsContext'
@@ -70,8 +71,8 @@ export function useTrustScore(address: string): UseTrustScoreResult {
     setData((currentData) => currentData?.address !== targetAddress ? null : currentData)
 
     try {
-      const result = await apiFetch<TrustScore>(
-        `/trust-score/${encodeURIComponent(targetAddress)}`,
+      const result = await getTrustScore(
+        { address: targetAddress },
         { signal: controller.signal, validate: validateTrustScore }
       )
 

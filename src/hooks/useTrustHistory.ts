@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiFetch, ApiError } from '../api/client'
+import { ApiError } from '../api/client'
+import { getTrustScoreHistory } from '../api/operations'
 import type { TrustScoreHistory, TrustScoreHistoryPoint } from '../api/types'
 import { isValidStellarAddress } from '@/lib/stellar'
 
@@ -69,8 +70,8 @@ export function useTrustHistory(address: string, enabled = true): UseTrustHistor
     setError(null)
 
     try {
-      const result = await apiFetch<TrustScoreHistory>(
-        `/trust-score/${encodeURIComponent(targetAddress)}/history`,
+      const result = await getTrustScoreHistory(
+        { address: targetAddress },
         { signal: controller.signal }
       )
       if (!mountedRef.current || requestId !== requestIdRef.current) return

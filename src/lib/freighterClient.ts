@@ -11,7 +11,7 @@
 /** Official Freighter browser extension install page. */
 export const FREIGHTER_INSTALL_URL = 'https://www.freighter.app/'
 
-import type { CredenceNetwork } from './networkLabels'
+import { networkFromPassphrase, type CredenceNetwork } from './networkLabels'
 export type { CredenceNetwork } from './networkLabels'
 
 type FreighterModule = typeof import('@stellar/freighter-api')
@@ -35,6 +35,14 @@ export function mapFreighterNetwork(freighterNetwork: string): CredenceNetwork |
   if (normalized.includes('TEST')) return 'test'
   if (normalized.includes('PUBLIC') || normalized.includes('MAIN')) return 'public'
   return null
+}
+
+function resolveFreighterNetwork(params: {
+  network?: string | null
+  networkPassphrase?: string | null
+}): CredenceNetwork | null {
+  if (params.networkPassphrase) return networkFromPassphrase(params.networkPassphrase)
+  return params.network ? mapFreighterNetwork(params.network) : null
 }
 
 /**
@@ -126,9 +134,9 @@ export async function fetchFreighterNetwork(): Promise<CredenceNetwork | null> {
   if (!freighter) return null
 
   const networkResult = await freighter.getNetwork()
-  if (networkResult.error || !networkResult.network) return null
+  if (networkResult.error) return null
 
-  return mapFreighterNetwork(networkResult.network)
+  return resolveFreighterNetwork(networkResult)
 }
 
 /**
@@ -152,7 +160,7 @@ export async function createWalletWatcher(
     if (params.error) return
     onChange({
       address: params.address,
-      network: mapFreighterNetwork(params.network),
+      network: resolveFreighterNetwork(params),
     })
   })
 

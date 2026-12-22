@@ -60,6 +60,10 @@
     "activeBondsCount": "{{count}} active bonds",
     "unlocks": "Unlocks {{date}}",
     "recentActivity": "Recent Activity",
+    "widgets": {
+      "crashed": "This widget couldn't load. Try again.",
+      "retry": "Retry"
+    },
     "onboarding": {
       "welcome": {
         "title": "Welcome to your dashboard",

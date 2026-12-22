@@ -45,6 +45,14 @@ const EMAIL_VALUE_PATTERN_GLOBAL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi
 const STELLAR_ADDRESS_PATTERN = /\b[GC][A-Z2-7]{55}\b/g
 
 /**
+ * Any Stellar StrKey (account `G…`, contract `C…`, secret seed `S…`, or muxed
+ * account `M…`): a type prefix followed by 55–68 base-32 characters. Used by
+ * {@link scrubDiagnosticText}, whose doc promises to redact "Stellar StrKey
+ * addresses/keys" — including `S…` secret seeds, which must never reach logs.
+ */
+const STRKEY_SUBSTRING_PATTERN = /\b[GSCM][A-Z2-7]{55,68}\b/g
+
+/**
  * Money-shaped keys. Crash reports keep the *shape* of a failure but not the
  * user's balances, so these are redacted alongside classic PII.
  */
@@ -195,6 +203,6 @@ export function scrubTelemetryPII<T>(value: T): T {
 export function scrubDiagnosticText(text: string): string {
   return text
     .replace(EMAIL_SUBSTRING_PATTERN, REDACTED)
-    .replace(STELLAR_ADDRESS_PATTERN, REDACTED)
+    .replace(STRKEY_SUBSTRING_PATTERN, REDACTED)
     .replace(HEX_ADDRESS_PATTERN, REDACTED)
 }

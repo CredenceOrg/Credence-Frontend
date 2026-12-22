@@ -9,7 +9,7 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .walletConnect__connectBtn {
@@ -20,7 +20,7 @@
 .walletConnect__connectIcon {
   flex-shrink: 0;
   vertical-align: -3px;
-  margin-right: var(--credence-space-1);
+  margin-inline-end: var(--credence-space-1);
 }
 
 /* Connected pill ─────────────────────────────────────────────────────────── */
@@ -96,7 +96,7 @@
 .walletConnect__chevron {
   font-size: 0.65rem;
   color: var(--credence-text-secondary);
-  margin-left: var(--credence-space-1);
+  margin-inline-start: var(--credence-space-1);
 }
 
 /* Dropdown ───────────────────────────────────────────────────────────────── */
@@ -104,7 +104,7 @@
 .walletConnect__menu {
   position: absolute;
   top: calc(100% + var(--credence-space-2));
-  right: 0;
+  inset-inline-end: 0;
   z-index: 40;
   min-width: 14rem;
   padding: var(--credence-space-2);
@@ -150,7 +150,7 @@
   font: inherit;
   font-size: var(--credence-font-size-sm);
   font-weight: var(--credence-font-weight-medium, 500);
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   cursor: pointer;
   transition: background-color var(--credence-motion-duration-fast)
@@ -188,8 +188,8 @@
   }
 
   .walletConnect__menu {
-    right: 0;
-    left: auto;
+    inset-inline-end: 0;
+    inset-inline-start: auto;
     min-width: min(16rem, calc(100vw - 2rem));
   }
 }

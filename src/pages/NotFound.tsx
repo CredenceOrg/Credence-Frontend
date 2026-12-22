@@ -2,7 +2,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom'
 import Button from '../components/Button'
 import ErrorState from '../components/states/ErrorState'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { useTranslation } from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 import { NOT_FOUND_LINKS, SUGGESTION_ROUTES } from '../config/navigation'
 import { ALL_NAV_LINKS } from '../config/navLinks'
 import { suggestRoute } from '../lib/suggestRoute'
@@ -47,18 +47,26 @@ export default function NotFound() {
   const { t } = useTranslation()
   const { suggestion } = suggestRoute(pathname, SUGGESTION_ROUTES)
   const suggestedLink = ALL_NAV_LINKS.find((link) => link.to === suggestion)
-  useDocumentTitle('Page Not Found')
+  useDocumentTitle(t('notFound.documentTitle'))
+
+  const handleGoBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) {
+      navigate(-1)
+    } else {
+      navigate('/')
+    }
+  }
 
   return (
     <div className="not-found-page">
       {/* Subheading / error code badge — calm, not loud. */}
       <p className="not-found-page__code">
-        Error <span className="not-found-code">404</span>
+        <Trans i18nKey="notFound.errorCode" components={{ code: <span className="not-found-code" /> }} />
       </p>
 
       {/* Page-level heading. Single <h1> on this page; the ErrorState panel
           omits its inner heading to keep the document outline unique. */}
-      <h1 className="not-found-page__title">Page not found</h1>
+      <h1 className="not-found-page__title">{t('notFound.title')}</h1>
 
       {/* Standardised ErrorState panel. Provides the icon, message, and
           recovery affordances in the project's design system. */}
@@ -66,10 +74,10 @@ export default function NotFound() {
         <ErrorState
           type="pageNotFound"
           hideHeading
-          ariaLabel="Page not found"
+          ariaLabel={t('notFound.title')}
           icon={MAGNIFIER_ICON}
           action={{
-            label: 'Back to home',
+            label: t('notFound.backToHome'),
             onClick: () => navigate('/'),
           }}
         />
@@ -77,23 +85,24 @@ export default function NotFound() {
 
       {suggestedLink && (
         <p className="not-found-page__suggestion">
-          Did you mean <Link to={suggestedLink.to}>{t(suggestedLink.labelKey)}</Link>?
+          <Trans
+            i18nKey="notFound.didYouMean"
+            values={{ label: t(suggestedLink.labelKey) }}
+            components={[<Link key="suggestion" to={suggestedLink.to} />]}
+          />
         </p>
       )}
 
       {/* Recovery Actions */}
       <div className="not-found-page__actions">
-        <Button variant="primary" onClick={() => navigate('/')} style={{ minWidth: '140px' }}>
-          Back to Home
-        </Button>
-        <Button variant="secondary" onClick={() => navigate(-1)} style={{ minWidth: '140px' }}>
-          Go Back
+        <Button variant="secondary" onClick={handleGoBack} className="not-found-page__back-btn">
+          {t('notFound.goBack')}
         </Button>
       </div>
 
       {/* Quick Recovery Links */}
       <div className="not-found-page__quick-links-container">
-        <h2 className="not-found-page__quick-links-title">Quick Navigation</h2>
+        <h2 className="not-found-page__quick-links-title">{t('notFound.quickNavigation')}</h2>
         <ul className="not-found-page__quick-links-list">
           {NOT_FOUND_LINKS.map((link) => (
             <li key={link.to} className="not-found-page__link-item">

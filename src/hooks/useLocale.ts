@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import i18n, { loadLocale, isSupportedLocale, type SupportedLocale } from '../i18n/config'
+import i18n, {
+  loadLocale,
+  isPseudoLocale,
+  isSupportedLocale,
+  type SupportedLocale,
+} from '../i18n/config'
 
 const STORAGE_KEY = 'credence:locale'
 const FALLBACK: SupportedLocale = 'en'
@@ -58,6 +63,11 @@ export interface UseLocaleResult {
 export function useLocale(): UseLocaleResult {
   const [locale, setLocaleState] = useState<SupportedLocale>(() => {
     const persisted = readPersistedLocale()
+    const current = i18n.language as SupportedLocale
+    // Pseudo-locales have region-style codes (en-XA / ar-XB) that must not be
+    // shortened to their two-letter language part, so prefer an exact match.
+    if (isPseudoLocale(current)) return current
+    if (isPseudoLocale(persisted)) return persisted
     // If i18next has already resolved to a supported language (e.g. from its
     // own localStorage detection) prefer that; otherwise fall back to our key.
     const i18nLng = i18n.language?.slice(0, 2) as SupportedLocale
@@ -92,21 +102,25 @@ export function useLocale(): UseLocaleResult {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const setLocale = useCallback(async (next: SupportedLocale): Promise<void> => {
-    if (next === locale && i18n.language === next) return
-    setIsLoading(true)
-    try {
-      await loadLocale(next)
-      await i18n.changeLanguage(next)
-      setLocaleState(next)
-      writePersistedLocale(next)
-      document.documentElement.lang = next
-    } catch {
-      // loadLocale already warns; swallow here so callers don't need try/catch
-    } finally {
-      setIsLoading(false)
-    }
-  }, [locale])
+  const setLocale = useCallback(
+    async (next: SupportedLocale): Promise<void> => {
+      if (next === locale && i18n.language === next) return
+      setIsLoading(true)
+      try {
+        await loadLocale(next)
+        await i18n.changeLanguage(next)
+        setLocaleState(next)
+        writePersistedLocale(next)
+        document.documentElement.lang = next
+        document.documentElement.dir = i18n.dir(next)
+      } catch {
+        // loadLocale already warns; swallow here so callers don't need try/catch
+      } finally {
+        setIsLoading(false)
+      }
+    },
+    [locale]
+  )
 
   return { locale, setLocale, isLoading }
 }

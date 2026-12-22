@@ -34,6 +34,7 @@ describe('useWallet', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.useRealTimers()
   })
 
   it('starts in disconnected state', async () => {
@@ -202,6 +203,35 @@ describe('useWallet', () => {
 
     expect(result.current.address).toBe('')
     expect(result.current.isConnected).toBe(false)
+  })
+
+  it('leaves connecting with a timeout error when connect hangs, then can retry', async () => {
+    vi.useFakeTimers()
+    mocks.mockCheckFreighterInstalled.mockResolvedValue(true)
+    mocks.mockRequestFreighterAccess.mockImplementationOnce(() => new Promise(() => {}))
+    mocks.mockCreateWalletWatcher.mockResolvedValue({ stop: vi.fn() })
+
+    const { result } = renderHook(() => useWallet('public'))
+    let connectPromise!: Promise<void>
+    act(() => {
+      connectPromise = result.current.connect()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+      await connectPromise
+    })
+
+    expect(result.current.isConnecting).toBe(false)
+    expect(result.current.isConnected).toBe(false)
+    expect(result.current.error).toMatchObject({ code: 'timeout' })
+    expect(result.current.error?.message).toContain('try again')
+
+    mocks.mockRequestFreighterAccess.mockResolvedValue({ ok: true, address: TEST_ADDRESS })
+    await act(async () => {
+      await result.current.connect()
+    })
+    expect(result.current.error).toBeNull()
+    expect(result.current.isConnected).toBe(true)
   })
 
   it('clears error on retry after a rejection', async () => {

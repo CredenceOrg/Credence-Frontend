@@ -26,12 +26,14 @@ declare module '@stellar/freighter-api' {
 
   interface NetworkResult {
     network: string
+    networkPassphrase?: string
     error?: Error | null
   }
 
   interface WalletChangeParams {
     address: string
     network: string
+    networkPassphrase?: string
     error?: Error | null
   }
 

@@ -40,7 +40,7 @@
 }
 
 .transactions__table th {
-  text-align: left;
+  text-align: start;
   padding: var(--credence-space-3) var(--credence-space-4);
   color: var(--credence-text-secondary);
   font-weight: var(--credence-font-weight-semibold);
@@ -137,8 +137,7 @@
 
 .transactions__selectHeader,
 .transactions__selectCell {
-  padding-left: var(--credence-space-3);
-  padding-right: var(--credence-space-3);
+  padding-inline: var(--credence-space-3);
   width: 2.75rem;
 }
 

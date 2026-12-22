@@ -16,8 +16,7 @@
     display: block;
     position: fixed;
     bottom: 0;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     width: 100%;
     background: var(--credence-surface-card);
     border-top: 1px solid var(--credence-border-default);

@@ -127,12 +127,19 @@ export function downloadCsv(
     document?: Document
     createObjectURL?: typeof URL.createObjectURL
     revokeObjectURL?: typeof URL.revokeObjectURL
+    /**
+     * Defer a callback so the browser can start the download before the blob
+     * URL is revoked. Firefox and Safari begin downloads asynchronously after
+     * the anchor click, so revoking in the same task can break the download.
+     */
+    schedule?: (fn: () => void) => void
   } = {}
 ): void {
   if (typeof document === 'undefined' && !options.document) return
   const doc = options.document ?? document
   const createURL = options.createObjectURL ?? URL.createObjectURL.bind(URL)
   const revokeURL = options.revokeObjectURL ?? URL.revokeObjectURL.bind(URL)
+  const schedule = options.schedule ?? ((fn: () => void) => void setTimeout(fn, 1000))
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
   const url = createURL(blob)
@@ -144,7 +151,7 @@ export function downloadCsv(
   doc.body.appendChild(anchor)
   anchor.click()
   doc.body.removeChild(anchor)
-  revokeURL(url)
+  schedule(() => revokeURL(url))
 }
 
 export interface ExportAllPage {

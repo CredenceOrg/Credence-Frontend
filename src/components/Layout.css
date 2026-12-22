@@ -54,7 +54,7 @@
     display: none;
   }
   .appBrand {
-    margin-right: auto;
+    margin-inline-end: auto;
   }
 }
 

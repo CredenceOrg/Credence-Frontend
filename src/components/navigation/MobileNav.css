@@ -44,12 +44,12 @@
 .mobileNav-drawer {
   position: fixed;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 280px;
   max-width: 70vw;
   height: 100vh;
   background: var(--credence-surface-card);
-  border-right: 1px solid var(--credence-border-default);
+  border-inline-end: 1px solid var(--credence-border-default);
   box-shadow: 4px 0 12px rgba(0, 0, 0, 0.15);
   z-index: 1000;
   overflow-y: auto;
@@ -61,6 +61,16 @@
 .mobileNav-drawer--open {
   transform: translateX(0);
   visibility: visible;
+}
+
+/* RTL: the drawer enters from the inline-end side (right → left). */
+:dir(rtl) .mobileNav-drawer {
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
+  transform: translateX(100%);
+}
+
+:dir(rtl) .mobileNav-drawer--open {
+  transform: translateX(0);
 }
 
 .mobileNav-drawerHeader {

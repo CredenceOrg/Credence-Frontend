@@ -14,3 +14,8 @@
   flex-shrink: 0;
   fill: currentColor;
 }
+
+:dir(rtl) .credence-smart-back-button__arrow {
+  display: inline-block;
+  transform: scaleX(-1);
+}

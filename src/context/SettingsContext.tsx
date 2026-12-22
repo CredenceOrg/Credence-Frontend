@@ -13,10 +13,7 @@ import { defaultSettings } from '../lib/settingsSchema'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 import { useLocale } from '../hooks/useLocale'
-import { isSupportedLocale, type SupportedLocale } from '../i18n/config'
-import { QUIET_HOURS_DEFAULTS, parseHHmm } from '../lib/quietHours'
-
-type ThemeMode = 'light' | 'dark' | 'system'
+import { isPseudoLocale, isSupportedLocale, type SupportedLocale } from '../i18n/config'
 /** Network option literal union */
 export type NetworkOption = 'public' | 'test'
 /** Address display option literal union */
@@ -387,9 +384,18 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       window.dispatchEvent(createTypedCustomEvent(SETTINGS_EVENTS.UPDATED, payload))
     }
 
+    // Never persist development-only pseudo-locales through the settings API.
+    // Fall back to the last committed real locale, or English if there is none.
+    const apiLocale = isPseudoLocale(payload.locale)
+      ? isPseudoLocale(originalSettings.locale)
+        ? 'en'
+        : originalSettings.locale
+      : payload.locale
+    const apiPayload: SettingsPayload = { ...payload, locale: apiLocale }
+
     // Persist to the backend through the outbox-aware client. Network failures are
     // queued for replay; other failures are surfaced by updateSettings itself.
-    void updateSettings(payload).catch(() => {
+    void updateSettings(apiPayload).catch(() => {
       // updateSettings already enqueues network failures; swallow here so the
       // local save still succeeds and the indicator reflects the queued state.
     })
@@ -416,6 +422,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       quietHoursStart: defaultPersistedSettings.quietHoursStart,
       quietHoursEnd: defaultPersistedSettings.quietHoursEnd,
       unlockRemindersEnabled: defaultPersistedSettings.unlockRemindersEnabled,
+      locale: defaultPersistedSettings.locale,
     }
 
     setThemeMode(defaults.themeMode)

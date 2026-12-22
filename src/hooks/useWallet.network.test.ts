@@ -8,7 +8,7 @@ import { useWallet } from './useWallet'
 const A = 'GACCOUNT_A'
 const B = 'GACCOUNT_B'
 const KEY = 'credence:wallet-session'
-type WalletUpdate = { address: string; network: string }
+type WalletUpdate = { address: string; network: string; networkPassphrase?: string }
 let notify: (state: WalletUpdate) => void
 
 function persisted() {
@@ -54,6 +54,18 @@ describe('useWallet network and account synchronization', () => {
     })
     expect(hook.result.current.isConnected).toBe(true)
     expect(hook.result.current.error).toBeNull()
+    expect(persisted()).toMatchObject({ address: A, network: 'test' })
+  })
+
+  it('uses the wallet passphrase network over the display name', async () => {
+    vi.mocked(freighter.getNetwork).mockResolvedValue({
+      network: 'PUBLIC',
+      networkPassphrase: 'Test SDF Network ; September 2015',
+      error: null,
+    })
+    const hook = await connect('test')
+    expect(hook.result.current.isConnected).toBe(true)
+    expect(hook.result.current.network).toBe('test')
     expect(persisted()).toMatchObject({ address: A, network: 'test' })
   })
 

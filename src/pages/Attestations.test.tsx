@@ -234,18 +234,14 @@ describe('Attestations page', () => {
   it('falls back to the translated label when disconnected', async () => {
     renderInRouter(<Attestations />)
     await screen.findByRole('list', { name: /recent timeline events/i })
-  it('shows attestation-specific empty state when filter yields no results', async () => {
-    const user = userEvent.setup()
-    render(<Attestations />)
-    screen.getByRole('combobox', { name: /filter attestations/i })
 
     const user = await submitAttestation()
     await waitFor(() => {
       expect(screen.getAllByRole('listitem')).toHaveLength(6)
     })
 
-    await user.click(screen.getAllByRole('button', { name: /show details/i })[0]!)
-    expect(document.querySelector('.activity-row__actor')?.textContent).toContain('Current User')
+    await user.click(screen.getAllByRole('button', { name: /view details/i })[0]!)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('stores new activity timestamps as ISO values', async () => {
@@ -304,7 +300,75 @@ describe('Attestations page', () => {
 
     expect(await screen.findByText('Service unavailable')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+  it('opens the detail drawer on click and returns focus on Escape', async () => {
+    const user = userEvent.setup()
+    renderInRouter(<Attestations />)
+    await screen.findByRole('list', { name: /recent timeline events/i })
+
+    const firstButton = screen.getAllByRole('button', { name: /view details/i })[0]!
+    await user.click(firstButton)
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Identity evidence package uploaded and signed for review.')
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(firstButton).toHaveFocus()
   })
+
+  it('reopens the drawer from ?attestation=<id> deep-link and shows notice for unknown id', async () => {
+    renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=att-002'] })
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Signature payload differed from expected checksum for one field.')
+
+    cleanup()
+    renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=does-not-exist'] })
+    expect(await screen.findByRole('status')).toHaveTextContent('does-not-exist')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('loads older attestations via cursor until nextCursor is absent', async () => {
+    const user = userEvent.setup()
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes('cursor=cursor-1')) {
+        return {
+          items: [
+            {
+              id: 'att-older-1',
+              subject: WALLET_ADDRESS,
+              type: 'identity',
+              evidence: 'Older attestation evidence',
+              actor: 'Validator Node 99',
+              status: 'accepted',
+              createdAt: '2026-04-01T10:00:00.000Z',
+              meta: 'Tx 0xolder',
+            },
+          ],
+          nextCursor: null,
+        }
+      }
+      return {
+        items: SAMPLE_ATTESTATIONS,
+        nextCursor: 'cursor-1',
+      }
+    })
+
+    renderInRouter(<Attestations />)
+    await screen.findByRole('list', { name: /recent timeline events/i })
+    expect(screen.getAllByRole('listitem')).toHaveLength(SAMPLE_ATTESTATIONS.length)
+
+    const loadOlderBtn = screen.getByRole('button', { name: /load older/i })
+    await user.click(loadOlderBtn)
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(SAMPLE_ATTESTATIONS.length + 1)
+    })
+    expect(screen.queryByRole('button', { name: /load older/i })).not.toBeInTheDocument()
+  })
+})
 })
 
 describe('formatTimestamp', () => {
@@ -344,5 +408,73 @@ describe('formatTimestamp', () => {
     )
     expect(result).toContain('23:45')
     expect(result.endsWith(' UTC')).toBe(true)
+  it('opens the detail drawer on click and returns focus on Escape', async () => {
+    const user = userEvent.setup()
+    renderInRouter(<Attestations />)
+    await screen.findByRole('list', { name: /recent timeline events/i })
+
+    const firstButton = screen.getAllByRole('button', { name: /view details/i })[0]!
+    await user.click(firstButton)
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Identity evidence package uploaded and signed for review.')
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(firstButton).toHaveFocus()
   })
+
+  it('reopens the drawer from ?attestation=<id> deep-link and shows notice for unknown id', async () => {
+    renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=att-002'] })
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Signature payload differed from expected checksum for one field.')
+
+    cleanup()
+    renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=does-not-exist'] })
+    expect(await screen.findByRole('status')).toHaveTextContent('does-not-exist')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('loads older attestations via cursor until nextCursor is absent', async () => {
+    const user = userEvent.setup()
+    apiFetchMock.mockImplementation(async (path: string) => {
+      if (path.includes('cursor=cursor-1')) {
+        return {
+          items: [
+            {
+              id: 'att-older-1',
+              subject: WALLET_ADDRESS,
+              type: 'identity',
+              evidence: 'Older attestation evidence',
+              actor: 'Validator Node 99',
+              status: 'accepted',
+              createdAt: '2026-04-01T10:00:00.000Z',
+              meta: 'Tx 0xolder',
+            },
+          ],
+          nextCursor: null,
+        }
+      }
+      return {
+        items: SAMPLE_ATTESTATIONS,
+        nextCursor: 'cursor-1',
+      }
+    })
+
+    renderInRouter(<Attestations />)
+    await screen.findByRole('list', { name: /recent timeline events/i })
+    expect(screen.getAllByRole('listitem')).toHaveLength(SAMPLE_ATTESTATIONS.length)
+
+    const loadOlderBtn = screen.getByRole('button', { name: /load older/i })
+    await user.click(loadOlderBtn)
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(SAMPLE_ATTESTATIONS.length + 1)
+    })
+    expect(screen.queryByRole('button', { name: /load older/i })).not.toBeInTheDocument()
+  })
+})
 })

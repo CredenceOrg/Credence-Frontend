@@ -14,8 +14,21 @@ npm run test          # single run (CI)
 npm run test:watch    # watch mode (development)
 npm run coverage      # single run with coverage report
 npm run test:e2e      # Playwright browser tests
+npm run typecheck     # type-check app, service worker, e2e specs and root configs
 npm run typecheck:tests # type-check test files and stories (tsconfig.test.json)
 ```
+
+### Type-checking
+
+`npm run typecheck` runs four TypeScript projects:
+
+- `tsconfig.json` — application source under `src/`
+- `tsconfig.node.json` — root build and test config files
+- `tsconfig.sw.json` — the service worker (`src/sw.ts`) with the `WebWorker` lib
+- `tsconfig.e2e.json` — Playwright specs under `tests/**` and `playwright.config.ts`
+
+`npm run typecheck:tests` remains available for the broader unit-test/story
+project and is not part of `npm run typecheck`.
 
 ### Playwright end-to-end tests
 

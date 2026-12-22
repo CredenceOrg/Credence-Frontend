@@ -567,12 +567,28 @@ const _MAX_ERROR_MESSAGE_LENGTH = 500
 export function errorMessage(err: unknown): string
 export function errorMessage(status: number, payload: unknown): string
 export function errorMessage(statusOrErr: number | unknown, payload?: unknown): string {
-  const status = typeof statusOrErr === 'number' ? statusOrErr : 500
-  if (payload && typeof payload === 'object' && 'message' in payload && typeof payload.message === 'string') {
-    return payload.message
+  if (typeof statusOrErr === 'number') {
+    const status = statusOrErr
+    const sanitize = (raw: string) =>
+      raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').trim().slice(0, _MAX_ERROR_MESSAGE_LENGTH)
+    if (payload && typeof payload === 'object') {
+      const record = payload as Record<string, unknown>
+      for (const key of ['message', 'error'] as const) {
+        if (typeof record[key] === 'string') {
+          const cleaned = sanitize(record[key] as string)
+          if (cleaned) return cleaned
+        }
+      }
+    }
+    if (typeof payload === 'string') {
+      const cleaned = sanitize(payload)
+      if (cleaned) return cleaned
+    }
+    return 'Request failed with status ' + status
   }
-  if (typeof payload === 'string' && payload.trim()) return payload
-  return 'Request failed with status ' + status
+  if (statusOrErr instanceof Error) return statusOrErr.message
+  if (typeof statusOrErr === 'string') return statusOrErr
+  return 'Something went wrong'
 }
 
 function requestFingerprint(

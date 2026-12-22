@@ -166,9 +166,13 @@ export function validateAndNormalize(raw: unknown): ValidationResult {
         result.addressBook = coerceAddressBookEntries(input.addressBook)
       }
     }
+  }
+
   // Optional for the same backwards-compatibility reason as quiet hours.
   if (input.unlockRemindersEnabled !== undefined) {
     result.unlockRemindersEnabled = Boolean(input.unlockRemindersEnabled)
+  }
+
   // locale is optional for backwards-compatibility with exports that predate this field.
   if (input.locale !== undefined) {
     if ((SUPPORTED_LOCALES as readonly string[]).includes(input.locale as string)) {

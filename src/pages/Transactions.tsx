@@ -36,10 +36,7 @@ import {
 } from '../lib/transactionsExport'
 import { explorerUrl } from '../lib/explorerUrl'
 import {
-  ariaSortFor,
-  nextTransactionSort,
   sortTransactions,
-  type TransactionSortKey,
   type TransactionSortState,
 } from '../lib/transactionSort'
 import { VIRTUALIZED_LIST_DEFAULT_THRESHOLD } from '../config/virtualizedList'
@@ -48,8 +45,6 @@ import { truncateAddress } from '../lib/stellar'
 import { formatUsdc } from '../lib/format'
 import type { Transaction } from '../api/types'
 import type { TransactionWithNetwork } from '../lib/pendingTransactionsStorage'
-
-type StatusFilter = 'all' | 'pending' | 'confirmed' | 'failed'
 
 const TRANSACTIONS_VIRTUAL_ROW_HEIGHT = 64
 const TRANSACTIONS_VIRTUAL_OVERSCAN = 6
@@ -98,10 +93,9 @@ export default function Transactions() {
     pendingTimeouts,
   } = useTransactions()
   const { addToast } = useToast()
-  const [filter, setFilter] = useState<StatusFilter>('all')
   // Column sort is client-side and applies to the loaded page only. `null`
   // keeps the API's newest-first order, which is the table default.
-  const [sort, setSort] = useState<TransactionSortState>(null)
+  const [sort] = useState<TransactionSortState>(null)
 
   // Pending transactions that exceeded the 10-minute Horizon reconciliation cap
   const timeoutCount = pendingTimeouts.length
@@ -252,7 +246,7 @@ export default function Transactions() {
 
   useEffect(() => {
     setRowsScrollTop(0)
-  }, [filter, filtered.length, shouldVirtualizeRows])
+  }, [filtered.length, shouldVirtualizeRows])
 
   const visibleRowRange = useMemo(() => {
     if (!shouldVirtualizeRows) {
@@ -423,11 +417,11 @@ export default function Transactions() {
 
       if (err instanceof ApiRateLimitError) {
         const seconds = Math.max(1, Math.ceil(err.retryAfterMs / 1000))
-        addToast('error', t('transactions.exportAll.rateLimited', { seconds }))
+        addToast('danger', t('transactions.exportAll.rateLimited', { seconds }))
         return
       }
 
-      addToast('error', t('transactions.exportAll.error'))
+      addToast('danger', t('transactions.exportAll.error'))
     } finally {
       if (mountedRef.current && exportAbortRef.current === controller) {
         exportAbortRef.current = null
@@ -470,36 +464,6 @@ export default function Transactions() {
     setIsDeleting(false)
     setDeleteDialogOpen(false)
   }, [orderedSelected, addToast, t])
-
-  // ── Sortable column headers ─────────────────────────────────────────
-  // The button lives inside the `<th>` so the column keeps its `aria-sort`
-  // state while the button carries the action-oriented accessible name.
-  // Clicking cycles ascending → descending → server order (no sort).
-  const renderSortHeader = (key: TransactionSortKey, label: string) => {
-    const direction = sort?.key === key ? sort.direction : null
-    const buttonLabel =
-      direction === 'asc'
-        ? t('transactions.table.sortAscending', { column: label })
-        : direction === 'desc'
-          ? t('transactions.table.sortDescending', { column: label })
-          : t('transactions.table.sortBy', { column: label })
-
-    return (
-      <th key={key} scope="col" aria-sort={ariaSortFor(sort, key)}>
-        <button
-          type="button"
-          className="transactions__sortButton"
-          onClick={() => setSort((current) => nextTransactionSort(current, key))}
-          aria-label={buttonLabel}
-        >
-          {label}
-          <span className="transactions__sortIcon" aria-hidden="true">
-            {direction === 'asc' ? '▲' : direction === 'desc' ? '▼' : '⇅'}
-          </span>
-        </button>
-      </th>
-    )
-  }
 
   return (
     <div>

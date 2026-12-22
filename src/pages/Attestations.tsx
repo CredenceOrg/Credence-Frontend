@@ -95,7 +95,7 @@ export default function Attestations() {
 
   const renderTimelineContent = () => {
     if (isLoading && items.length === 0) {
-      return <LoadingSkeleton variant="card" count={3} />
+      return <LoadingSkeleton variant="dashboard" rows={3} />
     }
 
     if (error && items.length === 0) {

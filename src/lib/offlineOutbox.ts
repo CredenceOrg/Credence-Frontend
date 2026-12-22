@@ -96,8 +96,9 @@ function sanitizeState(raw: unknown): OfflineOutboxState {
 
 function readState(): OfflineOutboxState {
   try {
-    const raw = safeReadJson<unknown>(OFFLINE_OUTBOX_STORAGE_KEY, {});
-    return sanitizeState(raw);
+    const result = safeReadJson<unknown>(OFFLINE_OUTBOX_STORAGE_KEY);
+    if (!result.ok || !result.value) return {};
+    return sanitizeState(result.value);
   } catch {
     return {};
   }
@@ -147,11 +148,6 @@ function setStatus(status: OfflineOutboxStatus): void {
       // Listeners must not break the outbox.
     }
   }
-}
-
-function _refreshStatus(): void {
-  const state = dropStaleEpochs(readState());
-  setStatus(computeStatus(state));
 }
 
 function backoffDelay(attempts: number): number {
@@ -348,4 +344,65 @@ export function __resetOfflineOutboxForTests(): void {
   internal.listeners.clear();
   internal.replayer = null;
   internal.onlineBound = false;
+}
+/** Symbol returned by settings saves that were deferred to the outbox. */
+export const OUTBOX_QUEUED = Symbol.for('offline-queued');
+
+/** Backwards-compatible storage key alias. */
+export const OUTBOX_STORAGE_KEY = OFFLINE_OUTBOX_STORAGE_KEY;
+
+/** Queue a settings PATCH body, coalescing with any pending settings write. */
+export function enqueueSettings(body: unknown): OfflineOutboxStatus {
+  return enqueue('settings', body);
+}
+
+/** Alias used by older settings callers and tests. */
+export const enqueueSettingsPatch = enqueueSettings;
+
+/** Clear all queued entries. */
+export function clearOutbox(): void {
+  clear();
+}
+
+/** Replay queued entries, using the settings PATCH client by default. */
+export async function flushOutbox(): Promise<{ ok: boolean }> {
+  if (!internal.replayer) {
+    const { updateSettings } = await import('../api/settings');
+    internal.replayer = async (body) => {
+      await updateSettings(body as Parameters<typeof updateSettings>[0]);
+    };
+  }
+  await flush();
+  return { ok: getStatus() !== 'error' };
+}
+
+/** Number of queued settings writes in the current identity epoch. */
+export function getOutboxPendingCount(): number {
+  return Object.keys(getPending()).length;
+}
+
+/** Subscribe to outbox status changes; returns an unsubscribe function. */
+export function subscribeOutbox(listener: () => void): () => void {
+  return subscribe(() => listener());
+}
+
+/** Snapshot of queued entries. */
+export function readOutbox(): OfflineOutboxRecord[] {
+  return Object.values(getPending());
+}
+
+/** Alias for readOutbox. */
+export function getOutboxEntries(): OfflineOutboxRecord[] {
+  return readOutbox();
+}
+
+/** Summary status for UI consumers. */
+export function getOutboxStatus(): { pending: number; status: OfflineOutboxStatus } {
+  return { pending: getOutboxPendingCount(), status: getStatus() };
+}
+
+/** Test helper: clear storage and reset internal module state. */
+export function resetOutboxForTests(): void {
+  clearOutbox();
+  __resetOfflineOutboxForTests();
 }

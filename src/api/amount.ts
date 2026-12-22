@@ -283,3 +283,33 @@ export function parseAmount(
 
   return formatScaled(scaled, resolved.scale)
 }
+
+/** Result of a non-throwing {@link tryParseAmount} call. */
+export type TryParseAmountResult =
+  | { ok: true; value: string }
+  | { ok: false; error: AmountError }
+
+/** Parses an amount, returning a typed error instead of throwing. */
+export function tryParseAmount(
+  value: unknown,
+  rules?: AmountRules | ResolvedAmountRules
+): TryParseAmountResult {
+  try {
+    return { ok: true, value: parseAmount(value, rules) }
+  } catch (error) {
+    if (error instanceof AmountError) return { ok: false, error }
+    throw error
+  }
+}
+
+/** Compares two decimal amounts exactly using their scaled BigInt values. */
+export function compareAmounts(
+  a: unknown,
+  b: unknown,
+  rules?: AmountRules | ResolvedAmountRules
+): -1 | 0 | 1 {
+  const resolved = resolveAmountRules(rules)
+  const left = toScaledInteger(toDecimalString(a as string | number | bigint), resolved.scale)
+  const right = toScaledInteger(toDecimalString(b as string | number | bigint), resolved.scale)
+  return left < right ? -1 : left > right ? 1 : 0
+}

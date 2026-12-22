@@ -49,12 +49,6 @@ export default function CopyableHash({
   }
 
   // Build Explorer Link
-  const explorerBaseUrl =
-    network === 'test'
-      ? 'https://stellar.expert/explorer/testnet'
-      : 'https://stellar.expert/explorer/public'
-
-  const explorerPath = kind === 'address' ? `/account/${hash}` : `/tx/${hash}`
   const explorerHref = explorerUrl(network, hash, kind)
 
   const handleCopy = async () => {

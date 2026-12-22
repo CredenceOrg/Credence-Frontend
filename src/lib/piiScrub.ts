@@ -27,7 +27,6 @@ const PII_KEY_PATTERN =
 
 const EMAIL_VALUE_PATTERN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i
 const EMAIL_SUBSTRING_PATTERN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi
-const STELLAR_ADDRESS_PATTERN = /\b[GSCM][A-Z2-7]{55,68}\b/g
 const HEX_ADDRESS_PATTERN = /\b0x[a-fA-F0-9]{40,}\b/g
 
 /**
@@ -186,6 +185,8 @@ function scrubTelemetryValue(
  */
 export function scrubTelemetryPII<T>(value: T): T {
   return scrubTelemetryValue(value, undefined, new WeakSet<object>()) as T
+}
+
 /**
  * Scrub PII and address-like substrings (emails, Stellar StrKey addresses/keys,
  * and 0x-prefixed hex addresses) from a free-text diagnostic string while

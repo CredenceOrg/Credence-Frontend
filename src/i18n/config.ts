@@ -49,7 +49,6 @@ i18n
     },
     fallbackLng: defaultLocale || DEFAULT_LOCALE_CONFIG.defaultLocale,
     lng: defaultLocale || DEFAULT_LOCALE_CONFIG.defaultLocale,
-    fallbackLng: 'en',
     // Do not hard-pin to 'en' — let LanguageDetector pick up any persisted
     // preference from localStorage, then the useLocale hook will lazy-load
     // the bundle and call i18n.changeLanguage() after mount.

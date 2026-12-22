@@ -17,6 +17,8 @@ export const PRIVATE_ROUTES = [
 export interface NavigationLink {
   to: string
   label: string
+  labelKey: string
+  quickLinkIcon?: string
   requiresWallet?: boolean
 }
 

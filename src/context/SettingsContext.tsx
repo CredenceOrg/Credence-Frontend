@@ -14,9 +14,6 @@ import { defaultSettings } from '../lib/settingsSchema'
 export type ThemeMode = 'light' | 'dark' | 'system'
 import { useLocale } from '../hooks/useLocale'
 import { isSupportedLocale, type SupportedLocale } from '../i18n/config'
-import { QUIET_HOURS_DEFAULTS, parseHHmm } from '../lib/quietHours'
-
-type ThemeMode = 'light' | 'dark' | 'system'
 /** Network option literal union */
 export type NetworkOption = 'public' | 'test'
 /** Address display option literal union */
@@ -416,6 +413,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       quietHoursStart: defaultPersistedSettings.quietHoursStart,
       quietHoursEnd: defaultPersistedSettings.quietHoursEnd,
       unlockRemindersEnabled: defaultPersistedSettings.unlockRemindersEnabled,
+      locale: defaultPersistedSettings.locale,
     }
 
     setThemeMode(defaults.themeMode)

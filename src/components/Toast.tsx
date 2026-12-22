@@ -251,7 +251,7 @@ export default function Toast({ toast, onDismiss }: ToastProps) {
           <div className="toast__action">
             <span className="toast__tw-hash">{truncateAddress(toast.txHash)}</span>
             <a
-              href={explorerUrl(toast.network ?? 'public', toast.txHash)}
+              href={explorerUrl(toast.network === 'test' ? 'test' : 'public', toast.txHash)}
               target="_blank"
               rel="noopener noreferrer"
               className="toast__link"

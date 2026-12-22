@@ -21,7 +21,7 @@ export type AutoSaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'queued' 
  * and was instead persisted to the offline outbox. The hook treats this as a
  * successful-but-deferred save and surfaces `status: 'queued'`.
  */
-export const OFFLINE_QUEUED = Symbol('offline-queued')
+export const OFFLINE_QUEUED = Symbol.for('offline-queued')
 
 export type AutoSaveSaveResult = unknown | typeof OFFLINE_QUEUED
 

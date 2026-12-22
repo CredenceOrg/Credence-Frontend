@@ -7,7 +7,7 @@ import Badge from '../components/Badge'
 import Button from '../components/Button'
 import { PinWidgetButton } from '../components/PinWidgetButton'
 import TrustGauge from '../components/TrustGauge'
-import { WidgetRefreshButton } from '../components/widget/WidgetRefreshButton'
+import WidgetRefreshButton from '../components/widget/WidgetRefreshButton'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import {
   ONBOARDING_COMPLETION_STORAGE_KEY,
@@ -52,12 +52,12 @@ export default function Dashboard() {
   const [searchParams] = useSearchParams()
   const widgetParam = searchParams.get('widget')
   const trustScoreQuery = useTrustScore(address)
-  const bondsQuery = useBonds(address)
+  const bondsQuery = useBonds()
   const activityQuery = useActivity(address)
   const trustScore = trustScoreQuery.data?.score
   const trustTier = trustScore !== undefined ? tierForScore(trustScore) : undefined
   const activeBonds = bondsQuery.data ?? []
-  const totalBonded = activeBonds.reduce((total, bond) => total + bond.amountUsdc, 0)
+  const totalBonded = activeBonds.reduce((total, bond) => total + Number(bond.amount), 0)
   const [onboardingStep, setOnboardingStep] = useState(0)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [onboardingCompleted, setOnboardingCompleted] = useState(false)
@@ -177,10 +177,10 @@ export default function Dashboard() {
         <ActionCard title="Trust Score">
           {trustScoreQuery.isLoading ? (
             <LoadingSkeleton variant="stat-widget" rows={2} />
-          ) : trustScoreQuery.isError || trustScore === undefined || trustTier === undefined ? (
+          ) : Boolean(trustScoreQuery.error) || trustScore === undefined || trustTier === undefined ? (
             <ErrorState
               title="Unable to load trust score"
-              description="We couldn't fetch your trust score. Please try again."
+              message="We couldn't fetch your trust score. Please try again."
               action={{
                 label: 'Retry',
                 onClick: () => {
@@ -206,10 +206,10 @@ export default function Dashboard() {
             </>
           )}
           <WidgetRefreshButton
-            onClick={() => {
+            onRefresh={() => {
               void trustScoreQuery.refetch()
             }}
-            isLoading={trustScoreQuery.isFetching}
+            isLoading={trustScoreQuery.isLoading}
             label="Refresh trust score"
           />
         </ActionCard>
@@ -223,10 +223,10 @@ export default function Dashboard() {
         <ActionCard title="Active Bonds">
           {bondsQuery.isLoading ? (
             <LoadingSkeleton variant="bond-row" rows={2} />
-          ) : bondsQuery.isError ? (
+          ) : Boolean(bondsQuery.error) ? (
             <ErrorState
               title="Unable to load bonds"
-              description="We couldn't fetch your active bonds. Please try again."
+              message="We couldn't fetch your active bonds. Please try again."
               action={{
                 label: 'Retry',
                 onClick: () => {
@@ -253,8 +253,8 @@ export default function Dashboard() {
                 {activeBonds.map((bond) => (
                   <li className="dashboard__bondRow" key={bond.id}>
                     <div>
-                      <p className="dashboard__bondAmount">{formatUsdc(bond.amountUsdc)}</p>
-                      <p className="dashboard__bondMeta">Unlocks {bond.unlockLabel}</p>
+                      <p className="dashboard__bondAmount">{formatUsdc(Number(bond.amount))}</p>
+                      <p className="dashboard__bondMeta">Unlocks {bond.maturesAt ? new Date(bond.maturesAt).toLocaleDateString() : '—'}</p>
                     </div>
                     <Badge
                       variant={bond.status}
@@ -268,10 +268,10 @@ export default function Dashboard() {
             </>
           )}
           <WidgetRefreshButton
-            onClick={() => {
+            onRefresh={() => {
               void bondsQuery.refetch()
             }}
-            isLoading={bondsQuery.isFetching}
+            isLoading={bondsQuery.isLoading}
             label="Refresh active bonds"
           />
         </ActionCard>
@@ -285,10 +285,10 @@ export default function Dashboard() {
         <ActionCard title="Recent Activity">
           {activityQuery.isLoading ? (
             <LoadingSkeleton variant="list-row" rows={3} />
-          ) : activityQuery.isError ? (
+          ) : Boolean(activityQuery.error) ? (
             <ErrorState
               title="Unable to load activity"
-              description="We couldn't fetch your recent activity. Please try again."
+              message="We couldn't fetch your recent activity. Please try again."
               action={{
                 label: 'Retry',
                 onClick: () => {
@@ -300,10 +300,10 @@ export default function Dashboard() {
             <ActivityTimeline compact items={activityQuery.data} />
           )}
           <WidgetRefreshButton
-            onClick={() => {
+            onRefresh={() => {
               void activityQuery.refetch()
             }}
-            isLoading={activityQuery.isFetching}
+            isLoading={activityQuery.isLoading}
             label="Refresh recent activity"
           />
         </ActionCard>

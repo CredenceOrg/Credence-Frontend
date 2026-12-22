@@ -12,12 +12,6 @@ interface QRScannerDialogProps {
 type ScannerState = 'requesting' | 'scanning' | 'error' | 'success'
 
 // Lazy-load jsqr only when scanning is needed
-let jsQRModule: typeof import('jsqr') | null = null
-async function loadJsQR() {
-  if (!jsQRModule) {
-    jsQRModule = await import('jsqr')
-  }
-  return jsQRModule.default
 type JsQrDecoder = (typeof import('jsqr'))['default']
 
 let decoderPromise: Promise<JsQrDecoder> | null = null
@@ -93,11 +87,9 @@ export default function QRScannerDialog({ open, onScan, onClose }: QRScannerDial
     if (!decode) return
 
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    
+
     try {
-      const jsQR = await loadJsQR()
-      const code = jsQR(imageData.data, imageData.width, imageData.height)
-    const code = decode(imageData.data, imageData.width, imageData.height)
+      const code = decode(imageData.data, imageData.width, imageData.height)
 
       if (code) {
         // Validate and sanitize the scanned QR content

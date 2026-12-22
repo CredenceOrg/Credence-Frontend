@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react'
+import React, { useCallback, useState, useRef, useEffect, useMemo } from 'react'
 import { FormField } from './forms/FormField'
 import './AddressInput.css'
 import { useSettings } from '../context/SettingsContext'
@@ -31,6 +31,7 @@ interface AddressInputProps {
    * Takes precedence over the built-in format error when provided.
    */
   error?: string
+  onPasteError?: (error: unknown) => void
 }
 
 /**
@@ -194,6 +195,7 @@ export default function AddressInput({
   const [focused, setFocused] = useState(false)
   const [attempted, setAttempted] = useState(false)
   const [sanitizationError, setSanitizationError] = useState<string | undefined>(undefined)
+  const [pasteFailed, setPasteFailed] = useState(false)
 
   const [pickerOpen, setPickerOpen] = useState(false)
   const [filterQuery, setFilterQuery] = useState('')
@@ -305,6 +307,10 @@ export default function AddressInput({
   const handlePaste = useCallback(async () => {
     try {
       const text = await navigator.clipboard.readText()
+      if (!text || !text.trim()) {
+        throw new Error('Clipboard is empty')
+      }
+      setPasteFailed(false)
       applySanitizedValue(text)
 
       // Focus the input after paste
@@ -321,7 +327,7 @@ export default function AddressInput({
         inputRef.current.focus()
       }
     }
-  }, [acceptSanitizedValue, onPasteError])
+  }, [onPasteError])
 
   const handleSelectEntry = (address: string) => {
     setSanitizationError(undefined)
@@ -379,10 +385,12 @@ export default function AddressInput({
       ? 'Invalid address checksum. Please double-check the Stellar public key.'
       : 'Invalid address. Stellar public keys are 56 characters starting with G.'
     : undefined
-  const error = externalError ?? sanitizationError ?? formatError
+  const pasteError = pasteFailed ? 'Unable to read clipboard. Please paste manually.' : undefined
+  const error = externalError ?? pasteError ?? sanitizationError ?? formatError
   const hint = 'Stellar public key format (56 characters, starts with G)'
   // Visual + FormField success only when format is valid and no external/sanitization error.
   const successMessage = !error && showSuccess ? 'Valid Stellar address' : undefined
+  const isDisabled = disabled || isLoading
 
   const activeOptionId =
     pickerOpen && filteredEntries[activeIndex]

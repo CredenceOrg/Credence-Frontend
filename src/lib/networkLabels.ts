@@ -17,3 +17,17 @@ export function getNetworkLabel(network: CredenceNetwork): string {
 export function getNetworkPassphrase(network: CredenceNetwork): string {
   return NETWORK_PASSPHRASES[network]
 }
+
+/**
+ * Resolves a network from its exact Stellar passphrase.
+ * Unknown passphrases are unsupported and return `null`.
+ */
+export function networkFromPassphrase(
+  passphrase: string | null | undefined
+): CredenceNetwork | null {
+  if (!passphrase) return null
+  for (const network of Object.keys(NETWORK_PASSPHRASES) as CredenceNetwork[]) {
+    if (NETWORK_PASSPHRASES[network] === passphrase) return network
+  }
+  return null
+}

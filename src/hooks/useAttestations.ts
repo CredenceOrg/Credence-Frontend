@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, type ApiError } from '../api/client'
-import type { ApiResponse, Attestation, AttestationType, operations } from '../api/types'
+import type { Attestation, AttestationList, AttestationType } from '../api/types'
 import { useWallet } from '../context/WalletContext'
 import { useSettings } from '../context/SettingsContext'
 import {
@@ -19,7 +19,7 @@ import { useApiMutation } from './useApiMutation'
 const PAGE_SIZE = 100
 const ATTESTATIONS_PATH = `/attestations?limit=${PAGE_SIZE}`
 
-type AttestationsListResponse = ApiResponse<operations['listAttestations']>
+type AttestationsListResponse = AttestationList
 
 export interface SubmitAttestationOptions {
   idempotencyKey?: string
@@ -38,10 +38,13 @@ interface SubmitAttestationContext {
 export interface UseAttestationsResult {
   items: ActivityItem[]
   isLoading: boolean
+  isLoadingMore: boolean
+  hasMore: boolean
   error: ApiError | null
   isSubmitting: boolean
   submitError: Error | null
   refetch: () => Promise<void>
+  loadMore: () => Promise<void>
   submitAttestation: (
     payload: AttestationPayload,
     options?: SubmitAttestationOptions
@@ -116,12 +119,34 @@ export function useAttestations(): UseAttestationsResult {
   )
 
   const [items, setItems] = useState<ActivityItem[]>(serverItems)
+  const [nextCursor, setNextCursor] = useState<string | null>(query.data?.nextCursor ?? null)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const itemsRef = useRef<ActivityItem[]>(items)
   itemsRef.current = items
 
   useEffect(() => {
     setItems(serverItems)
-  }, [serverItems])
+    setNextCursor(query.data?.nextCursor ?? null)
+  }, [serverItems, query.data?.nextCursor])
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || isLoadingMore) return
+    setIsLoadingMore(true)
+    try {
+      const response = await apiFetch<AttestationsListResponse>(
+        `/attestations?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`
+      )
+      const olderItems = (response.items ?? []).map(attestationToActivityItem)
+      setItems((prev) => {
+        const seen = new Set(prev.map((item) => item.id))
+        const uniqueOlder = olderItems.filter((item) => !seen.has(item.id))
+        return [...prev, ...uniqueOlder]
+      })
+      setNextCursor(response.nextCursor ?? null)
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }, [nextCursor, isLoadingMore, attestationToActivityItem])
 
   const mutation = useApiMutation<
     Attestation,
@@ -199,10 +224,13 @@ export function useAttestations(): UseAttestationsResult {
   return {
     items,
     isLoading: query.isLoading,
+    isLoadingMore,
+    hasMore: Boolean(nextCursor),
     error: query.error,
     isSubmitting: mutation.isPending,
     submitError: mutation.error,
     refetch: query.refetch,
+    loadMore,
     submitAttestation,
   }
 }

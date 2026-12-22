@@ -53,7 +53,9 @@ export default function SmartBackButton({
       aria-label={ariaLabel || label}
       {...props}
     >
-      <span aria-hidden="true">←</span>
+      <span className="credence-smart-back-button__arrow" aria-hidden="true">
+        ←
+      </span>
       <span>{label}</span>
     </Button>
   )

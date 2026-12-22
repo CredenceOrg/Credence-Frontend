@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, type ApiError } from '../api/client'
-import type { ApiResponse, Attestation, AttestationType, operations } from '../api/types'
+import type { Attestation, AttestationList, AttestationType } from '../api/types'
 import { useWallet } from '../context/WalletContext'
 import { useSettings } from '../context/SettingsContext'
 import {
@@ -19,7 +19,7 @@ import { useApiMutation } from './useApiMutation'
 const PAGE_SIZE = 100
 const ATTESTATIONS_PATH = `/attestations?limit=${PAGE_SIZE}`
 
-type AttestationsListResponse = ApiResponse<operations['listAttestations']>
+type AttestationsListResponse = AttestationList
 
 export interface SubmitAttestationOptions {
   idempotencyKey?: string

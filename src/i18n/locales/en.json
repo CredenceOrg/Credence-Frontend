@@ -306,8 +306,11 @@
       "withdrawalSubtitle": "You are withdrawing bond #{{id}} ({{amount}}).",
       "withdrawnWithPenalty": "Bond withdrawn. {{penalty}} was slashed per early withdrawal policy.",
       "withdrawnSuccess": "Bond withdrawn successfully.",
-      "lockExtended": "Lock duration extended by +{{days}} days."
+      "lockExtended": "Lock duration extended by +{{days}} days.",
+      "unlockDateUpdated": "Lock duration extended by {{days}} days. New estimated unlock date: {{date}}."
     },
+    "txSubmitting": "Submitting transaction\u2026",
+    "txWithdrawn": "Bond withdrawal submitted.",
     "infoBanner": "Bonds are locked for a minimum of 30 days. Early withdrawal incurs a slash penalty.",
     "connectRequired": "Connect wallet required",
     "connectRequiredDescription": "Create bond and withdraw actions require a connected Stellar wallet.",

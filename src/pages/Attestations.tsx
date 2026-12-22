@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
+import AttestationDetailDrawer from '../components/AttestationDetailDrawer'
 import AttestationForm from '../components/AttestationForm'
 import ActivityTimeline from '../components/ActivityTimeline'
+import Button from '../components/Button'
 import Select from '../components/controls/Select'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import { useToast } from '../components/ToastProvider'
-import type { AttestationPayload } from '../events'
+import type { ActivityItem, AttestationPayload } from '../events'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import {
   createAttestationIdempotencyKey,
@@ -29,10 +32,39 @@ export function formatTimestamp(date: Date = new Date()): string {
 export default function Attestations() {
   const { t } = useTranslation()
   const { addToast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   useDocumentTitle(t('attestations.title', 'Attestations'))
 
-  const { items, isLoading, error, isSubmitting, refetch, submitAttestation } = useAttestations()
+  const {
+    items,
+    isLoading,
+    isLoadingMore,
+    hasMore,
+    error,
+    isSubmitting,
+    refetch,
+    loadMore,
+    submitAttestation,
+  } = useAttestations()
   const [filterTone, setFilterTone] = useState<string>('all')
+
+  const selectedId = searchParams.get('attestation')
+  const selectedItem = selectedId ? (items.find((item) => item.id === selectedId) ?? null) : null
+  const isUnknownId = Boolean(selectedId && !isLoading && !error && !selectedItem)
+
+  const handleSelectItem = (item: ActivityItem) => {
+    returnFocusRef.current = document.getElementById(`trigger-${item.id}`)
+    const next = new URLSearchParams(searchParams)
+    next.set('attestation', item.id)
+    setSearchParams(next)
+  }
+
+  const handleCloseDrawer = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete('attestation')
+    setSearchParams(next, { replace: true })
+  }
 
   const handleSubmitSuccess = async (payload: AttestationPayload) => {
     const idempotencyKey = createAttestationIdempotencyKey()
@@ -111,7 +143,26 @@ export default function Attestations() {
       )
     }
 
-    return <ActivityTimeline items={filteredItems} />
+    return (
+      <>
+        <ActivityTimeline items={filteredItems} onSelect={handleSelectItem} />
+        {hasMore && (
+          <div className="attestationsPage__loadMore">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void loadMore()
+              }}
+              disabled={isLoadingMore}
+            >
+              {isLoadingMore
+                ? t('attestations.loadingOlder', 'Loading older…')
+                : t('attestations.loadOlder', 'Load older')}
+            </Button>
+          </div>
+        )}
+      </>
+    )
   }
 
   return (
@@ -143,9 +194,35 @@ export default function Attestations() {
               />
             </div>
           </div>
+          {isUnknownId && (
+            <div className="attestationsPage__notice" role="status">
+              {t('attestations.unknownId', 'Attestation "{{id}}" could not be found.', {
+                id: selectedId,
+              })}
+            </div>
+          )}
           {renderTimelineContent()}
         </section>
       </div>
+
+      <AttestationDetailDrawer
+        open={Boolean(selectedItem)}
+        item={selectedItem}
+        onClose={handleCloseDrawer}
+        returnFocusRef={returnFocusRef}
+        labels={{
+          closeAria: t('attestations.drawer.closeAria', 'Close attestation details'),
+          closeText: t('attestations.drawer.closeText', 'Close'),
+          validator: t('attestations.drawer.validator', 'Validator'),
+          transaction: t('attestations.drawer.transaction', 'Transaction'),
+          rule: t('attestations.drawer.rule', 'Rule'),
+          windowOrNote: t('attestations.drawer.windowOrNote', 'Window / Note'),
+          evidence: t('attestations.drawer.evidence', 'Evidence'),
+          timestamp: t('attestations.drawer.timestamp', 'Timestamp'),
+          viewOnExplorer: t('attestations.drawer.viewOnExplorer', 'View on explorer'),
+          emptyTitle: t('attestations.drawer.emptyTitle', 'No attestation selected'),
+        }}
+      />
     </div>
   )
 }

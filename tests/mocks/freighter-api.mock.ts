@@ -12,7 +12,11 @@ export const isConnected = async () => ({ isConnected: true })
 export const isAllowed = async () => ({ isAllowed: false })
 export const requestAccess = async () => ({ address: MOCK_WALLET_ADDRESS, error: null })
 export const getAddress = async () => ({ address: MOCK_WALLET_ADDRESS, error: null })
-export const getNetwork = async () => ({ network: 'PUBLIC', error: null })
+export const getNetwork = async () => ({
+  network: 'PUBLIC',
+  networkPassphrase: 'Public Global Stellar Network ; September 2015',
+  error: null,
+})
 export const signTransaction = async () => ({ signedTxXdr: '', error: null })
 export class WatchWalletChanges {
   watch(_cb: unknown) {}

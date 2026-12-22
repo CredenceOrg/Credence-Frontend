@@ -35,7 +35,7 @@ export interface UseWalletState {
   isConnected: boolean
   /** True while a connect request is in flight. */
   isConnecting: boolean
-  /** Last connection error, if any (not_installed, rejected, network_mismatch, unknown). */
+  /** Last connection error, if any (not_installed, rejected, timeout, network_mismatch, unknown). */
   error: WalletError | null
   /** Request wallet access (using the selected or specified adapter) and store the returned public key. */
   connect: (adapterId?: string) => Promise<void>
@@ -68,9 +68,28 @@ The wallet connection follows a strict state transition flow to ensure consisten
       | failure                     | disconnect() or external logout
       V                             V
    [Error] ----------------> [Disconnected]
-(not_installed, rejected,
+(not_installed, rejected, timeout,
  network_mismatch, unknown)
 ```
+
+## Network resolution and timeouts
+
+When a wallet provides a network passphrase, the app resolves the network from
+that exact passphrase. A passphrase that does not match the public or test
+network is unsupported, even if the wallet display name looks familiar. The
+display name is only used when the wallet gives no passphrase.
+
+Adapter calls are time-bounded so a locked or unresponsive extension cannot
+leave the wallet state pending forever:
+
+- connect: 60 seconds
+- read-only checks (`isInstalled`, `getAddress`, `getNetwork`): 5 seconds
+- signing: 120 seconds
+
+Read-only calls return `null` (or `false` for `isInstalled`) on timeout.
+Connect and signing return `{ ok: false, code: 'timeout' }`. `useWallet`
+surfaces a connect timeout as a recoverable `timeout` error and clears the
+connecting state, so the user can try again.
 
 ## UX Contract
 

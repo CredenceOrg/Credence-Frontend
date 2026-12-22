@@ -329,5 +329,14 @@
     "backend": "Error del servidor",
     "validation": "Error de validación",
     "generic": "Ha ocurrido un error"
+  },
+  "notFound": {
+    "documentTitle": "Página no encontrada",
+    "errorCode": "Error <code>404</code>",
+    "title": "Página no encontrada",
+    "didYouMean": "¿Quisiste decir <0>{{label}}</0>?",
+    "backToHome": "Volver al inicio",
+    "goBack": "Volver",
+    "quickNavigation": "Navegación rápida"
   }
 }

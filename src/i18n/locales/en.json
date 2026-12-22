@@ -587,5 +587,14 @@
     "empty": "No notifications yet.",
     "suppressedQuietHours": "Quiet hours",
     "unread": "Unread"
+  },
+  "notFound": {
+    "documentTitle": "Page Not Found",
+    "errorCode": "Error <code>404</code>",
+    "title": "Page not found",
+    "didYouMean": "Did you mean <0>{{label}}</0>?",
+    "backToHome": "Back to Home",
+    "goBack": "Go Back",
+    "quickNavigation": "Quick Navigation"
   }
 }

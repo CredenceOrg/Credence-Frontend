@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2020",
+      "WebWorker"
+    ],
+    "types": [
+      "vite-plugin-pwa/client"
+    ]
+  },
+  "include": [
+    "src/sw.ts"
+  ],
+  "exclude": []
+}

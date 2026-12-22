@@ -65,6 +65,7 @@ All scripts are defined in `package.json`. Run them from the repo root.
 | `npm run dev`           | `vite`                               | Local development with HMR                               |
 | `npm run dev:reset`     | `node scripts/dev-reset.mjs`         | Clear browser local storage (dev server must be running) |
 | `npm run build`         | `tsc -b && vite build`               | Production bundle; also type-checks the whole project    |
+| `npm run typecheck`     | `tsc -p tsconfig.*.json --noEmit`    | Type-check app, node configs, service worker, and e2e    |
 | `npm run preview`       | `vite preview`                       | Serve the production build locally                       |
 | `npm run test`          | `vitest run`                         | Run the full test suite once (CI mode)                   |
 | `npm run test:coverage` | `vitest run --coverage`              | Tests + per-file coverage report                         |

@@ -4,7 +4,15 @@
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "types": ["node"]
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "vitest.create-bond.config.ts",
+    "playwright.config.ts",
+    "src/config/security.ts",
+    "src/lib/horizon.ts",
+    "src/lib/networkLabels.ts"
+  ]
 }

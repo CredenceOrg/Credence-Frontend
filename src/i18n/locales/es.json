@@ -19,7 +19,8 @@
     "trustScore": "Puntuación de confianza",
     "attestations": "Attestaciones",
     "transactions": "Transacciones",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "bottomNavigation": "Navegación inferior"
   },
   "dashboard": {
     "title": "Panel",

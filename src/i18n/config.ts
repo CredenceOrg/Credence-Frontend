@@ -7,13 +7,29 @@ import { handleLanguageChanged, setPreviousLng } from './localeBreadcrumb'
 
 const defaultLocale = getDefaultLocale()
 
-/** Locale codes that ship with this app. */
-export const SUPPORTED_LOCALES = ['en', 'es'] as const
-export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number]
+const STANDARD_LOCALES = ['en', 'es'] as const
+export type StandardLocale = (typeof STANDARD_LOCALES)[number]
+/** Development-only pseudo-locales: accented/expanded LTR and mirrored RTL. */
+export const PSEUDO_LOCALES = import.meta.env.DEV ? (['en-XA', 'ar-XB'] as const) : ([] as const)
+export type PseudoLocale = 'en-XA' | 'ar-XB'
+export type SupportedLocale = StandardLocale | PseudoLocale
+
+/**
+ * Locale codes that ship with this app. Pseudo-locales are selectable in
+ * development only and are absent from production builds.
+ */
+export const SUPPORTED_LOCALES: readonly SupportedLocale[] = import.meta.env.DEV
+  ? [...STANDARD_LOCALES, ...PSEUDO_LOCALES]
+  : STANDARD_LOCALES
+
+/** True only for the development-only pseudo-locale codes. */
+export function isPseudoLocale(value: unknown): value is PseudoLocale {
+  return import.meta.env.DEV && (value === 'en-XA' || value === 'ar-XB')
+}
 
 /** Narrowing guard used by the settings schema and the hook. */
 export function isSupportedLocale(value: unknown): value is SupportedLocale {
-  return SUPPORTED_LOCALES.includes(value as SupportedLocale)
+  return (SUPPORTED_LOCALES as readonly string[]).includes(value as string)
 }
 
 /**
@@ -33,6 +49,13 @@ export async function loadLocale(locale: SupportedLocale): Promise<void> {
   if (i18n.hasResourceBundle(locale, 'translation')) return
 
   try {
+    // Pseudo-locales are generated from en.json in development builds only.
+    if (import.meta.env.DEV && isPseudoLocale(locale)) {
+      const { PSEUDO_LOCALE_OPTIONS, pseudoLocalize } = await import('./pseudoLocale')
+      const bundle = pseudoLocalize(en, PSEUDO_LOCALE_OPTIONS[locale])
+      i18n.addResourceBundle(locale, 'translation', bundle, true, false)
+      return
+    }
     const module = await import(`./locales/${locale}.json`)
     i18n.addResourceBundle(locale, 'translation', module.default ?? module, true, false)
   } catch (err) {
@@ -63,13 +86,17 @@ i18n
   })
 i18n.on('languageChanged', (lng) => {
   handleLanguageChanged(lng)
-  document.documentElement.lang = lng
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = lng
+    document.documentElement.dir = i18n.dir(lng)
+  }
 })
 
 const initialLanguage = i18n.language || 'en'
 setPreviousLng(initialLanguage)
 if (typeof document !== 'undefined') {
   document.documentElement.lang = initialLanguage
+  document.documentElement.dir = i18n.dir(initialLanguage)
 }
 
 export default i18n

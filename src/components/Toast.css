@@ -1,7 +1,7 @@
 .toast-container {
   position: fixed;
   top: var(--credence-space-4);
-  right: var(--credence-space-4);
+  inset-inline-end: var(--credence-space-4);
   z-index: 1000;
   display: flex;
   flex-direction: column;
@@ -47,7 +47,7 @@
   align-items: flex-start;
   gap: 0.625rem;
   padding: var(--credence-space-3) var(--credence-space-4);
-  border-left: 4px solid;
+  border-inline-start: 4px solid;
   border-radius: var(--credence-radius-md);
   font-size: var(--credence-font-size-sm);
   line-height: var(--credence-line-height-base);
@@ -144,7 +144,8 @@
   font-size: var(--credence-font-size-base);
   line-height: 1;
   padding: var(--credence-space-1);
-  margin: -0.25rem -0.25rem 0 0;
+  margin-block: -0.25rem 0;
+  margin-inline: 0 -0.25rem;
   color: inherit;
   opacity: 0.7;
   border-radius: var(--credence-radius-sm);
@@ -209,6 +210,14 @@
   flex-shrink: 0;
 }
 
+:dir(rtl) .toast__link-arrow {
+  transform: scaleX(-1);
+}
+
+:dir(rtl) .toast {
+  animation-name: toast-in-rtl;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -221,20 +230,35 @@
   }
 }
 
+@keyframes toast-in-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @media (max-width: 640px) {
   .toast-container {
     top: auto;
-    right: auto;
     bottom: var(--credence-space-4);
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 2rem);
+    inset-inline: 1rem;
+    margin-inline: auto;
+    width: auto;
     max-width: 22rem;
   }
 
   .toast {
     animation: toast-in-mobile var(--credence-motion-duration-fast)
       var(--credence-motion-easing-decelerate);
+  }
+
+  :dir(rtl) .toast {
+    animation-name: toast-in-mobile;
   }
 }
 

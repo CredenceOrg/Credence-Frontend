@@ -797,6 +797,13 @@ export default function Settings() {
             options={[
               { value: 'en', label: 'English' },
               { value: 'es', label: 'Español' },
+              // Development-only pseudo-locales for spotting truncation and RTL issues.
+              ...(import.meta.env.DEV
+                ? [
+                    { value: 'en-XA', label: 'English (Pseudo)' },
+                    { value: 'ar-XB', label: 'Pseudo RTL (ar-XB)' },
+                  ]
+                : []),
             ]}
             ariaLabel="Display language"
           />

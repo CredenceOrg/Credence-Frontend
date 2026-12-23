@@ -30,7 +30,6 @@
 import { useState, useCallback } from 'react'
 import { useWallet } from '../context/WalletContext'
 import { useUsdcBalance } from './useUsdcBalance'
-import { signFreighterTransaction } from '../lib/freighterClient'
 import { HorizonError, submitTransaction } from '../lib/horizon'
 import { getNetworkPassphrase, type CredenceNetwork } from '../lib/networkLabels'
 import { buildCreateBondTransactionXdr, buildWithdrawBondTransactionXdr } from '../lib/stellar'
@@ -40,6 +39,8 @@ import {
   validateVersion,
   type MutationResult,
 } from '../lib/mutationQueue'
+import { getWalletAdapter } from '../lib/wallet/registry'
+import type { WalletSignResult } from '../lib/wallet/adapter'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -148,7 +149,7 @@ const VALID_DURATIONS = [30, 90, 180] as const
  * and handle errors explicitly. `result.retryable` indicates if retry is safe.
  */
 export function useBondMutation(): UseBondMutationResult {
-  const { address, isConnected, network } = useWallet()
+  const { address, isConnected, network, adapterId, signTransaction } = useWallet()
   const { balance } = useUsdcBalance()
 
   const [isCreating, setIsCreating] = useState(false)
@@ -157,6 +158,36 @@ export function useBondMutation(): UseBondMutationResult {
   const [withdrawError, setWithdrawError] = useState<MutationResult<WithdrawBondResult> | null>(
     null
   )
+
+  const ensureAdapterSessionMatches = useCallback(async (): Promise<MutationFailure | null> => {
+    const adapter = getWalletAdapter(adapterId)
+    const [adapterAddress, adapterNetwork] = await Promise.all([
+      adapter.getAddress(),
+      adapter.getNetwork(),
+    ])
+
+    if (!adapterAddress || !address || adapterAddress !== address) {
+      return {
+        ok: false,
+        code: 'rejected',
+        message:
+          'Connected wallet account changed before signing. Reconnect the wallet and try again.',
+        retryable: false,
+      }
+    }
+
+    if (!adapterNetwork || !network || adapterNetwork !== network) {
+      return {
+        ok: false,
+        code: 'network',
+        message:
+          'Connected wallet network changed before signing. Switch back to the expected network and try again.',
+        retryable: false,
+      }
+    }
+
+    return null
+  }, [adapterId, address, network])
 
   // ---------------------------------------------------------------------------
   // Create Bond
@@ -224,11 +255,19 @@ export function useBondMutation(): UseBondMutationResult {
 
             if (signal?.aborted) return cancelledMutation()
 
-            // Prompt user to sign via Freighter
-            const signResult = await signFreighterTransaction(txXdr, {
-              networkPassphrase: getNetworkPassphrase(network),
-              address: address!,
-            })
+            const sessionMismatch = await ensureAdapterSessionMatches()
+            if (sessionMismatch) return sessionMismatch
+
+            // Prompt user to sign via the active wallet adapter
+            const signResult = await (signTransaction
+              ? signTransaction(txXdr, {
+                  networkPassphrase: getNetworkPassphrase(network),
+                  address: address!,
+                })
+              : getWalletAdapter(adapterId).signTransaction(txXdr, {
+                  networkPassphrase: getNetworkPassphrase(network),
+                  address: address!,
+                }))
 
             if (signal?.aborted) return cancelledMutation()
             if (!signResult.ok) {
@@ -264,7 +303,7 @@ export function useBondMutation(): UseBondMutationResult {
         setIsCreating(false)
       }
     },
-    [address, isConnected, network, balance]
+    [address, isConnected, network, balance, adapterId, signTransaction, ensureAdapterSessionMatches]
   )
 
   // ---------------------------------------------------------------------------
@@ -326,11 +365,19 @@ export function useBondMutation(): UseBondMutationResult {
 
             if (signal?.aborted) return cancelledMutation()
 
-            // Prompt user to sign via Freighter
-            const signResult = await signFreighterTransaction(txXdr, {
-              networkPassphrase: getNetworkPassphrase(network),
-              address: address!,
-            })
+            const sessionMismatch = await ensureAdapterSessionMatches()
+            if (sessionMismatch) return sessionMismatch
+
+            // Prompt user to sign via the active wallet adapter
+            const signResult = await (signTransaction
+              ? signTransaction(txXdr, {
+                  networkPassphrase: getNetworkPassphrase(network),
+                  address: address!,
+                })
+              : getWalletAdapter(adapterId).signTransaction(txXdr, {
+                  networkPassphrase: getNetworkPassphrase(network),
+                  address: address!,
+                }))
 
             if (signal?.aborted) return cancelledMutation()
             if (!signResult.ok) {
@@ -365,7 +412,7 @@ export function useBondMutation(): UseBondMutationResult {
         setIsWithdrawing(false)
       }
     },
-    [address, isConnected, network]
+    [address, isConnected, network, adapterId, signTransaction, ensureAdapterSessionMatches]
   )
 
   return {
@@ -459,7 +506,7 @@ function validateWithdrawParams(
 // ---------------------------------------------------------------------------
 
 type MutationFailure = Extract<MutationResult<never>, { ok: false }>
-type SigningFailure = Extract<Awaited<ReturnType<typeof signFreighterTransaction>>, { ok: false }>
+type SigningFailure = Extract<WalletSignResult, { ok: false }>
 
 function cancelledMutation(): MutationFailure {
   return {
@@ -500,6 +547,15 @@ function mapSigningFailure(error: SigningFailure): MutationFailure {
     }
   }
 
+  if (error.code === 'timeout') {
+    return {
+      ok: false,
+      code: 'network',
+      message: error.message,
+      retryable: true,
+    }
+  }
+
   return {
     ok: false,
     code: error.code === 'not_installed' ? 'rejected' : 'unknown',
@@ -519,57 +575,23 @@ async function submitBondTransaction(
       data: await submitTransaction(signedTxXdr, network, signal),
     }
   } catch (error) {
-    if (signal?.aborted || isAbortError(error)) {
-      return {
-        ok: false,
-        code: 'cancelled',
-        message: 'Transaction submission was cancelled.',
-        retryable: false,
-      }
-    }
-
+    if (signal?.aborted) return cancelledMutation()
     if (error instanceof HorizonError) {
-      const transactionCode = error.resultCodes?.transaction
-      if (transactionCode === 'tx_bad_seq') {
-        return {
-          ok: false,
-          code: 'conflict',
-          message: 'The wallet sequence changed. Refresh your account and review the transaction before trying again.',
-          retryable: true,
-        }
+      const details = (error as any).details as Record<string, unknown> | undefined; const resultCodes = ((details?.result_codes ?? {}) as Record<string, unknown>)
+      const txCode = typeof resultCodes.transaction === 'string' ? resultCodes.transaction : ''
+      if (txCode === 'tx_bad_seq') {
+        return { ok: false, code: 'conflict', message: 'Transaction sequence is stale. Refresh and retry.', retryable: true }
       }
-
-      if (transactionCode === 'tx_insufficient_balance') {
-        return {
-          ok: false,
-          code: 'rejected',
-          message: 'The Stellar account does not have enough balance to submit this transaction.',
-          retryable: false,
-        }
+      if (txCode === 'tx_insufficient_balance' || txCode === 'tx_insufficient_fee') {
+        return { ok: false, code: 'rejected', message: error.message, retryable: false }
       }
-
-      if (transactionCode === 'tx_failed') {
-        return {
-          ok: false,
-          code: 'network',
-          message: 'The network rejected the transaction. Review the bond state before submitting again.',
-          retryable: false,
-        }
-      }
+      return { ok: false, code: 'network', message: error.message, retryable: (error as any).status >= 500 || (error as any).status === 429 }
     }
-
     return {
       ok: false,
-      code: 'network',
-      message: error instanceof Error ? error.message : 'Unable to submit the transaction.',
+      code: 'unknown',
+      message: error instanceof Error ? error.message : 'Transaction submission failed.',
       retryable: false,
     }
   }
-}
-
-function isAbortError(error: unknown): boolean {
-  return (
-    (error instanceof DOMException && error.name === 'AbortError') ||
-    (error instanceof Error && error.name === 'AbortError')
-  )
 }

@@ -119,7 +119,8 @@
 }
 
 .action-launcher__item:hover,
-.action-launcher__item:focus-visible {
+.action-launcher__item:focus-visible,
+.action-launcher__item--active {
   border-color: var(--credence-color-primary);
   background: var(--credence-color-slate-100);
 }

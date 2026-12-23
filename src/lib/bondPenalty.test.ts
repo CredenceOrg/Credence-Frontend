@@ -8,9 +8,6 @@ import {
   type Bond,
 } from './bondPenalty'
 
-/** Test-only alias; production code uses `Bond`. */
-type MockBond = Bond
-
 // ---------------------------------------------------------------------------
 // getPenaltyRateForDuration
 // ---------------------------------------------------------------------------
@@ -181,7 +178,7 @@ describe('getPenaltyRate', () => {
 
 describe('computeWithdrawBreakdown', () => {
   it('computes 20% penalty for locked status', () => {
-    const bond: MockBond = { id: 1, amountUsdc: 1000, status: 'locked' }
+    const bond: Bond = { id: 1, amountUsdc: 1000, status: 'locked' }
     const result = computeWithdrawBreakdown(bond)
     expect(result.penaltyPercent).toBe(20)
     expect(result.penaltyUsdc).toBeCloseTo(200, 5)
@@ -192,7 +189,7 @@ describe('computeWithdrawBreakdown', () => {
   })
 
   it('computes 10% penalty for grace-period status', () => {
-    const bond: MockBond = { id: 1, amountUsdc: 500, status: 'grace-period' }
+    const bond: Bond = { id: 1, amountUsdc: 500, status: 'grace-period' }
     const result = computeWithdrawBreakdown(bond)
     expect(result.penaltyPercent).toBe(10)
     expect(result.penaltyUsdc).toBeCloseTo(50, 5)
@@ -203,7 +200,7 @@ describe('computeWithdrawBreakdown', () => {
   })
 
   it('computes 0% penalty for active status', () => {
-    const bond: MockBond = { id: 1, amountUsdc: 750, status: 'active' }
+    const bond: Bond = { id: 1, amountUsdc: 750, status: 'active' }
     const result = computeWithdrawBreakdown(bond)
     expect(result.penaltyPercent).toBe(0)
     expect(result.penaltyUsdc).toBe(0)
@@ -214,27 +211,27 @@ describe('computeWithdrawBreakdown', () => {
   })
 
   it('satisfies conservation invariant (penaltyUsdc + resultingUsdc === bond amount)', () => {
-    const bond: MockBond = { id: 1, amountUsdc: 2500, status: 'locked' }
+    const bond: Bond = { id: 1, amountUsdc: 2500, status: 'locked' }
     const result = computeWithdrawBreakdown(bond)
     expect(result.penaltyUsdc + result.resultingUsdc).toBeCloseTo(bond.amountUsdc, 10)
   })
 
   it('handles zero-amount bond', () => {
-    const bond: MockBond = { id: 1, amountUsdc: 0, status: 'locked' }
+    const bond: Bond = { id: 1, amountUsdc: 0, status: 'locked' }
     const result = computeWithdrawBreakdown(bond)
     expect(result.penaltyUsdc).toBe(0)
     expect(result.resultingUsdc).toBe(0)
   })
 
   it('handles fractional USDC amounts', () => {
-    const bond: MockBond = { id: 1, amountUsdc: 333.33, status: 'locked' }
+    const bond: Bond = { id: 1, amountUsdc: 333.33, status: 'locked' }
     const result = computeWithdrawBreakdown(bond)
     expect(result.penaltyUsdc).toBeCloseTo(66.666, 3)
     expect(result.resultingUsdc).toBeCloseTo(266.664, 3)
   })
 
   it('handles very large amounts', () => {
-    const bond: MockBond = { id: 1, amountUsdc: 1_000_000, status: 'grace-period' }
+    const bond: Bond = { id: 1, amountUsdc: 1_000_000, status: 'grace-period' }
     const result = computeWithdrawBreakdown(bond)
     expect(result.bondAmount).toBe('1,000,000 USDC')
     expect(result.penaltyAmount).toBe('100,000 USDC')

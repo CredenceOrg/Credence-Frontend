@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react'
+import { act } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import i18n, { loadLocale } from '../i18n/config'
 import TrustGauge, { pointsToNextTier, getProgressPercentage } from './TrustGauge'
 import type { TrustTier } from '../lib/tier'
 import { MAX_SCORE, TIERS } from '../lib/tiers'
@@ -161,7 +163,7 @@ describe('TrustGauge ARIA attributes', () => {
     render(<TrustGauge score={300} tier="silver" />)
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-label',
-      'Trust score: 300 out of 1000, silver tier'
+      'Trust score: 300 out of 1000, Silver tier'
     )
   })
 })
@@ -169,12 +171,12 @@ describe('TrustGauge ARIA attributes', () => {
 // --- Component rendering at boundary scores ---
 describe('TrustGauge rendering at boundary scores', () => {
   const cases: { score: number; tier: TrustTier; expectedNext?: string }[] = [
-    { score: 0, tier: 'bronze', expectedNext: '250 points to silver' },
-    { score: 249, tier: 'bronze', expectedNext: '1 points to silver' },
-    { score: 250, tier: 'silver', expectedNext: '250 points to gold' },
-    { score: 499, tier: 'silver', expectedNext: '1 points to gold' },
-    { score: 500, tier: 'gold', expectedNext: '250 points to platinum' },
-    { score: 749, tier: 'gold', expectedNext: '1 points to platinum' },
+    { score: 0, tier: 'bronze', expectedNext: '250 points to Silver' },
+    { score: 249, tier: 'bronze', expectedNext: '1 points to Silver' },
+    { score: 250, tier: 'silver', expectedNext: '250 points to Gold' },
+    { score: 499, tier: 'silver', expectedNext: '1 points to Gold' },
+    { score: 500, tier: 'gold', expectedNext: '250 points to Platinum' },
+    { score: 749, tier: 'gold', expectedNext: '1 points to Platinum' },
   ]
 
   cases.forEach(({ score, tier, expectedNext }) => {
@@ -320,7 +322,7 @@ describe('TrustGauge – prefers-reduced-motion gating', () => {
     render(<TrustGauge score={400} tier="silver" />)
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '400')
     expect(screen.getByText('400')).toBeInTheDocument()
-    expect(screen.getByText('100 points to gold')).toBeInTheDocument()
+    expect(screen.getByText('100 points to Gold')).toBeInTheDocument()
   })
 })
 
@@ -395,7 +397,7 @@ describe('TrustGauge failure boundaries', () => {
     rerender(<TrustGauge score={300} tier="silver" onCommit={onCommit} />)
 
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '300')
-    expect(screen.getByText('200 points to gold')).toBeInTheDocument()
+    expect(screen.getByText('200 points to Gold')).toBeInTheDocument()
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onCommit).toHaveBeenCalledWith(
       expect.objectContaining({ score: 300, tier: 'silver', sequence: 1 })
@@ -544,6 +546,51 @@ describe('TrustGauge failure boundary states', () => {
     render(<TrustGauge score={500} tier="gold" isPermitted={false} />)
     expect(screen.getByText(/permission to view this trust score/i)).toBeInTheDocument()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+})
+
+describe('TrustGauge Spanish localization', () => {
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+  })
+
+  it('renders tier names, gauge copy, and accessible label in Spanish', async () => {
+    await act(async () => {
+      await loadLocale('es')
+      await i18n.changeLanguage('es')
+    })
+
+    render(<TrustGauge score={300} tier="silver" isStale={true} />)
+
+    expect(
+      screen.getByRole('heading', { name: 'Medidor de puntuación de confianza' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('Mostrando datos sin conexión o en caché.')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-label',
+      'Puntuación de confianza: 300 de 1000, nivel Plata'
+    )
+    expect(screen.getByText('200 puntos para Oro')).toBeInTheDocument()
+    expect(screen.getByText('Rangos de nivel')).toBeInTheDocument()
+    expect(screen.getByText(/Bronce: 0.?249/)).toBeInTheDocument()
+    expect(screen.getByText(/Platino: 750.?1000/)).toBeInTheDocument()
+  })
+
+  it('renders max score and permission denied messages in Spanish', async () => {
+    await act(async () => {
+      await loadLocale('es')
+      await i18n.changeLanguage('es')
+    })
+
+    const { rerender } = render(<TrustGauge score={1000} tier="platinum" />)
+    expect(screen.getByText('Nivel Platino — puntuación máxima alcanzada')).toBeInTheDocument()
+
+    rerender(<TrustGauge score={500} tier="gold" isPermitted={false} />)
+    expect(
+      screen.getByText('No tienes permiso para ver esta puntuación de confianza.')
+    ).toBeInTheDocument()
   })
 })
 })

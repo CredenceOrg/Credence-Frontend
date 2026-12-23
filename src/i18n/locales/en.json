@@ -596,5 +596,43 @@
     "backToHome": "Back to Home",
     "goBack": "Go Back",
     "quickNavigation": "Quick Navigation"
+  },
+  "trust": {
+    "tiers": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum"
+    },
+    "gauge": {
+      "title": "Trust Score Gauge",
+      "description": "Visual representation of your trust score across tier bands from Bronze to Platinum",
+      "permissionDenied": "You do not have permission to view this trust score.",
+      "retry": "Retry",
+      "staleData": "Displaying offline or cached data.",
+      "loading": "Loading",
+      "ariaLabel": "Trust score: {{score}} out of {{maxScore}}, {{tier}} tier",
+      "markerTitle": "{{tier}}: {{min}}-{{max}} points",
+      "maxScoreAchieved": "Platinum tier — maximum score achieved",
+      "pointsToNextTier": "{{count}} points to {{tier}}",
+      "tierRanges": "Tier Ranges"
+    },
+    "ladder": {
+      "errorHeading": "Tier ladder data error",
+      "configError": "Configuration error:",
+      "heading": "How trust is earned",
+      "hint": "Tier thresholds and benefits",
+      "intro": "Your trust score (0–1000) is computed from bond amount, bond duration, and attestations. Tiers unlock as your score crosses each threshold at epoch settlement.",
+      "scoreRange": "Score range",
+      "tierName": "{{tier}} tier"
+    }
+  },
+  "disclaimer": {
+    "ariaLabel": "Risk disclaimer",
+    "body": "This is not financial advice. Credence protocol interactions involve smart contract risk and potential loss of funds. Participate only with amounts you can afford to lose.",
+    "comingSoon": "Coming soon",
+    "fullTerms": "Full terms & conditions",
+    "learnMore": "Learn more",
+    "learnMoreAriaLabel": "Learn more about the terms"
   }
 }

@@ -338,5 +338,43 @@
     "backToHome": "Volver al inicio",
     "goBack": "Volver",
     "quickNavigation": "Navegación rápida"
+  },
+  "trust": {
+    "tiers": {
+      "bronze": "Bronce",
+      "silver": "Plata",
+      "gold": "Oro",
+      "platinum": "Platino"
+    },
+    "gauge": {
+      "title": "Medidor de puntuación de confianza",
+      "description": "Representación visual de tu puntuación de confianza en los niveles de Bronce a Platino",
+      "permissionDenied": "No tienes permiso para ver esta puntuación de confianza.",
+      "retry": "Reintentar",
+      "staleData": "Mostrando datos sin conexión o en caché.",
+      "loading": "Cargando",
+      "ariaLabel": "Puntuación de confianza: {{score}} de {{maxScore}}, nivel {{tier}}",
+      "markerTitle": "{{tier}}: {{min}}-{{max}} puntos",
+      "maxScoreAchieved": "Nivel Platino — puntuación máxima alcanzada",
+      "pointsToNextTier": "{{count}} puntos para {{tier}}",
+      "tierRanges": "Rangos de nivel"
+    },
+    "ladder": {
+      "errorHeading": "Error de datos de la escalera de niveles",
+      "configError": "Error de configuración:",
+      "heading": "Cómo se gana la confianza",
+      "hint": "Umbrales de nivel y beneficios",
+      "intro": "Tu puntuación de confianza (0–1000) se calcula a partir del monto del bono, la duración del bono y las attestaciones. Los niveles se desbloquean cuando tu puntuación supera cada umbral al cierre de la época.",
+      "scoreRange": "Rango de puntuación",
+      "tierName": "Nivel {{tier}}"
+    }
+  },
+  "disclaimer": {
+    "ariaLabel": "Aviso de riesgo",
+    "body": "Esto no es asesoramiento financiero. Las interacciones con el protocolo Credence implican riesgo de contratos inteligentes y posible pérdida de fondos. Participa solo con cantidades que puedas permitirte perder.",
+    "comingSoon": "Próximamente",
+    "fullTerms": "Términos y condiciones completos",
+    "learnMore": "Más información",
+    "learnMoreAriaLabel": "Más información sobre los términos"
   }
 }

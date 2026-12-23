@@ -44,17 +44,6 @@ vi.mock('../hooks/useUsdcBalance', () => ({
   useUsdcBalance: vi.fn(),
 }))
 
-// Mock ConnectWalletDialog so we can assert it without pulling in the real
-// Freighter / portal / focus-trap machinery.
-vi.mock('./ConnectWalletDialog', () => ({
-  default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
-    open ? (
-      <div role="dialog" aria-label="Connect wallet dialog" data-testid="connect-wallet-dialog">
-        <button onClick={onClose}>Close dialog</button>
-      </div>
-    ) : null,
-}))
-
 // ---------------------------------------------------------------------------
 // Constants for tests
 // ---------------------------------------------------------------------------
@@ -222,6 +211,7 @@ describe('HeaderWallet', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
@@ -238,6 +228,30 @@ describe('HeaderWallet', () => {
       render(<HeaderWallet />)
       fireEvent.click(screen.getByRole('button', { name: /connect wallet/i }))
       expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('returns focus to the Connect button when the dialog closes with Escape', () => {
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+        cb(0)
+        return 0
+      })
+      render(<HeaderWallet />)
+      const connectButton = screen.getByRole('button', { name: /connect wallet/i })
+
+      fireEvent.click(connectButton)
+      const dialog = screen.getByRole('dialog')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^cancel$/i }))
+
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(document.activeElement).toBe(connectButton)
+    })
+
+    it('renders WalletConnect without a display: contents wrapper', () => {
+      const { container } = render(<HeaderWallet />)
+      expect(container.firstElementChild).toHaveClass('walletConnect')
+      expect(container.firstElementChild).not.toHaveStyle({ display: 'contents' })
     })
 
     it('demo address never appears after 1 s in disconnected state', async () => {

@@ -9,6 +9,19 @@ const VIEWPORTS = {
 
 const THEMES = ['light', 'dark'] as const
 
+const BOND_DETAIL_FIXTURE_PATH = '/bond/bond-1'
+const AUDIT_PATHS = [...A11Y_AUDIT_PATHS, BOND_DETAIL_FIXTURE_PATH] as const
+
+const BOND_DETAIL_FIXTURE = {
+  id: 'bond-1',
+  borrower: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  amount: '1000.00',
+  asset: 'USDC',
+  status: 'active',
+  createdAt: '2026-06-23T12:00:00Z',
+  maturesAt: '2099-07-23T12:00:00Z',
+}
+
 // These pages have wallet-dependent content. The Vite Playwright server already
 // enables tests/mocks/freighter-api.mock.ts (E2E_MOCK_WALLET=true).
 const WALLET_ROUTES = new Set([
@@ -16,6 +29,7 @@ const WALLET_ROUTES = new Set([
   '/dashboard',
   '/bond',
   '/bond/new',
+  BOND_DETAIL_FIXTURE_PATH,
   '/trust',
   '/attestations',
   '/transactions',
@@ -58,7 +72,7 @@ async function connectMockWallet(page: Page) {
 }
 
 test.describe('whole-route axe accessibility', () => {
-  for (const path of A11Y_AUDIT_PATHS) {
+  for (const path of AUDIT_PATHS) {
     for (const theme of THEMES) {
       for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         test(`${path} / ${theme} / ${viewportName}`, async ({ page }) => {
@@ -71,6 +85,12 @@ test.describe('whole-route axe accessibility', () => {
           await page.route('https://horizon.stellar.org/accounts/**', (route) =>
             route.fulfill({ json: { balances: [] } })
           )
+
+          if (path === BOND_DETAIL_FIXTURE_PATH) {
+            await page.route('**/bonds/bond-1', (route) =>
+              route.fulfill({ json: BOND_DETAIL_FIXTURE })
+            )
+          }
 
           await page.goto(path)
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

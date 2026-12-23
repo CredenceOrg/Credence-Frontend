@@ -252,6 +252,10 @@ Per-file thresholds are enforced in `vite.config.ts`. The current targets are:
 | File                                       | Lines | Branches | Functions | Statements |
 | ------------------------------------------ | ----- | -------- | --------- | ---------- |
 | `src/api/client.ts`                        | 100%  | 100%     | 100%      | 100%       |
+| `src/api/amount.ts`                        | 100%  | 100%     | 100%      | 100%       |
+| `src/api/rateLimit.ts`                     | 95%   | 95%      | —         | —          |
+| `src/api/validators.ts`                    | 95%   | 95%      | —         | —          |
+| `src/api/operations.ts`                    | 100%  | 100%     | 100%      | 100%       |
 | `src/components/AddressInput.tsx`          | 90%   | 90%      | —         | —          |
 | `src/components/AmountInput.tsx`           | 100%  | 100%     | 100%      | 100%       |
 | `src/components/Badge.tsx`                 | —     | 95%      | —         | —          |
@@ -278,6 +282,14 @@ The mutation and storage libraries (`mutationQueue`, `mutationGuard`, `idempoten
 - **Storage migration paths** — versioned schemas with deterministic upgrade paths
 
 A build that misses a threshold exits with a non-zero code, which fails CI.
+
+### Money-Critical API Modules
+
+The API amount parser, rate limiter, runtime validators, and typed operation
+wrappers are covered directly by per-file thresholds. Amount parsing and
+operation wrappers require full coverage; rate limiting and response validation
+require at least 95% line and branch coverage to protect USDC precision,
+request throttling, and untrusted API data.
 
 ---
 

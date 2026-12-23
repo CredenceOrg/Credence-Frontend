@@ -462,6 +462,16 @@
       "submitFailed": "No se pudo completar la acción. Puedes intentarlo de nuevo."
     }
   },
+  "session": {
+    "timeout": {
+      "title": "Advertencia de tiempo de sesión agotado",
+      "countdownMessage": "Tu sesión expirará en {{seconds}} segundos por inactividad.",
+      "stayLoggedIn": "Mantener sesión iniciada",
+      "securityWarning": "Por tu seguridad, se cierra la sesión automáticamente después de un período de inactividad. Los cambios no guardados se pueden perder.",
+      "extensionError": "No se puede extender tu sesión. Reintentar o cerrar sesión.",
+      "announceCountdown": "La sesión expirará en {{seconds}} segundos."
+    }
+  },
   "activityTimeline": {
     "identityAttestation": "Attestación de identidad",
     "peerVouch": "Aval entre pares",

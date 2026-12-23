@@ -149,6 +149,7 @@ function WalletSessionDialogs({
 }: WalletDialogsProps) {
   const [showWarning, setShowWarning] = useState(false)
   const [showReauthPrompt, setShowReauthPrompt] = useState(false)
+  const [warningExpiresAt, setWarningExpiresAt] = useState<number>(0)
 
   useEffect(() => {
     registerControls({
@@ -166,6 +167,7 @@ function WalletSessionDialogs({
     onIdle: () => {
       if (isConnected) {
         setShowWarning(true)
+        setWarningExpiresAt(Date.now() + WARNING_THRESHOLD_MS)
       }
     },
     onActivity: () => {
@@ -185,7 +187,7 @@ function WalletSessionDialogs({
     <>
       <SessionTimeoutDialog
         open={showWarning}
-        timeLeftSeconds={60}
+        expiresAt={warningExpiresAt}
         onStayLoggedIn={handleStayLoggedIn}
         onLogout={onLogout}
       />

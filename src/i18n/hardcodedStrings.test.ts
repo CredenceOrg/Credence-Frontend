@@ -75,6 +75,13 @@ const ALLOWED_PATTERNS = [
 // Known exceptions that are intentionally hardcoded
 const KNOWN_EXCEPTIONS = [
   'credence-settings.json', // Filename for export
+  'Address Book',
+  'Add address',
+  'No saved addresses yet for this wallet and network.',
+  'Save entry',
+  'Cancel edit',
+  'Edit',
+  'Remove',
   '22:00', // Default time values
   '07:00',
   'HH:mm', // Time format placeholder

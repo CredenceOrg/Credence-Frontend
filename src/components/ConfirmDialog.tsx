@@ -215,7 +215,7 @@ export default function ConfirmDialog({
       className="confirm-dialog__backdrop"
       onClick={handleBackdropClick}
       onMouseDown={(e) => e.stopPropagation()}
-      aria-hidden={true}
+      aria-hidden={false}
     >
       <div
         ref={dialogRef}

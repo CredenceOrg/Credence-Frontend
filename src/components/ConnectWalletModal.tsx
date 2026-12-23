@@ -388,7 +388,7 @@ export default function ConnectWalletModal({
   const installUrl = selectedAdapter?.installUrl ?? 'https://www.freighter.app/'
 
   return createPortal(
-    <div className="connect-wallet-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={true}>
+    <div className="connect-wallet-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={false}>
       <div
         ref={dialogRef}
         role="dialog"

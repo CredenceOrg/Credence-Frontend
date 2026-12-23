@@ -123,17 +123,22 @@ describe('i18n language switch', () => {
   afterEach(async () => {
     // Reset to English after each test
     await i18n.changeLanguage('en')
+  })
   it('translates a known key after switching to es', async () => {
     await loadLocale('es')
     await i18n.changeLanguage('es')
     expect(i18n.t('common.save')).toBe('Guardar')
+  })
   it('restores English translation after switching back', async () => {
     await loadLocale('es')
     await i18n.changeLanguage('es')
     await i18n.changeLanguage('en')
     expect(i18n.t('common.save')).toBe('Save')
+  })
   it('falls back to en for a key that only exists in en', async () => {
     await loadLocale('es')
     await i18n.changeLanguage('es')
     // Both locales have this key — verify it is overridden by es
     expect(i18n.t('nav.settings')).toBe('Ajustes')
+  })
+})

@@ -16,6 +16,18 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
+async function blobToArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof blob.arrayBuffer === 'function') {
+    return blob.arrayBuffer()
+  }
+  return new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as ArrayBuffer)
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read blob'))
+    reader.readAsArrayBuffer(blob)
+  })
+}
+
 function createFallbackBlobStream(
   file: Blob,
   chunkSize: number
@@ -28,7 +40,7 @@ function createFallbackBlobStream(
         return
       }
       const end = Math.min(file.size, offset + Math.max(1, chunkSize))
-      controller.enqueue(new Uint8Array(await file.slice(offset, end).arrayBuffer()))
+      controller.enqueue(new Uint8Array(await blobToArrayBuffer(file.slice(offset, end))))
       offset = end
     },
   })

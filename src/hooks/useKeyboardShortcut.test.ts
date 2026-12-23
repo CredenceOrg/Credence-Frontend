@@ -186,6 +186,93 @@ describe('useKeyboardShortcut', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
       expect(onShortcut).not.toHaveBeenCalled()
     })
+
+    it('ignores IME composition events (isComposing or keyCode 229)', () => {
+      const onShortcut = vi.fn()
+      renderHook(() => useKeyboardShortcut(['Mod', 'k'], onShortcut, { userAgent: WIN_UA }))
+
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'k',
+          ctrlKey: true,
+          isComposing: true,
+          bubbles: true,
+        })
+      )
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'k',
+          ctrlKey: true,
+          keyCode: 229,
+          bubbles: true,
+        })
+      )
+      expect(onShortcut).not.toHaveBeenCalled()
+    })
+
+    it('ignores auto-repeat keydown events unless allowRepeat is true', () => {
+      const onShortcut = vi.fn()
+      const { rerender } = renderHook(
+        ({ allowRepeat }) =>
+          useKeyboardShortcut(['Mod', 'k'], onShortcut, { allowRepeat, userAgent: WIN_UA }),
+        { initialProps: { allowRepeat: false } }
+      )
+
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, repeat: true, bubbles: true })
+      )
+      expect(onShortcut).not.toHaveBeenCalled()
+
+      rerender({ allowRepeat: true })
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, repeat: true, bubbles: true })
+      )
+      expect(onShortcut).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores already-handled (defaultPrevented) events by default', () => {
+      const onShortcut = vi.fn()
+      const { rerender } = renderHook(
+        ({ ignoreHandled }) =>
+          useKeyboardShortcut(['Mod', 'k'], onShortcut, { ignoreHandled, userAgent: WIN_UA }),
+        { initialProps: { ignoreHandled: true } }
+      )
+
+      const handledEvent = new KeyboardEvent('keydown', {
+        key: 'k',
+        ctrlKey: true,
+        cancelable: true,
+        bubbles: true,
+      })
+      handledEvent.preventDefault()
+
+      window.dispatchEvent(handledEvent)
+      expect(onShortcut).not.toHaveBeenCalled()
+
+      rerender({ ignoreHandled: false })
+      window.dispatchEvent(handledEvent)
+      expect(onShortcut).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not re-subscribe listener when re-rendered with an equal inline key array', () => {
+      const onShortcut = vi.fn()
+      const addSpy = vi.spyOn(window, 'addEventListener')
+
+      const { rerender } = renderHook(
+        ({ tick }) => {
+          void tick
+          useKeyboardShortcut(['Mod', 'k'], onShortcut, { userAgent: WIN_UA })
+        },
+        { initialProps: { tick: 0 } }
+      )
+
+      const keydownAdds = () => addSpy.mock.calls.filter(([type]) => type === 'keydown').length
+      expect(keydownAdds()).toBe(1)
+
+      rerender({ tick: 1 })
+      rerender({ tick: 2 })
+      expect(keydownAdds()).toBe(1)
+    })
   })
 })
 

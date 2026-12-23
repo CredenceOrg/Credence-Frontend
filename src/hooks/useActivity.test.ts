@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { clearApiQueryCache } from './useApiQuery'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import type { ActivityItem } from '../components/ActivityTimeline'
@@ -51,6 +52,8 @@ function deferred<T>() {
 
 describe('useActivity', () => {
   beforeEach(() => {
+    // The shared query cache outlives a test; start each one cold.
+    clearApiQueryCache()
     apiFetchMock.mockReset()
   })
 

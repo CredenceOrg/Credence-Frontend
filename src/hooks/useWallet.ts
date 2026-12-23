@@ -14,7 +14,8 @@ import {
   getWalletAdapters,
 } from '../lib/wallet/registry'
 
-export type WalletErrorCode = 'not_installed' | 'rejected' | 'network_mismatch' | 'unknown'
+export type WalletErrorCode =
+  'not_installed' | 'rejected' | 'timeout' | 'network_mismatch' | 'unknown'
 
 const WALLET_SESSION_STORAGE_KEY = 'credence:wallet-session'
 const WALLET_ADAPTER_STORAGE_KEY = 'credence:wallet-adapter'
@@ -352,8 +353,11 @@ export function useWallet(_settingsNetwork: string): UseWalletState {
         const result = await adapter.connect()
         if (!result.ok) {
           setError({
-            code: result.code === 'rejected' ? 'rejected' : result.code,
-            message: result.message,
+            code: result.code,
+            message:
+              result.code === 'timeout'
+                ? `${adapter.name} did not respond in time. Please try again.`
+                : result.message,
           })
           emitWalletSessionEvent('session_failed', {
             address: null,

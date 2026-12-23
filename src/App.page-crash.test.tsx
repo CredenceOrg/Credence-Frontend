@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from './App'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createAppRoutes } from './App'
 
 // Mock react-i18next for tests
 vi.mock('react-i18next', () => ({
@@ -29,8 +30,8 @@ vi.mock('react-i18next', () => ({
 // Mock useWallet hook so Layout's WalletConnect works deterministically
 vi.mock('./hooks/useWallet', () => ({
   useWallet: () => ({
-    address: '',
-    isConnected: false,
+    address: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    isConnected: true,
     isConnecting: false,
     error: null,
     connect: vi.fn(),
@@ -107,9 +108,8 @@ describe('Page crash isolation and recovery (App.page-crash)', () => {
   })
 
   it('a throwing page at /trust → the error panel is rendered and role="navigation" "Main navigation" is still present. Clicking the "Settings" nav link renders Settings without a reload', async () => {
-    window.history.pushState({}, '', '/trust')
-
-    render(<App />)
+    const router = createMemoryRouter(createAppRoutes(), { initialEntries: ['/trust'] })
+    render(<RouterProvider router={router} />)
 
     // The page-level error boundary catches the crash and displays the fallback
     const errorAlert = await screen.findByRole('alert')
@@ -123,7 +123,7 @@ describe('Page crash isolation and recovery (App.page-crash)', () => {
 
     // Brand and wallet remain visible
     expect(screen.getByRole('link', { name: /credence/i })).toBeInTheDocument()
-    expect(screen.getByTestId('wallet-connect-btn')).toBeInTheDocument()
+    expect(screen.getByTestId('wallet-connected-trigger')).toBeInTheDocument()
 
     // Footer remains visible
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
@@ -139,9 +139,8 @@ describe('Page crash isolation and recovery (App.page-crash)', () => {
   })
 
   it('provides a page-scoped "Go to dashboard" action that recovers via router navigation', async () => {
-    window.history.pushState({}, '', '/trust')
-
-    render(<App />)
+    const router = createMemoryRouter(createAppRoutes(), { initialEntries: ['/trust'] })
+    render(<RouterProvider router={router} />)
 
     // Wait for the page error panel
     await screen.findByRole('alert')

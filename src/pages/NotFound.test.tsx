@@ -3,6 +3,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import NotFound from './NotFound'
 import { NOT_FOUND_LINKS } from '../config/navigation'
+import i18n from '../i18n/config'
+import es from '../i18n/locales/es.json'
 
 // Mock useNavigate from react-router-dom
 const mockNavigate = vi.fn()
@@ -15,7 +17,11 @@ vi.mock('react-router-dom', async () => {
 })
 
 describe('NotFound Page', () => {
-  afterEach(() => vi.clearAllMocks())
+  afterEach(async () => {
+    vi.clearAllMocks()
+    window.history.replaceState(null, '')
+    await i18n.changeLanguage('en')
+  })
   it('renders all crucial 404 page content', () => {
     render(
       <MemoryRouter>
@@ -46,21 +52,55 @@ describe('NotFound Page', () => {
     expect(screen.getByRole('link', { name: /settings/i })).toHaveAttribute('href', '/settings')
   })
 
-  it('triggers navigate on button clicks', () => {
+  it('triggers navigate on button clicks when history exists', () => {
     mockNavigate.mockClear()
+    window.history.replaceState({ idx: 1 }, '')
     render(
       <MemoryRouter>
         <NotFound />
       </MemoryRouter>
     )
 
+    // Only one home control exists
+    const homeButtons = screen.getAllByRole('button', { name: /back to home/i })
+    expect(homeButtons).toHaveLength(1)
+
     // Click Back to Home
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Home', exact: true }))
+    fireEvent.click(homeButtons[0])
     expect(mockNavigate).toHaveBeenCalledWith('/')
 
     // Click Go Back
     fireEvent.click(screen.getByRole('button', { name: /go back/i }))
     expect(mockNavigate).toHaveBeenCalledWith(-1)
+  })
+
+  it('navigates to / on Go Back when there is no in-app history', () => {
+    mockNavigate.mockClear()
+    window.history.replaceState({ idx: 0 }, '')
+    render(
+      <MemoryRouter>
+        <NotFound />
+      </MemoryRouter>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /go back/i }))
+    expect(mockNavigate).toHaveBeenCalledWith('/')
+  })
+
+  it('renders translated copy in Spanish', async () => {
+    i18n.addResourceBundle('es', 'translation', es, true, true)
+    await i18n.changeLanguage('es')
+    render(
+      <MemoryRouter initialEntries={['/dashbord']}>
+        <NotFound />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver al inicio' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Navegación rápida' })).toBeInTheDocument()
+    expect(screen.getByText(/¿quisiste decir/i)).toBeInTheDocument()
   })
   it('renders exactly the quick links selected by the shared config', () => {
     render(

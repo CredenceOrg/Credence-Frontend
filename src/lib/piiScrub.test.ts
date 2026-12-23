@@ -87,7 +87,7 @@ describe('scrubPII — redacts known PII', () => {
 
 // ---------------------------------------------------------------------------
 // Explicit failure mode — negative test.
-// Before this fix, `WidgetCacheStore` stored fetcher results directly with
+// Before this fix, the (since retired) widget cache stored fetcher results with
 // no scrubbing step at all, so a circular payload was simply cached by
 // reference (no crash, but no PII protection either — and no typed way to
 // reject data that can't be safely cached). This test locks in the new,

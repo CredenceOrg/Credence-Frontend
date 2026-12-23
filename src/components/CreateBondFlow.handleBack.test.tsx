@@ -107,6 +107,7 @@ async function goToStep(step: number, { amount = '1000', days = 30 } = {}) {
 
 
 beforeEach(() => {
+  sessionStorage.clear()
   vi.mocked(useWallet).mockReturnValue({
     address: TEST_ADDRESS,
     isConnected: true,
@@ -487,6 +488,23 @@ describe('handleBack – regression coverage', () => {
 
     expectOnStep(1)
     expect(screen.getByPlaceholderText('0')).toHaveValue('')
+  })
+
+  it('marks the active step with aria-current="step" and moves focus to error summary on failed submit', async () => {
+    const user = userEvent.setup()
+    renderFlow()
+
+    const stepList = screen.getByLabelText(/^Step 1 of \d+$/i)
+    const items = stepList.querySelectorAll('li')
+    expect(items[0]).toHaveAttribute('aria-current', 'step')
+    expect(items[1]).not.toHaveAttribute('aria-current')
+
+    await user.click(nextButton())
+
+    const summary = screen.getByTestId('create-bond-error-summary')
+    expect(summary).toHaveFocus()
+    const errorLink = summary.querySelector('a[href="#bond-amount"]')
+    expect(errorLink).toBeInTheDocument()
   })
 })
 

@@ -1,10 +1,8 @@
 import { useCallback, useId, useMemo, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
-import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import { KEYBOARD_SHORTCUTS, type KeyboardShortcut } from '../data/keyboardShortcuts'
 import Button from './Button'
 import Kbd from './Kbd'
+import Modal from './Modal'
 import './KeyboardShortcutsDialog.css'
 
 export interface KeyboardShortcutsDialogProps {
@@ -103,7 +101,6 @@ export default function KeyboardShortcutsDialog({
 }: KeyboardShortcutsDialogProps) {
   const titleId = useId()
   const descId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   const handleClose = useCallback(() => {
@@ -116,39 +113,17 @@ export default function KeyboardShortcutsDialog({
   const grouped = useMemo(() => GROUPED, [])
   const hasShortcuts = grouped.size > 0
 
-  useScrollPreserver({ isActive: open })
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: closeButtonRef,
-    returnFocusRef,
-    onEscape: handleClose,
-  })
-
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      try {
-        handleClose()
-      } catch (error) {
-        console.error('KeyboardShortcutsDialog: Error closing dialog from backdrop', error)
-        throw error
-      }
-    }
-  }
-
-  if (!open) return null
-
-  return createPortal(
-    <div className="shortcuts-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={true}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className="shortcuts-dialog"
-      >
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      labelledBy={titleId}
+      describedBy={descId}
+      className="shortcuts-dialog"
+      backdropClassName="shortcuts-dialog__backdrop"
+      initialFocusRef={closeButtonRef}
+      returnFocusRef={returnFocusRef}
+    >
         <header className="shortcuts-dialog__header">
           <h2 id={titleId} className="shortcuts-dialog__title">
             Keyboard Shortcuts
@@ -203,8 +178,6 @@ export default function KeyboardShortcutsDialog({
             Close
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

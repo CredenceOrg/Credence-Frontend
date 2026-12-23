@@ -1,15 +1,17 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import type { ReactElement } from 'react'
-import { render as rtlRender, screen, within, fireEvent, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TEST_IDS } from '../config/testIds'
 import i18n from '../i18n/config'
-import { render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TEST_IDS } from '../config/testIds'
 import { ApiRateLimitError } from '../api/client'
 import Transactions from './Transactions'
 import type { Transaction } from '../api/types'
@@ -104,6 +106,7 @@ function mockLoaded(transactions: any = [TX1, TX2, TX3]) {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 1,
     hasNextPage: false,
@@ -121,6 +124,7 @@ function mockLoading() {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 0,
     hasNextPage: true,
@@ -138,6 +142,7 @@ function mockError() {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 0,
     hasNextPage: false,
@@ -155,6 +160,7 @@ function mockEmpty() {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 0,
     hasNextPage: false,
@@ -205,14 +211,14 @@ describe('Transactions page', () => {
   describe('existing functionality preserved (no-selection path)', () => {
     it('renders a loading-only shell when isLoading is true', () => {
       mockLoading()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       // The bar is gated on having data, so it is not in the DOM yet.
       expect(screen.queryByTestId(TEST_IDS.TX_BULK_ACTIONS_BAR)).not.toBeInTheDocument()
     })
 
     it('renders empty state when there are no transactions', () => {
       mockEmpty()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       // EmptyState provides the "No transactions yet" copy — ensure the
       // table isn't rendered alongside it (backwards compat).
       expect(screen.queryByRole('table')).not.toBeInTheDocument()
@@ -221,14 +227,14 @@ describe('Transactions page', () => {
 
     it('renders an error state with retry when the hook reports failure', () => {
       mockError()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       expect(screen.getByRole('alert')).toBeInTheDocument()
       expect(screen.queryByTestId(TEST_IDS.TX_BULK_ACTIONS_BAR)).not.toBeInTheDocument()
     })
 
     it('renders every transaction row when no selection is active', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       const table = screen.getByRole('table')
       expect(within(table).getByText('bond')).toBeInTheDocument()
       expect(within(table).getByText('withdraw')).toBeInTheDocument()
@@ -238,16 +244,30 @@ describe('Transactions page', () => {
       expect(within(getBulkBar()).getByText('0 selected')).toBeInTheDocument()
     })
 
-    it('renders the table when the filter is "all" by default', () => {
+    it('uses lifecycle badges and announces failed transaction status in context', () => {
       mockLoaded()
       render(<Transactions />)
+
+      const failedRow = rowCheckboxFor('tx-2').closest('tr')
+      const failedBadge = failedRow?.querySelector('.status-badge')
+
+      expect(failedBadge).toHaveClass('status-badge--failed')
+      expect(failedBadge).toHaveAttribute('aria-label', 'Transaction status: Failed')
+      expect(failedBadge?.textContent).toContain('Failed')
+      expect(document.querySelector('.status-badge--completed')).toBeInTheDocument()
+      expect(document.querySelector('.status-badge--pending')).toBeInTheDocument()
+    })
+
+    it('renders the table when the filter is "all" by default', () => {
+      mockLoaded()
+      renderTransactions(<Transactions />)
       expect(screen.getByRole('table')).toBeInTheDocument()
     })
 
     it('preserves selection-free behaviour when bulk actions are inactive', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       // Bulk bar should be hidden initially.
       expect(getBulkBar().hasAttribute('hidden')).toBe(true)
       // Filter select remains usable exactly like before the feature.
@@ -271,7 +291,7 @@ describe('Transactions page', () => {
       })) as unknown as Transaction[]
 
       mockLoaded(manyTransactions)
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       const rows = document.querySelectorAll('tbody tr')
       expect(rows.length).toBeLessThan(120)
@@ -283,7 +303,7 @@ describe('Transactions page', () => {
   describe('row-level selection', () => {
     it('renders a checkbox per row', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       expect(rowCheckboxFor('tx-1')).toBeInTheDocument()
       expect(rowCheckboxFor('tx-2')).toBeInTheDocument()
       expect(rowCheckboxFor('tx-3')).toBeInTheDocument()
@@ -292,7 +312,7 @@ describe('Transactions page', () => {
     it('toggling a row updates the bulk Actions bar count', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       expect(getBulkBar().hasAttribute('hidden')).toBe(true)
 
@@ -307,7 +327,7 @@ describe('Transactions page', () => {
     it('toggling a row twice deselects it', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       const cb = rowCheckboxFor('tx-1')
       await user.click(cb)
       await user.click(cb)
@@ -317,7 +337,7 @@ describe('Transactions page', () => {
     it('applies a selected row style on the row', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       const cb = rowCheckboxFor('tx-1')
       await user.click(cb)
       // The row exposes its selected state via class + data-selected.
@@ -355,7 +375,7 @@ describe('Transactions page', () => {
     it('uses the active locale plural rules for zero, one, and many selections', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       expect(within(getBulkBar()).getByText('0 sélectionné')).toBeInTheDocument()
 
@@ -370,7 +390,7 @@ describe('Transactions page', () => {
   describe('select-all checkbox', () => {
     it('starts unchecked and not indeterminate with no selection', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       const sel = getSelectAll()
       expect(sel.checked).toBe(false)
       expect(sel.indeterminate).toBe(false)
@@ -379,7 +399,7 @@ describe('Transactions page', () => {
     it('is partially checked (indeterminate) when only some rows are selected', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       expect(getSelectAll().checked).toBe(false)
       expect(getSelectAll().indeterminate).toBe(true)
@@ -388,7 +408,7 @@ describe('Transactions page', () => {
     it('clicks select-all to mark every visible row selected', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(getSelectAll())
 
       expect(getSelectAll().checked).toBe(true)
@@ -404,7 +424,7 @@ describe('Transactions page', () => {
       // Two failed-status rows + one confirmed + one pending make the
       // 'failed' filter scope the select-all to exactly two rows.
       mockLoaded([TX1, TX2, TX3, { ...TX2, id: 'tx-other' } as unknown as Transaction])
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       // Filter to "failed" so two rows are visible; select-all selects
       // both.
@@ -425,7 +445,7 @@ describe('Transactions page', () => {
     it('keeps select-all scoped to the visible filter subset', async () => {
       const user = userEvent.setup()
       mockLoaded([TX1, TX2, TX3])
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       // Select all (3 rows)
       await user.click(getSelectAll())
       // Now narrow the filter; selection is pruned to the subset.
@@ -443,14 +463,14 @@ describe('Transactions page', () => {
   describe('bulk actions bar visibility', () => {
     it('is hidden when nothing is selected', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       expect(getBulkBar().hasAttribute('hidden')).toBe(true)
     })
 
     it('becomes visible when at least one row is selected', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       expect(getBulkBar().hasAttribute('hidden')).toBe(false)
     })
@@ -458,7 +478,7 @@ describe('Transactions page', () => {
     it('hides again after clearing selection', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(
         getBulkBar().querySelector(
@@ -470,7 +490,7 @@ describe('Transactions page', () => {
 
     it('renders Export and Delete buttons plus a Clear button', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       expect(screen.getByTestId(TEST_IDS.TX_BULK_EXPORT_BUTTON)).toBeInTheDocument()
       expect(screen.getByTestId(TEST_IDS.TX_BULK_DELETE_BUTTON)).toBeInTheDocument()
       expect(screen.getByTestId(TEST_IDS.TX_BULK_CLEAR_BUTTON)).toBeInTheDocument()
@@ -481,7 +501,7 @@ describe('Transactions page', () => {
     it('exports the selected subset as a CSV file', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(rowCheckboxFor('tx-3'))
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_EXPORT_BUTTON))
@@ -499,7 +519,7 @@ describe('Transactions page', () => {
     it('surfaces a singular success toast for a single-row export', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_EXPORT_BUTTON))
       expect(addToastMock).toHaveBeenCalledWith('success', '1 transaction exported')
@@ -508,7 +528,7 @@ describe('Transactions page', () => {
     it('surfaces a plural success toast for multi-row export', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(getSelectAll())
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_EXPORT_BUTTON))
       expect(addToastMock).toHaveBeenCalledWith('success', '3 transactions exported')
@@ -519,7 +539,7 @@ describe('Transactions page', () => {
     it('opens a ConfirmDialog when Delete is clicked', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_DELETE_BUTTON))
       const dialog = screen.getByRole('dialog')
@@ -532,7 +552,7 @@ describe('Transactions page', () => {
     it('uses a plural subtitle for multiple selected transactions', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(getSelectAll())
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_DELETE_BUTTON))
       expect(
@@ -545,7 +565,7 @@ describe('Transactions page', () => {
     it('cancels from the dialog without removing anything', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_DELETE_BUTTON))
       await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -557,7 +577,7 @@ describe('Transactions page', () => {
     it('removes selected rows after typing DELETE and confirming', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(rowCheckboxFor('tx-3'))
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_DELETE_BUTTON))
@@ -579,7 +599,7 @@ describe('Transactions page', () => {
     it('disables the confirm button until DELETE is typed', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_DELETE_BUTTON))
       const dialog = screen.getByRole('dialog')
@@ -597,7 +617,7 @@ describe('Transactions page', () => {
     it('does not remove anything if Cancel is clicked after some entries', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(screen.getByTestId(TEST_IDS.TX_BULK_DELETE_BUTTON))
       await user.type(within(screen.getByRole('dialog')).getByRole('textbox'), 'DELETE')
@@ -611,7 +631,7 @@ describe('Transactions page', () => {
   describe('empty-selection edge cases', () => {
     it('Clear button never appears while the bulk bar is hidden', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       const bar = getBulkBar()
       expect(bar.hasAttribute('hidden')).toBe(true)
     })
@@ -619,7 +639,7 @@ describe('Transactions page', () => {
     it('selecting rows after a filter change keeps the bar visible', async () => {
       const user = userEvent.setup()
       mockLoaded([TX1, TX2, TX3])
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       await user.selectOptions(
         screen.getByRole('combobox', { name: /filter by status/i }),
         'pending'
@@ -633,7 +653,7 @@ describe('Transactions page', () => {
   describe('accessibility hooks', () => {
     it('select-all checkbox has a stable accessible name', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       expect(screen.getByRole('checkbox', { name: /select all transactions/i })).toBe(
         getSelectAll()
       )
@@ -641,14 +661,14 @@ describe('Transactions page', () => {
 
     it('per-row checkboxes include the transaction id in their label', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       expect(screen.getByRole('checkbox', { name: /select transaction tx-1/i })).toBeInTheDocument()
     })
 
     it('bulk actions bar exposes the actions region label', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
       // Hidden regions are not in the accessibility tree — make the bar
       // visible by toggling a row first.
       await user.click(rowCheckboxFor('tx-1'))
@@ -674,9 +694,9 @@ describe('Transactions page', () => {
 
     it('keeps the server order and aria-sort="none" by default', () => {
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
-      expect(bodyCellTexts(1)).toEqual(['bond_create', 'withdraw', 'attest'])
+      expect(bodyCellTexts(1)).toEqual(['bond', 'withdraw', 'attestation'])
       expect(ariaSortFor('sort by type')).toBe('none')
       expect(ariaSortFor('sort by amount')).toBe('none')
     })
@@ -684,53 +704,53 @@ describe('Transactions page', () => {
     it('cycles ascending → descending → server order on repeated header clicks', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       await user.click(screen.getByRole('button', { name: /sort by type/i }))
-      expect(bodyCellTexts(1)).toEqual(['attest', 'bond_create', 'withdraw'])
+      expect(bodyCellTexts(1)).toEqual(['attestation', 'bond', 'withdraw'])
       expect(ariaSortFor('type, sorted ascending')).toBe('ascending')
 
       await user.click(screen.getByRole('button', { name: /type, sorted ascending/i }))
-      expect(bodyCellTexts(1)).toEqual(['withdraw', 'bond_create', 'attest'])
+      expect(bodyCellTexts(1)).toEqual(['withdraw', 'bond', 'attestation'])
       expect(ariaSortFor('type, sorted descending')).toBe('descending')
 
       await user.click(screen.getByRole('button', { name: /type, sorted descending/i }))
-      expect(bodyCellTexts(1)).toEqual(['bond_create', 'withdraw', 'attest'])
+      expect(bodyCellTexts(1)).toEqual(['bond', 'withdraw', 'attestation'])
       expect(ariaSortFor('sort by type')).toBe('none')
     })
 
     it('sorts by amount and keeps rows without an amount last in both directions', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       await user.click(screen.getByRole('button', { name: /sort by amount/i }))
-      expect(bodyCellTexts(1)).toEqual(['attest', 'bond_create', 'withdraw'])
+      expect(bodyCellTexts(1)).toEqual(['attestation', 'bond', 'withdraw'])
       expect(bodyCellTexts(2)).toEqual(['250 USDC', '1,000 USDC', '—'])
 
       await user.click(screen.getByRole('button', { name: /amount, sorted ascending/i }))
-      expect(bodyCellTexts(1)).toEqual(['bond_create', 'attest', 'withdraw'])
+      expect(bodyCellTexts(1)).toEqual(['bond', 'attestation', 'withdraw'])
       expect(bodyCellTexts(2)).toEqual(['1,000 USDC', '250 USDC', '—'])
     })
 
     it('sorts the loaded page by date', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       await user.click(screen.getByRole('button', { name: /sort by when/i }))
-      expect(bodyCellTexts(1)).toEqual(['bond_create', 'withdraw', 'attest'])
+      expect(bodyCellTexts(1)).toEqual(['bond', 'withdraw', 'attestation'])
       expect(ariaSortFor('when, sorted ascending')).toBe('ascending')
 
       await user.click(screen.getByRole('button', { name: /when, sorted ascending/i }))
-      expect(bodyCellTexts(1)).toEqual(['attest', 'withdraw', 'bond_create'])
+      expect(bodyCellTexts(1)).toEqual(['attestation', 'withdraw', 'bond'])
       expect(ariaSortFor('when, sorted descending')).toBe('descending')
     })
 
     it('preserves the selection and bulk actions across a sort', async () => {
       const user = userEvent.setup()
       mockLoaded()
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       await user.click(rowCheckboxFor('tx-1'))
       await user.click(screen.getByRole('button', { name: /sort by amount/i }))
@@ -751,7 +771,7 @@ describe('Transactions page', () => {
       mockLoaded([TX1, TX2, pendingTx])
       mockUseSettings.mockReturnValue({ network: 'public' })
 
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       const testnetExplorerLink = screen
         .getAllByRole('link')
@@ -772,7 +792,7 @@ describe('Transactions page', () => {
       mockLoaded([TX1, TX2, pendingTx])
       mockUseSettings.mockReturnValue({ network: 'public' })
 
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       const publicExplorerLink = screen
         .getAllByRole('link')
@@ -816,7 +836,7 @@ describe('Transactions page', () => {
         .mockResolvedValueOnce({ items: page1Items, nextCursor: 'cursor-2' })
         .mockResolvedValueOnce({ items: page2Items, nextCursor: undefined })
 
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       const exportAllBtn = screen.getByTestId(TEST_IDS.TX_EXPORT_ALL_BUTTON)
       await user.click(exportAllBtn)
@@ -845,7 +865,7 @@ describe('Transactions page', () => {
           })
       )
 
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       await user.click(screen.getByTestId(TEST_IDS.TX_EXPORT_ALL_BUTTON))
 
@@ -883,7 +903,7 @@ describe('Transactions page', () => {
 
       mockFetchTransactionsPage.mockRejectedValueOnce(new ApiRateLimitError(5000))
 
-      render(<Transactions />)
+      renderTransactions(<Transactions />)
 
       await user.click(screen.getByTestId(TEST_IDS.TX_EXPORT_ALL_BUTTON))
 
@@ -909,7 +929,7 @@ describe('Transactions page', () => {
         }
       )
 
-      const { rerender } = render(<Transactions />)
+      const { rerender } = renderTransactions(<Transactions />)
 
       await user.click(screen.getByTestId(TEST_IDS.TX_EXPORT_ALL_BUTTON))
       expect(capturedSignal?.aborted).toBe(false)
@@ -923,7 +943,7 @@ describe('Transactions page', () => {
   })
 })
 
-function render(ui: ReactElement) {
+function renderTransactions(ui: ReactElement) {
   return rtlRender(ui, { wrapper: MemoryRouter })
 }
 

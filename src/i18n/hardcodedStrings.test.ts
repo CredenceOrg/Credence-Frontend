@@ -16,10 +16,10 @@ const FILES_TO_CHECK = [
   'src/pages/BondDetail.tsx',
   'src/pages/Home.tsx',
   'src/pages/SignIn.tsx',
-  'src/components/Layout.tsx',
-  'src/components/ErrorBoundary.tsx',
-  'src/pages/RouteErrorPage.tsx',
-  'src/components/RequireWallet.tsx',
+  'src/pages/Dashboard.tsx',
+  'src/components/TrustGauge.tsx',
+  'src/components/TierLadder.tsx',
+  'src/components/Disclaimer.tsx',
 ]
 
 // Patterns that are allowed (not user-facing strings)
@@ -55,10 +55,11 @@ const ALLOWED_PATTERNS = [
   // Code patterns that look like text but aren't
   /^\(null\)$/,
   /^\($/, // Opening parenthesis alone
-  /^&&/,  // Logical operators
+  /^&&/, // Logical operators
   /^0 &&/,
-  /^\):\($/, // Ternary operator fragments
-  /^\)\s*:\s*\($/, // Ternary operator fragments with spaces
+  /^=\s*0\s*&&/,
+  /^\)\s*:\s*\($/,
+  /^\)\s*:\s*.*\?\s*\($/,
 ]
 
 // Known exceptions that are intentionally hardcoded

@@ -215,6 +215,7 @@ export default function ActivityTimeline({
                     className="activity-row__disclosure"
                     aria-expanded={onSelect ? undefined : isExpanded}
                     aria-controls={onSelect ? undefined : panelId}
+                    aria-haspopup={onSelect ? 'dialog' : undefined}
                     aria-label={`${statusPrefix}${disclosureLabel}`}
                     onClick={(event) => {
                       if (onSelect) {

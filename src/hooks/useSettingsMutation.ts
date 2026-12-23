@@ -4,5 +4,9 @@ import type { SettingsBlob } from '../lib/settingsSchema'
 
 /** Typed mutation for saving the complete settings payload. */
 export function useSettingsMutation(): UseApiMutationResult<void, SettingsBlob> {
-  return useApiMutation<void, SettingsBlob>({ mutationFn: updateSettings })
+  return useApiMutation<void, SettingsBlob>({
+    mutationFn: async (settings) => {
+      await updateSettings(settings)
+    },
+  })
 }

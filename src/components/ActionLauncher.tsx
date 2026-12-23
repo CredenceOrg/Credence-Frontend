@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
+import Modal from './Modal'
+import { useSettings } from '../context/SettingsContext'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { readRecentLookups, type RecentLookupItem } from '../lib/recentLookupsStorage'
+import { safeOpenExternal } from '../lib/safeOpenExternal'
+import { truncateAddress } from '../lib/stellar'
+import { resolveQuery } from './actionLauncherResolvers'
 import Button from './Button'
 import VirtualizedList from './VirtualizedList'
 import {
@@ -13,6 +18,7 @@ import {
 import './ActionLauncher.css'
 
 const MAX_RECENT_ACTIONS = 5
+const MAX_RECENT_LOOKUPS = 5
 
 function fuzzyScore(text: string, query: string): number | null {
   const normalizedText = text.toLowerCase()
@@ -41,8 +47,16 @@ function getItemScore(item: ActionLauncherItem, query: string): number | null {
   return fuzzyScore(haystack, query)
 }
 
-function sortResults(items: ActionLauncherItem[], query: string, recentOrder: string[]) {
+export function sortResults(
+  items: ActionLauncherItem[],
+  query: string,
+  recentOrder: string[]
+) {
   return [...items].sort((left, right) => {
+    const leftScore = getItemScore(left, query) ?? 0
+    const rightScore = getItemScore(right, query) ?? 0
+    if (leftScore !== rightScore) return rightScore - leftScore
+
     const leftRecent = recentOrder.indexOf(left.id)
     const rightRecent = recentOrder.indexOf(right.id)
 
@@ -51,10 +65,6 @@ function sortResults(items: ActionLauncherItem[], query: string, recentOrder: st
       if (rightRecent === -1) return -1
       return leftRecent - rightRecent
     }
-
-    const leftScore = getItemScore(left, query) ?? 0
-    const rightScore = getItemScore(right, query) ?? 0
-    if (leftScore !== rightScore) return rightScore - leftScore
 
     return left.label.localeCompare(right.label)
   })
@@ -70,6 +80,20 @@ function clampRecentActions(recent: string[]) {
   return recent.slice(0, MAX_RECENT_ACTIONS)
 }
 
+interface LauncherSelectableItem {
+  id: string
+  label: string
+  description: string
+  to?: string
+  href?: string
+  action?: 'open-keyboard-shortcuts'
+  isStaticAction?: boolean
+}
+
+type LauncherRow =
+  | { type: 'heading'; id: string; label: string }
+  | { type: 'item'; id: string; item: LauncherSelectableItem; selectableIndex: number }
+
 export interface ActionLauncherProps {
   open: boolean
   onClose: () => void
@@ -83,39 +107,100 @@ export default function ActionLauncher({
   returnFocusRef,
   onOpenKeyboardShortcuts,
 }: ActionLauncherProps) {
+  const { t } = useTranslation()
+  const { network } = useSettings()
   const [query, setQuery] = useState('')
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [recentLookups, setRecentLookups] = useState<RecentLookupItem[]>([])
   const [recentActionIds, setRecentActionIds] = useLocalStorage<string[]>(
     ACTION_LAUNCHER_RECENT_ACTIONS_KEY,
     []
   )
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
-  const dialogRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const descId = useId()
 
   useEffect(() => {
     if (!open) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional reset: clearing query when launcher opens is a synchronous derived-state pattern, not a cascade
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional reset when launcher opens
     setQuery('')
+    setActiveIndex(0)
+    setRecentLookups(readRecentLookups().slice(0, MAX_RECENT_LOOKUPS))
   }, [open])
 
-  const results = useMemo(() => {
+  const lookupResults = useMemo(
+    () => resolveQuery(query, { network, t }),
+    [network, query, t]
+  )
+
+  const filteredRecentLookups = useMemo(() => {
+    const trimmed = query.trim().toLowerCase()
+    const resolvedRoutes = new Set(lookupResults.map((item) => item.to).filter(Boolean))
+
+    return recentLookups
+      .filter((entry) => !resolvedRoutes.has(`/trust/${encodeURIComponent(entry.address)}`))
+      .filter((entry) => !trimmed || entry.address.toLowerCase().includes(trimmed))
+      .slice(0, MAX_RECENT_LOOKUPS)
+      .map<LauncherSelectableItem>((entry) => {
+        const displayAddress = truncateAddress(entry.address)
+        return {
+          id: `recent-lookup-${entry.address}`,
+          label: t('actionLauncher.lookup.trustScoreLabel', {
+            address: displayAddress,
+            defaultValue: `View trust score for ${displayAddress}`,
+          }),
+          description: t('actionLauncher.lookup.recentTrustDescription', {
+            defaultValue: 'Recent trust lookup',
+          }),
+          to: `/trust/${encodeURIComponent(entry.address)}`,
+        }
+      })
+  }, [lookupResults, query, recentLookups, t])
+
+  const pageResults = useMemo(() => {
     const filtered = filterResults(ACTION_LAUNCHER_ITEMS, query)
-    return sortResults(filtered, query, recentActionIds)
+    return sortResults(filtered, query, recentActionIds).map<LauncherSelectableItem>((item) => ({
+      ...item,
+      isStaticAction: true,
+    }))
   }, [query, recentActionIds])
 
-  const recentActions = useMemo(
-    () =>
-      recentActionIds
-        .map((id) => ACTION_LAUNCHER_ITEMS.find((item) => item.id === id))
-        .filter((item): item is ActionLauncherItem => Boolean(item))
-        .filter(
-          (item, index, self) => self.findIndex((candidate) => candidate.id === item.id) === index
-        )
-        .slice(0, MAX_RECENT_ACTIONS),
-    [recentActionIds]
-  )
+  const { rows, selectableItems } = useMemo(() => {
+    const nextRows: LauncherRow[] = []
+    const nextSelectable: LauncherSelectableItem[] = []
+
+    const pushSection = (id: string, heading: string, items: LauncherSelectableItem[]) => {
+      if (items.length === 0) return
+      nextRows.push({ type: 'heading', id: `heading-${id}`, label: heading })
+      for (const item of items) {
+        const selectableIndex = nextSelectable.length
+        nextSelectable.push(item)
+        nextRows.push({ type: 'item', id: item.id, item, selectableIndex })
+      }
+    }
+
+    pushSection(
+      'lookup',
+      t('actionLauncher.lookup.sectionLookup', { defaultValue: 'Lookup' }),
+      lookupResults
+    )
+    pushSection(
+      'recent-lookups',
+      t('actionLauncher.lookup.sectionRecentLookups', { defaultValue: 'Recent lookups' }),
+      filteredRecentLookups
+    )
+    pushSection(
+      'pages',
+      t('actionLauncher.lookup.sectionPages', { defaultValue: 'Pages' }),
+      pageResults
+    )
+
+    return { rows: nextRows, selectableItems: nextSelectable }
+  }, [filteredRecentLookups, lookupResults, pageResults, t])
+
+  const clampedActiveIndex =
+    selectableItems.length === 0 ? -1 : Math.min(activeIndex, selectableItems.length - 1)
 
   const updateRecent = useCallback(
     (id: string) => {
@@ -127,48 +212,61 @@ export default function ActionLauncher({
   )
 
   const handleSelect = useCallback(
-    (item: ActionLauncherItem) => {
+    (item: LauncherSelectableItem) => {
       onClose()
-      updateRecent(item.id)
+      if (item.isStaticAction) {
+        updateRecent(item.id)
+      }
 
       if (item.action === 'open-keyboard-shortcuts') {
         onOpenKeyboardShortcuts()
+        return
+      }
+      if (item.action === 'open-whats-new') {
+        onOpenWhatsNew?.()
+        return
+      }
+      if (item.href) {
+        safeOpenExternal(item.href)
         return
       }
       if (item.to) {
         navigate(item.to)
       }
     },
-    [navigate, onClose, onOpenKeyboardShortcuts, updateRecent]
+    [navigate, onClose, onOpenKeyboardShortcuts, onOpenWhatsNew, updateRecent]
   )
 
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      onClose()
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (selectableItems.length === 0) return
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setActiveIndex((prev) => (prev + 1) % selectableItems.length)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex((prev) => (prev - 1 + selectableItems.length) % selectableItems.length)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      const selected = selectableItems[clampedActiveIndex] ?? selectableItems[0]
+      if (selected) {
+        handleSelect(selected)
+      }
     }
   }
 
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: inputRef,
-    returnFocusRef,
-    onEscape: onClose,
-  })
-
-  if (!open) return null
-
-  return createPortal(
-    // The backdrop is aria-hidden; keyboard close is owned by useFocusTrap's Escape handler
-    <div className="action-launcher__backdrop" onClick={handleBackdropClick} aria-hidden={true}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className="action-launcher"
-      >
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      describedBy={descId}
+      className="action-launcher"
+      backdropClassName="action-launcher__backdrop"
+      initialFocusRef={inputRef}
+      returnFocusRef={returnFocusRef}
+      zIndex={1100}
+    >
         <header className="action-launcher__header">
           <div>
             <h2 id={titleId} className="action-launcher__title">
@@ -199,56 +297,51 @@ export default function ActionLauncher({
             type="search"
             autoComplete="off"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search pages and actions…"
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActiveIndex(0)
+            }}
+            onKeyDown={handleInputKeyDown}
+            placeholder="Search pages, paste a G… address, tx hash, or bond ID…"
             className="action-launcher__input"
           />
 
-          {query.trim() === '' && recentActions.length > 0 && (
-            <section className="action-launcher__section">
-              <h3 className="action-launcher__section-heading">Recent actions</h3>
-              <VirtualizedList
-                items={recentActions}
-                itemHeight={72}
-                height={240}
-                className="action-launcher__list"
-                containerClassName="action-launcher__list-container"
-                getKey={(item) => item.id}
-                renderItem={(item) => (
-                  <button
-                    type="button"
-                    className="action-launcher__item"
-                    onClick={() => handleSelect(item)}
-                  >
-                    <span className="action-launcher__item-label">{item.label}</span>
-                    <span className="action-launcher__item-description">{item.description}</span>
-                  </button>
-                )}
-                emptyMessage={<p className="action-launcher__empty">No recent actions</p>}
-              />
-            </section>
-          )}
-
           <section className="action-launcher__section">
-            <h3 className="action-launcher__section-heading">Actions</h3>
-            {results.length > 0 ? (
+            {rows.length > 0 ? (
               <VirtualizedList
-                items={results}
+                items={rows}
                 itemHeight={72}
-                height={320}
+                height={360}
+                role="listbox"
+                ariaLabel="Command launcher results"
                 className="action-launcher__list"
                 containerClassName="action-launcher__list-container"
-                getKey={(item) => item.id}
-                renderItem={(item) => (
-                  <button
-                    type="button"
-                    className="action-launcher__item"
-                    onClick={() => handleSelect(item)}
-                  >
-                    <span className="action-launcher__item-label">{item.label}</span>
-                    <span className="action-launcher__item-description">{item.description}</span>
-                  </button>
-                )}
+                getKey={(row) => row.id}
+                renderItem={(row) => {
+                  if (row.type === 'heading') {
+                    return (
+                      <div role="presentation">
+                        <h3 className="action-launcher__section-heading">{row.label}</h3>
+                      </div>
+                    )
+                  }
+                  const isActive = row.selectableIndex === clampedActiveIndex
+                  return (
+                    <div role="option" aria-selected={isActive}>
+                      <button
+                        type="button"
+                        className={`action-launcher__item${isActive ? ' action-launcher__item--active' : ''}`}
+                        onMouseEnter={() => setActiveIndex(row.selectableIndex)}
+                        onClick={() => handleSelect(row.item)}
+                      >
+                        <span className="action-launcher__item-label">{row.item.label}</span>
+                        <span className="action-launcher__item-description">
+                          {row.item.description}
+                        </span>
+                      </button>
+                    </div>
+                  )
+                }}
                 emptyMessage={<p className="action-launcher__empty">No matching actions</p>}
               />
             ) : (
@@ -256,8 +349,8 @@ export default function ActionLauncher({
             )}
           </section>
         </div>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }
+
+

@@ -102,6 +102,15 @@ describe('ApiRateLimiter', () => {
       expect(decision.allowed).toBe(false)
       expect(decision.retryAfterMs).toBeGreaterThanOrEqual(1)
     })
+
+    it('floors fractional retry delays at one millisecond', () => {
+      let nowMs = 0
+      const limiter = makeLimiter({ maxRequests: 1, windowMs: 1_000 }, () => nowMs)
+      limiter.acquire()
+
+      nowMs = 999.5
+      expect(limiter.acquire().retryAfterMs).toBe(1)
+    })
   })
 
   describe('enabled toggle', () => {
@@ -193,6 +202,17 @@ describe('ApiRateLimiter', () => {
       expect(limiter.acquire().allowed).toBe(false)
     })
 
+    it('toggles enabled state and updates the active window', () => {
+      const limiter = makeLimiter({ maxRequests: 1, windowMs: 1_000 }, () => 0)
+      limiter.acquire()
+
+      limiter.configure({ windowMs: 2_000, enabled: false })
+      expect(limiter.acquire().allowed).toBe(true)
+
+      limiter.configure({ enabled: true })
+      expect(limiter.acquire().allowed).toBe(false)
+    })
+
     it('rejects non-positive values', () => {
       const limiter = makeLimiter({ maxRequests: 2 })
       expect(() => limiter.configure({ maxRequests: 0 })).toThrow(RangeError)
@@ -258,6 +278,17 @@ describe('readApiRateLimitOverrides', () => {
         VITE_API_RATE_LIMIT_WINDOW_MS: '1500',
       })
     ).toEqual({ maxRequests: 30, windowMs: 1500, enabled: null })
+  })
+
+  it('accepts numeric and boolean environment values', () => {
+    expect(
+      readApiRateLimitOverrides({
+        VITE_API_RATE_LIMIT_MAX: 30,
+        VITE_API_RATE_LIMIT_WINDOW_MS: 1500,
+        VITE_API_RATE_LIMIT_ENABLED: false,
+      })
+    ).toEqual({ maxRequests: 30, windowMs: 1500, enabled: false })
+    expect(readApiRateLimitOverrides({ VITE_API_RATE_LIMIT_ENABLED: true }).enabled).toBe(true)
   })
 
   it('parses booleans from common truthy / falsy strings', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { sanitizeAddressInput } from '../lib/stellar'
 import './QRScannerDialog.css'
@@ -7,17 +7,12 @@ interface QRScannerDialogProps {
   open: boolean
   onScan: (value: string) => void
   onClose: () => void
+  returnFocusRef?: RefObject<HTMLElement | null>
 }
 
 type ScannerState = 'requesting' | 'scanning' | 'error' | 'success'
 
 // Lazy-load jsqr only when scanning is needed
-let jsQRModule: typeof import('jsqr') | null = null
-async function loadJsQR() {
-  if (!jsQRModule) {
-    jsQRModule = await import('jsqr')
-  }
-  return jsQRModule.default
 type JsQrDecoder = (typeof import('jsqr'))['default']
 
 let decoderPromise: Promise<JsQrDecoder> | null = null
@@ -31,11 +26,21 @@ let decoderPromise: Promise<JsQrDecoder> | null = null
  * not re-download the chunk.
  */
 function loadQrDecoder(): Promise<JsQrDecoder> {
-  decoderPromise ??= import('jsqr').then((mod) => mod.default)
+  decoderPromise ??= import('jsqr')
+    .then((mod) => mod.default)
+    .catch((error) => {
+      decoderPromise = null
+      throw error
+    })
   return decoderPromise
 }
 
-export default function QRScannerDialog({ open, onScan, onClose }: QRScannerDialogProps) {
+export default function QRScannerDialog({
+  open,
+  onScan,
+  onClose,
+  returnFocusRef,
+}: QRScannerDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -51,6 +56,7 @@ export default function QRScannerDialog({ open, onScan, onClose }: QRScannerDial
     containerRef: dialogRef,
     isActive: open,
     initialFocusRef: closeButtonRef,
+    returnFocusRef,
     onEscape: handleClose,
   })
 
@@ -72,7 +78,7 @@ export default function QRScannerDialog({ open, onScan, onClose }: QRScannerDial
     }
   }
 
-  async function scanFrame() {
+  function scanFrame() {
     const video = videoRef.current
     const canvas = canvasRef.current
     if (!video || !canvas) return
@@ -93,11 +99,9 @@ export default function QRScannerDialog({ open, onScan, onClose }: QRScannerDial
     if (!decode) return
 
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    
+
     try {
-      const jsQR = await loadJsQR()
-      const code = jsQR(imageData.data, imageData.width, imageData.height)
-    const code = decode(imageData.data, imageData.width, imageData.height)
+      const code = decode(imageData.data, imageData.width, imageData.height)
 
       if (code) {
         // Validate and sanitize the scanned QR content

@@ -20,7 +20,7 @@ export function computeSettingsDiff(
   incoming: SettingsBlob
 ): SettingsDiff[] {
   const diffs: SettingsDiff[] = []
-  const keys: (keyof SettingsBlob)[] = [
+  const keys: (keyof SettingsPayload)[] = [
     'themeMode',
     'network',
     'addressDisplay',
@@ -76,6 +76,8 @@ export function useSettingsBackup({
       quietHoursEnabled: currentSettings.quietHoursEnabled,
       quietHoursStart: currentSettings.quietHoursStart,
       quietHoursEnd: currentSettings.quietHoursEnd,
+      unlockRemindersEnabled: currentSettings.unlockRemindersEnabled,
+      locale: currentSettings.locale,
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -143,6 +145,8 @@ export function useSettingsBackup({
       quietHoursEnabled: importPreview.quietHoursEnabled ?? false,
       quietHoursStart: importPreview.quietHoursStart ?? '22:00',
       quietHoursEnd: importPreview.quietHoursEnd ?? '07:00',
+      unlockRemindersEnabled: importPreview.unlockRemindersEnabled ?? false,
+      locale: importPreview.locale ?? 'en',
     }
 
     onImportConfirm(payload)

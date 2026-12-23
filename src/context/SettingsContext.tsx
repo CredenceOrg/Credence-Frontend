@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createTypedCustomEvent, SETTINGS_EVENTS } from '../events/schema'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { QUIET_HOURS_DEFAULTS, parseHHmm } from '../lib/quietHours'
@@ -13,10 +21,7 @@ import { defaultSettings } from '../lib/settingsSchema'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 import { useLocale } from '../hooks/useLocale'
-import { isSupportedLocale, type SupportedLocale } from '../i18n/config'
-import { QUIET_HOURS_DEFAULTS, parseHHmm } from '../lib/quietHours'
-
-type ThemeMode = 'light' | 'dark' | 'system'
+import { isPseudoLocale, isSupportedLocale, type SupportedLocale } from '../i18n/config'
 /** Network option literal union */
 export type NetworkOption = 'public' | 'test'
 /** Address display option literal union */
@@ -40,7 +45,7 @@ export interface SettingsPayload {
   locale: SupportedLocale
 }
 
-export interface SettingsState {
+export interface SettingsStateValue {
   themeMode: ThemeMode
   network: NetworkOption
   addressDisplay: AddressDisplayOption
@@ -51,6 +56,16 @@ export interface SettingsState {
   quietHoursEnd: string
   unlockRemindersEnabled: boolean
   locale: SupportedLocale
+  /** True while a locale bundle is being fetched. */
+  isLocaleLoading: boolean
+  hasUnsavedChanges: boolean
+  /** True when at least one settings PATCH is queued in the offline outbox. */
+  hasPendingOfflineSave: boolean
+  /** Number of settings PATCHes currently queued in the offline outbox. */
+  pendingOfflineSaveCount: number
+}
+
+export interface SettingsActionsValue {
   setThemeMode: (m: ThemeMode) => void
   setNetwork: (n: NetworkOption) => void
   setAddressDisplay: (s: AddressDisplayOption) => void
@@ -61,8 +76,6 @@ export interface SettingsState {
   setQuietHoursEnd: (value: string) => void
   setUnlockRemindersEnabled: (b: boolean) => void
   setLocale: (l: SupportedLocale) => Promise<void>
-  /** True while a locale bundle is being fetched. */
-  isLocaleLoading: boolean
   /**
    * Persist settings. Pass an explicit payload to save immediately (avoids the
    * stale-state race when called right after the individual setters); omit it to
@@ -76,14 +89,11 @@ export interface SettingsState {
   applyThemeMode: (m: ThemeMode) => void
   resetToDefaults: () => void
   cancelSettings: () => void
-  hasUnsavedChanges: boolean
-  /** True when at least one settings PATCH is queued in the offline outbox. */
-  hasPendingOfflineSave: boolean
-  /** Number of settings PATCHes currently queued in the offline outbox. */
-  pendingOfflineSaveCount: number
   /** Manually attempt to replay queued settings PATCHes (e.g. on reconnect). */
   flushPendingOfflineSaves: () => void
 }
+
+export interface SettingsState extends SettingsStateValue, SettingsActionsValue {}
 
 type PersistedSettings = {
   themeMode: ThemeMode
@@ -120,8 +130,15 @@ export const DEFAULT_SETTINGS: Readonly<SettingsPayload> = {
 
 const defaultPersistedSettings: PersistedSettings = { ...DEFAULT_SETTINGS }
 
-const defaultState: SettingsState = {
+const defaultSettingsStateValue: SettingsStateValue = {
   ...defaultPersistedSettings,
+  isLocaleLoading: false,
+  hasUnsavedChanges: false,
+  hasPendingOfflineSave: false,
+  pendingOfflineSaveCount: 0,
+}
+
+const defaultSettingsActionsValue: SettingsActionsValue = {
   setThemeMode: () => {},
   setNetwork: () => {},
   setAddressDisplay: () => {},
@@ -132,21 +149,44 @@ const defaultState: SettingsState = {
   setQuietHoursEnd: () => {},
   setUnlockRemindersEnabled: () => {},
   setLocale: async () => {},
-  isLocaleLoading: false,
   saveSettings: (_payload?: SettingsPayload) => {},
   applyThemeMode: (_m: ThemeMode) => {},
   resetToDefaults: () => {},
   cancelSettings: () => {},
-  hasUnsavedChanges: false,
-  hasPendingOfflineSave: false,
-  pendingOfflineSaveCount: 0,
   flushPendingOfflineSaves: () => {},
 }
 
-const SettingsContext = createContext<SettingsState>(defaultState)
+const SettingsStateContext = createContext<SettingsStateValue>(defaultSettingsStateValue)
+const SettingsActionsContext = createContext<SettingsActionsValue>(defaultSettingsActionsValue)
 
-export function useSettings() {
-  return useContext(SettingsContext)
+/**
+ * Read settings state values only without subscribing to action callbacks.
+ * Must be used within `SettingsProvider`.
+ */
+export function useSettingsState(): SettingsStateValue {
+  return useContext(SettingsStateContext)
+}
+
+/**
+ * Read stable settings action callbacks (`setThemeMode`, `setNetwork`,
+ * `applyThemeMode`, `saveSettings`, `resetToDefaults`, `cancelSettings`, etc.)
+ * without subscribing to settings state updates.
+ * Must be used within `SettingsProvider`.
+ */
+export function useSettingsActions(): SettingsActionsValue {
+  return useContext(SettingsActionsContext)
+}
+
+/**
+ * Read combined settings state and actions.
+ * Compatible facade over `useSettingsState()` and `useSettingsActions()`.
+ * Prefer `useSettingsActions()` in dispatch-only components to avoid re-renders
+ * when settings state changes. Must be used within `SettingsProvider`.
+ */
+export function useSettings(): SettingsState {
+  const state = useContext(SettingsStateContext)
+  const actions = useContext(SettingsActionsContext)
+  return useMemo(() => ({ ...state, ...actions }), [state, actions])
 }
 
 /**
@@ -186,6 +226,15 @@ function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n)
 }
 
+/**
+ * Provides memoized settings state (`SettingsStateContext`) and stable
+ * settings action callbacks (`SettingsActionsContext`) to the component tree.
+ *
+ * Hooks:
+ * - `useSettings()` — combined state + actions facade
+ * - `useSettingsState()` — settings state only
+ * - `useSettingsActions()` — stable action callbacks only (no re-render on state changes)
+ */
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   // Migrate legacy 'theme' key before useLocalStorage reads from storage.
   useMigrateLegacyTheme()
@@ -355,21 +404,60 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     unlockRemindersEnabled !== originalSettings.unlockRemindersEnabled ||
     locale !== originalSettings.locale
 
-  const saveSettings = (next?: SettingsPayload) => {
+  const latestStateRef = useRef({
+    themeMode,
+    network,
+    addressDisplay,
+    toastsEnabled,
+    autoDismiss,
+    quietHoursEnabled,
+    quietHoursStart,
+    quietHoursEnd,
+    unlockRemindersEnabled,
+    locale,
+    persistedSettings,
+    originalSettings,
+    setPersistedSettings,
+    setLocale,
+  })
+  // eslint-disable-next-line react-hooks/refs -- keep ref synced so stable action callbacks read latest state
+  latestStateRef.current = {
+    themeMode,
+    network,
+    addressDisplay,
+    toastsEnabled,
+    autoDismiss,
+    quietHoursEnabled,
+    quietHoursStart,
+    quietHoursEnd,
+    unlockRemindersEnabled,
+    locale,
+    persistedSettings,
+    originalSettings,
+    setPersistedSettings,
+    setLocale,
+  }
+
+  const stableSetLocale = useCallback((next: SupportedLocale): Promise<void> => {
+    return latestStateRef.current.setLocale(next)
+  }, [])
+
+  const saveSettings = useCallback((next?: SettingsPayload) => {
+    const current = latestStateRef.current
     // A caller that just changed state in the same event handler cannot rely on
     // the render closure (React batches updates), so prefer the explicit payload
     // when one is supplied. Omitting it commits the current context state.
     const payload: SettingsPayload = next ?? {
-      themeMode,
-      network,
-      addressDisplay,
-      toastsEnabled,
-      autoDismiss,
-      quietHoursEnabled,
-      quietHoursStart,
-      quietHoursEnd,
-      unlockRemindersEnabled,
-      locale,
+      themeMode: current.themeMode,
+      network: current.network,
+      addressDisplay: current.addressDisplay,
+      toastsEnabled: current.toastsEnabled,
+      autoDismiss: current.autoDismiss,
+      quietHoursEnabled: current.quietHoursEnabled,
+      quietHoursStart: current.quietHoursStart,
+      quietHoursEnd: current.quietHoursEnd,
+      unlockRemindersEnabled: current.unlockRemindersEnabled,
+      locale: current.locale,
     }
 
     setThemeMode(payload.themeMode)
@@ -381,31 +469,41 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setQuietHoursStart(payload.quietHoursStart)
     setQuietHoursEnd(payload.quietHoursEnd)
     setUnlockRemindersEnabled(payload.unlockRemindersEnabled)
-    setPersistedSettings(payload)
+    current.setPersistedSettings(payload)
     setOriginalSettings(payload)
     if (typeof window !== 'undefined') {
       window.dispatchEvent(createTypedCustomEvent(SETTINGS_EVENTS.UPDATED, payload))
     }
 
+    // Never persist development-only pseudo-locales through the settings API.
+    // Fall back to the last committed real locale, or English if there is none.
+    const apiLocale = isPseudoLocale(payload.locale)
+      ? isPseudoLocale(current.originalSettings.locale)
+        ? 'en'
+        : current.originalSettings.locale
+      : payload.locale
+    const apiPayload: SettingsPayload = { ...payload, locale: apiLocale }
+
     // Persist to the backend through the outbox-aware client. Network failures are
     // queued for replay; other failures are surfaced by updateSettings itself.
-    void updateSettings(payload).catch(() => {
+    void updateSettings(apiPayload).catch(() => {
       // updateSettings already enqueues network failures; swallow here so the
       // local save still succeeds and the indicator reflects the queued state.
     })
-  }
+  }, [])
 
-  const applyThemeMode = (mode: ThemeMode) => {
-    const next: PersistedSettings = { ...persistedSettings, themeMode: mode }
+  const applyThemeMode = useCallback((mode: ThemeMode) => {
+    const current = latestStateRef.current
+    const next: PersistedSettings = { ...current.persistedSettings, themeMode: mode }
     setThemeMode(mode)
-    setPersistedSettings(next)
+    current.setPersistedSettings(next)
     setOriginalSettings((prev) => ({ ...prev, themeMode: mode }))
     if (typeof window !== 'undefined') {
       window.dispatchEvent(createTypedCustomEvent(SETTINGS_EVENTS.UPDATED, next))
     }
-  }
+  }, [])
 
-  const resetToDefaults = () => {
+  const resetToDefaults = useCallback(() => {
     const defaults = {
       themeMode: defaultPersistedSettings.themeMode,
       network: defaultPersistedSettings.network,
@@ -416,6 +514,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       quietHoursStart: defaultPersistedSettings.quietHoursStart,
       quietHoursEnd: defaultPersistedSettings.quietHoursEnd,
       unlockRemindersEnabled: defaultPersistedSettings.unlockRemindersEnabled,
+      locale: defaultPersistedSettings.locale,
     }
 
     setThemeMode(defaults.themeMode)
@@ -427,26 +526,27 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setQuietHoursStart(defaults.quietHoursStart)
     setQuietHoursEnd(defaults.quietHoursEnd)
     setUnlockRemindersEnabled(defaults.unlockRemindersEnabled)
-    setPersistedSettings(defaults)
+    latestStateRef.current.setPersistedSettings(defaults)
     setOriginalSettings(defaults)
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(createTypedCustomEvent(SETTINGS_EVENTS.UPDATED, defaults))
     }
-  }
+  }, [])
 
-  const cancelSettings = () => {
-    setThemeMode(originalSettings.themeMode)
-    setNetwork(originalSettings.network)
-    setAddressDisplay(originalSettings.addressDisplay)
-    setToastsEnabled(originalSettings.toastsEnabled)
-    setAutoDismiss(originalSettings.autoDismiss)
-    setQuietHoursEnabled(originalSettings.quietHoursEnabled)
-    setQuietHoursStart(originalSettings.quietHoursStart)
-    setQuietHoursEnd(originalSettings.quietHoursEnd)
-    setUnlockRemindersEnabled(originalSettings.unlockRemindersEnabled)
-    void setLocale(originalSettings.locale)
-  }
+  const cancelSettings = useCallback(() => {
+    const orig = latestStateRef.current.originalSettings
+    setThemeMode(orig.themeMode)
+    setNetwork(orig.network)
+    setAddressDisplay(orig.addressDisplay)
+    setToastsEnabled(orig.toastsEnabled)
+    setAutoDismiss(orig.autoDismiss)
+    setQuietHoursEnabled(orig.quietHoursEnabled)
+    setQuietHoursStart(orig.quietHoursStart)
+    setQuietHoursEnd(orig.quietHoursEnd)
+    setUnlockRemindersEnabled(orig.unlockRemindersEnabled)
+    void stableSetLocale(orig.locale)
+  }, [stableSetLocale])
 
   // Apply theme to document and keep it in sync with the system preference.
   useEffect(() => {
@@ -472,37 +572,73 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     return () => mql.removeEventListener?.('change', handler)
   }, [themeMode])
 
-  const value: SettingsState = {
-    themeMode,
-    network,
-    addressDisplay,
-    toastsEnabled,
-    autoDismiss,
-    quietHoursEnabled,
-    quietHoursStart,
-    quietHoursEnd,
-    unlockRemindersEnabled,
-    locale,
-    setThemeMode,
-    setNetwork,
-    setAddressDisplay,
-    setToastsEnabled,
-    setAutoDismiss,
-    setQuietHoursEnabled,
-    setQuietHoursStart,
-    setQuietHoursEnd,
-    setUnlockRemindersEnabled,
-    setLocale,
-    isLocaleLoading,
-    saveSettings,
-    applyThemeMode,
-    resetToDefaults,
-    cancelSettings,
-    hasUnsavedChanges,
-    hasPendingOfflineSave: pendingOfflineSaveCount > 0,
-    pendingOfflineSaveCount,
-    flushPendingOfflineSaves,
-  }
+  const stateValue = useMemo<SettingsStateValue>(
+    () => ({
+      themeMode,
+      network,
+      addressDisplay,
+      toastsEnabled,
+      autoDismiss,
+      quietHoursEnabled,
+      quietHoursStart,
+      quietHoursEnd,
+      unlockRemindersEnabled,
+      locale,
+      isLocaleLoading,
+      hasUnsavedChanges,
+      hasPendingOfflineSave: pendingOfflineSaveCount > 0,
+      pendingOfflineSaveCount,
+    }),
+    [
+      themeMode,
+      network,
+      addressDisplay,
+      toastsEnabled,
+      autoDismiss,
+      quietHoursEnabled,
+      quietHoursStart,
+      quietHoursEnd,
+      unlockRemindersEnabled,
+      locale,
+      isLocaleLoading,
+      hasUnsavedChanges,
+      pendingOfflineSaveCount,
+    ]
+  )
 
-  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
+  const actionsValue = useMemo<SettingsActionsValue>(
+    () => ({
+      setThemeMode,
+      setNetwork,
+      setAddressDisplay,
+      setToastsEnabled,
+      setAutoDismiss,
+      setQuietHoursEnabled,
+      setQuietHoursStart,
+      setQuietHoursEnd,
+      setUnlockRemindersEnabled,
+      setLocale: stableSetLocale,
+      saveSettings,
+      applyThemeMode,
+      resetToDefaults,
+      cancelSettings,
+      flushPendingOfflineSaves,
+    }),
+    [
+      stableSetLocale,
+      saveSettings,
+      applyThemeMode,
+      resetToDefaults,
+      cancelSettings,
+      flushPendingOfflineSaves,
+    ]
+  )
+
+  return (
+    <SettingsActionsContext.Provider value={actionsValue}>
+      <SettingsStateContext.Provider value={stateValue}>
+        {children}
+      </SettingsStateContext.Provider>
+    </SettingsActionsContext.Provider>
+  )
 }

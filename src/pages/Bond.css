@@ -44,6 +44,35 @@
   display: grid;
 }
 
+/* List section: sort/filter controls, count, rows and "Load more" */
+.bond__list {
+  display: grid;
+  gap: var(--credence-space-4);
+}
+
+.bond__listControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--credence-space-3);
+}
+
+.bond__listCount,
+.bond__loadMoreError {
+  margin: 0;
+  font-size: var(--credence-font-size-sm);
+  color: var(--credence-text-secondary);
+}
+
+.bond__listCount:focus-visible {
+  outline: var(--credence-focus-ring);
+  outline-offset: 2px;
+}
+
+.bond__loadMoreError {
+  color: var(--credence-color-danger-action);
+}
+
 /* Individual bond row */
 .bond__row {
   display: grid;

@@ -315,7 +315,19 @@ export function normalizeBaseUrl(value: string): string {
 type ReplayEntry = {
   fingerprint: string
   promise: Promise<unknown>
+  createdAt: number
+  epoch: number
 }
+
+/**
+ * Lifetime of a successful replay entry. Ten minutes covers realistic retry
+ * and duplicate-submit windows (double clicks, short network retries) while
+ * keeping resolved payloads from being retained for the life of the tab.
+ */
+export const REPLAY_TTL_MS = 10 * 60 * 1000
+
+/** Maximum number of replay entries kept in memory; the oldest is evicted. */
+export const REPLAY_MAX_ENTRIES = 200
 
 const replayEntries = new Map<string, ReplayEntry>()
 
@@ -337,6 +349,7 @@ export function getIdentityEpoch(): number {
 /** Advances the identity epoch by 1 and returns the new value. */
 export function advanceIdentityEpoch(): number {
   _identityEpoch += 1
+  replayEntries.clear()
   return _identityEpoch
 }
 
@@ -347,12 +360,18 @@ export function advanceIdentityEpoch(): number {
  */
 export function setIdentityEpoch(epoch?: number): number {
   _identityEpoch = epoch ?? _identityEpoch + 1
+  replayEntries.clear()
   return _identityEpoch
 }
 
 /** Resets the identity epoch to 0. Test-only. */
 export function resetIdentityEpoch(): void {
   _identityEpoch = 0
+}
+
+/** Clears all replay entries. Test-only. */
+export function resetReplayEntries(): void {
+  replayEntries.clear()
 }
 
 /**
@@ -567,12 +586,28 @@ const _MAX_ERROR_MESSAGE_LENGTH = 500
 export function errorMessage(err: unknown): string
 export function errorMessage(status: number, payload: unknown): string
 export function errorMessage(statusOrErr: number | unknown, payload?: unknown): string {
-  const status = typeof statusOrErr === 'number' ? statusOrErr : 500
-  if (payload && typeof payload === 'object' && 'message' in payload && typeof payload.message === 'string') {
-    return payload.message
+  if (typeof statusOrErr === 'number') {
+    const status = statusOrErr
+    const sanitize = (raw: string) =>
+      raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').trim().slice(0, _MAX_ERROR_MESSAGE_LENGTH)
+    if (payload && typeof payload === 'object') {
+      const record = payload as Record<string, unknown>
+      for (const key of ['message', 'error'] as const) {
+        if (typeof record[key] === 'string') {
+          const cleaned = sanitize(record[key] as string)
+          if (cleaned) return cleaned
+        }
+      }
+    }
+    if (typeof payload === 'string') {
+      const cleaned = sanitize(payload)
+      if (cleaned) return cleaned
+    }
+    return 'Request failed with status ' + status
   }
-  if (typeof payload === 'string' && payload.trim()) return payload
-  return 'Request failed with status ' + status
+  if (statusOrErr instanceof Error) return statusOrErr.message
+  if (typeof statusOrErr === 'string') return statusOrErr
+  return 'Something went wrong'
 }
 
 function requestFingerprint(
@@ -755,10 +790,15 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T> = {}
     const fingerprint = requestFingerprint(finalUrl, { ...init, method }, serializedBody, requestHeaders)
     const existing = replayEntries.get(key)
     if (existing) {
-      if (existing.fingerprint !== fingerprint) {
-        throw replayConflict(key)
+      const expired = Date.now() - existing.createdAt >= REPLAY_TTL_MS
+      if (existing.epoch !== _identityEpoch || expired) {
+        replayEntries.delete(key)
+      } else {
+        if (existing.fingerprint !== fingerprint) {
+          throw replayConflict(key)
+        }
+        return existing.promise as Promise<T>
       }
-      return existing.promise as Promise<T>
     }
 
     requestHeaders.set('Idempotency-Key', key)
@@ -777,10 +817,19 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T> = {}
       }
     )
 
-    replayEntries.set(key, { fingerprint, promise: requestPromise })
+    if (replayEntries.size >= REPLAY_MAX_ENTRIES) {
+      const oldestKey = replayEntries.keys().next().value
+      if (oldestKey !== undefined) replayEntries.delete(oldestKey)
+    }
+    const entry: ReplayEntry = {
+      fingerprint,
+      promise: requestPromise,
+      createdAt: Date.now(),
+      epoch: getIdentityEpoch(),
+    }
+    replayEntries.set(key, entry)
     requestPromise.catch(() => {
-      const current = replayEntries.get(key)
-      if (current?.promise === requestPromise) replayEntries.delete(key)
+      if (replayEntries.get(key) === entry) replayEntries.delete(key)
     })
     return requestPromise
   }

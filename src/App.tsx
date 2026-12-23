@@ -11,6 +11,7 @@ import BreakpointOverlay from './components/dev/BreakpointOverlay'
 import DebugOverlay from './components/dev/DebugOverlay'
 import { WidgetCacheProvider } from './widgetCache'
 import { lazyWithRetry } from './lib/lazyWithRetry'
+import { useTranslation } from 'react-i18next'
 import {
   Home,
   Dashboard,
@@ -56,7 +57,9 @@ export interface AppProps {
  *  - `<Suspense>` displays an accessible loading fallback (`role="status"`)
  *    while route components resolve dynamically.
  */
-export function App({ children, errorFallback, loadingFallback }: AppProps = {}) {
+function AppInner({ children, errorFallback, loadingFallback }: AppProps = {}) {
+  const { t } = useTranslation()
+  
   return (
     <BrowserRouter>
       <FeatureFlagProvider>
@@ -69,7 +72,7 @@ export function App({ children, errorFallback, loadingFallback }: AppProps = {})
                     fallback={
                       loadingFallback ?? (
                         <div role="status" aria-live="polite">
-                          Loading...
+                          {t('common.loading')}
                         </div>
                       )
                     }
@@ -110,6 +113,10 @@ export function App({ children, errorFallback, loadingFallback }: AppProps = {})
       </FeatureFlagProvider>
     </BrowserRouter>
   )
+}
+
+export function App(props: AppProps = {}) {
+  return <AppInner {...props} />
 }
 
 export default App

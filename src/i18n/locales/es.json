@@ -10,6 +10,30 @@
       "documentation": "Documentación",
       "termsOfService": "Términos de servicio",
       "privacyPolicy": "Política de privacidad"
+    },
+    "installPrompt": {
+      "title": "Instalar Credence",
+      "message": "Instala esta aplicación para una experiencia más rápida y fiable en tu dispositivo."
+    },
+    "updateBanner": {
+      "title": "Actualización disponible",
+      "reload": "Recargar",
+      "deferred": "La actualización se recargará cuando termine tu operación actual.",
+      "ready": "Hay una nueva versión lista. Recarga para usar la versión más reciente.",
+      "error": "Error al actualizar"
+    },
+    "routeError": {
+      "title": "Algo ha ido mal",
+      "chunkLoadMessage": "No se ha podido cargar esta sección de la aplicación. Inténtalo de nuevo o recarga la página.",
+      "genericMessage": "Se ha producido un error inesperado en esta página. Puedes intentarlo de nuevo o volver al panel.",
+      "reloadPage": "Recargar página",
+      "tryAgain": "Intentar de nuevo",
+      "goToDashboard": "Ir al panel"
+    },
+    "themeSwitched": "Cambiado a modo {{theme}}",
+    "themes": {
+      "light": "claro",
+      "dark": "oscuro"
     }
   },
   "nav": {
@@ -281,7 +305,8 @@
     "edit": "Editar",
     "view": "Ver",
     "copy": "Copiar",
-    "copied": "¡Copiado!"
+    "copied": "¡Copiado!",
+    "restoringWalletSession": "Restaurando sesión de cartera..."
   },
   "banner": {
     "severity": {
@@ -328,6 +353,29 @@
     "network": "Error de red",
     "backend": "Error del servidor",
     "validation": "Error de validación",
-    "generic": "Ha ocurrido un error"
+    "generic": "Ha ocurrido un error",
+    "boundary": {
+      "somethingWentWrong": "Algo ha ido mal",
+      "terminalMessage": "La aplicación ha sufrido un error inesperado y no ha podido recuperarse por sí sola. Recarga la página o vuelve a la página de inicio.",
+      "chunkExhaustedMessage": "No se ha podido cargar este recurso de la aplicación. Por favor, recarga la página o vuelve a la página de inicio.",
+      "retryMessage": "La aplicación ha sufrido un error inesperado y no ha podido recuperarse por sí sola. Inténtalo de nuevo y, si persiste, vuelve a la página de inicio.",
+      "technicalDetails": "Detalles técnicos",
+      "copyErrorId": "Copiar ID de error",
+      "copied": "Copiado",
+      "errorIdLabel": "ID de error:",
+      "goToHomePage": "Ir a la página de inicio",
+      "reloadPage": "Recargar página",
+      "tryAgain": "Intentar de nuevo"
+    }
+  },
+  "routeError": {
+    "genericTitle": "Algo ha ido mal",
+    "genericMessage": "Se ha producido un error inesperado del enrutador. Inténtalo de nuevo en un momento.",
+    "notFoundTitle": "Página no encontrada",
+    "notFoundMessage": "La página que buscabas no se ha encontrado. Es posible que se haya movido o renombrado.",
+    "goHome": "Ir al inicio",
+    "returnToHomePage": "Volver a la página de inicio",
+    "routerErrorAriaLabel": "Error del enrutador",
+    "notFoundAriaLabel": "Ruta no encontrada"
   }
 }

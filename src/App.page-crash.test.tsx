@@ -2,6 +2,30 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
+// Mock react-i18next for tests
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: Record<string, unknown>) => {
+      if (key === 'layout.themeSwitched' && options?.theme) {
+        return `Switched to ${options.theme} mode`
+      }
+      if (key === 'layout.themes.light') return 'light'
+      if (key === 'layout.themes.dark') return 'dark'
+      if (key === 'layout.skipToMainContent') return 'Skip to main content'
+      if (key === 'layout.brand') return 'Credence'
+      if (key === 'layout.keyboardShortcuts') return 'Open keyboard shortcuts (Shift+?)'
+      if (key === 'layout.routeError.title') return 'Something went wrong'
+      if (key === 'layout.routeError.chunkLoadMessage') return 'Failed to load this section of the app. Try again, or reload the page.'
+      if (key === 'layout.routeError.genericMessage') return 'An unexpected error occurred in this page. You can try again or return to the dashboard.'
+      if (key === 'layout.routeError.reloadPage') return 'Reload page'
+      if (key === 'layout.routeError.tryAgain') return 'Try again'
+      if (key === 'layout.routeError.goToDashboard') return 'Go to dashboard'
+      if (key === 'common.loading') return 'Loading...'
+      return key
+    },
+  }),
+}))
+
 // Mock useWallet hook so Layout's WalletConnect works deterministically
 vi.mock('./hooks/useWallet', () => ({
   useWallet: () => ({

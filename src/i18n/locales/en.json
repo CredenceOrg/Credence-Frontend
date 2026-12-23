@@ -10,6 +10,30 @@
       "documentation": "Documentation",
       "termsOfService": "Terms of Service",
       "privacyPolicy": "Privacy Policy"
+    },
+    "installPrompt": {
+      "title": "Install Credence",
+      "message": "Install this app for a faster, more reliable experience on your device."
+    },
+    "updateBanner": {
+      "title": "Update available",
+      "reload": "Reload",
+      "deferred": "The update will reload when your current operation finishes.",
+      "ready": "A new version is ready. Reload to use the latest version.",
+      "error": "Update failed"
+    },
+    "routeError": {
+      "title": "Something went wrong",
+      "chunkLoadMessage": "Failed to load this section of the app. Try again, or reload the page.",
+      "genericMessage": "An unexpected error occurred in this page. You can try again or return to the dashboard.",
+      "reloadPage": "Reload page",
+      "tryAgain": "Try again",
+      "goToDashboard": "Go to dashboard"
+    },
+    "themeSwitched": "Switched to {{theme}} mode",
+    "themes": {
+      "light": "light",
+      "dark": "dark"
     }
   },
   "nav": {
@@ -520,7 +544,8 @@
     "edit": "Edit",
     "view": "View",
     "copy": "Copy",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "restoringWalletSession": "Restoring wallet session..."
   },
   "banner": {
     "severity": {
@@ -570,7 +595,20 @@
     "network": "Network error",
     "backend": "Backend error",
     "validation": "Validation error",
-    "generic": "An error occurred"
+    "generic": "An error occurred",
+    "boundary": {
+      "somethingWentWrong": "Something went wrong",
+      "terminalMessage": "The app hit an unexpected error and couldn't recover on its own. Reload the page or head back to the home page.",
+      "chunkExhaustedMessage": "Failed to load this application resource. Please reload the page or head back to the home page.",
+      "retryMessage": "The app hit an unexpected error and couldn't recover on its own. Try again, and if it persists, head back to the home page.",
+      "technicalDetails": "Technical details",
+      "copyErrorId": "Copy error ID",
+      "copied": "Copied",
+      "errorIdLabel": "Error ID:",
+      "goToHomePage": "Go to home page",
+      "reloadPage": "Reload page",
+      "tryAgain": "Try again"
+    }
   },
   "notifications": {
     "unlockReminder": {
@@ -587,5 +625,15 @@
     "empty": "No notifications yet.",
     "suppressedQuietHours": "Quiet hours",
     "unread": "Unread"
+  },
+  "routeError": {
+    "genericTitle": "Something went wrong",
+    "genericMessage": "An unexpected router error occurred. Try again in a moment.",
+    "notFoundTitle": "Page not found",
+    "notFoundMessage": "The page you were looking for could not be found. It may have moved or been renamed.",
+    "goHome": "Go home",
+    "returnToHomePage": "Return to home page",
+    "routerErrorAriaLabel": "Router error",
+    "notFoundAriaLabel": "Route not found"
   }
 }

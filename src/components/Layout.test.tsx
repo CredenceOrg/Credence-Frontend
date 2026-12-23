@@ -5,6 +5,35 @@ import Layout from './Layout'
 import { SettingsProvider } from '../context/SettingsContext'
 import { KEYBOARD_SHORTCUTS } from '../data/keyboardShortcuts'
 
+// Mock react-i18next for tests
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: Record<string, unknown>) => {
+      if (key === 'layout.themeSwitched' && options?.theme) {
+        return `Switched to ${options.theme} mode`
+      }
+      if (key === 'layout.themes.light') return 'light'
+      if (key === 'layout.themes.dark') return 'dark'
+      if (key === 'layout.skipToMainContent') return 'Skip to main content'
+      if (key === 'layout.brand') return 'Credence'
+      if (key === 'layout.keyboardShortcuts') return 'Open keyboard shortcuts (Shift+?)'
+      if (key === 'layout.installPrompt.title') return 'Install Credence'
+      if (key === 'layout.installPrompt.message') return 'Install this app for a faster, more reliable experience on your device.'
+      if (key === 'layout.updateBanner.title') return 'Update available'
+      if (key === 'layout.updateBanner.reload') return 'Reload'
+      if (key === 'layout.updateBanner.deferred') return 'The update will reload when your current operation finishes.'
+      if (key === 'layout.updateBanner.ready') return 'A new version is ready. Reload to use the latest version.'
+      if (key === 'layout.routeError.title') return 'Something went wrong'
+      if (key === 'layout.routeError.chunkLoadMessage') return 'Failed to load this section of the app. Try again, or reload the page.'
+      if (key === 'layout.routeError.genericMessage') return 'An unexpected error occurred in this page. You can try again or return to the dashboard.'
+      if (key === 'layout.routeError.reloadPage') return 'Reload page'
+      if (key === 'layout.routeError.tryAgain') return 'Try again'
+      if (key === 'layout.routeError.goToDashboard') return 'Go to dashboard'
+      return key
+    },
+  }),
+}))
+
 // Mock matchMedia for JSDOM
 beforeAll(() => {
   // jsdom does not implement scroll positioning (BackToTop / skip link).

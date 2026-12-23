@@ -5,6 +5,7 @@ import { captureException } from '../lib/errorReporting'
 import useCopyToClipboard from '../hooks/useCopyToClipboard'
 import { generateCorrelationId } from '../lib/walletAudit'
 import { scrubDiagnosticText } from '../lib/piiScrub'
+import i18n from '../i18n/config'
 import './ErrorBoundary.css'
 
 export interface ErrorBoundaryProps {
@@ -81,12 +82,12 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
   }
 
   const scrubbedMessage = message.trim() ? scrubDiagnosticText(message) : ''
-  const srMessage = copied ? 'Error ID copied' : copyError ? 'Copy failed' : ''
+  const srMessage = copied ? i18n.t('errors.boundary.copied') : copyError ? 'Copy failed' : ''
 
   return (
     <div className="error-fallback-diagnostics">
       <div className="error-fallback-id-row">
-        <span className="error-fallback-id-label">Error ID:</span>
+        <span className="error-fallback-id-label">{i18n.t('errors.boundary.errorIdLabel')}</span>
         <span className="error-fallback-id-control">
           <code className="error-fallback-id-value" data-testid="error-boundary-id">
             {errorId}
@@ -95,8 +96,8 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
             type="button"
             className={`error-fallback-copy-btn ${copied ? 'error-fallback-copy-btn--copied' : ''}`}
             onClick={handleCopy}
-            aria-label="Copy error ID"
-            title={copied ? 'Copied' : 'Copy error ID'}
+            aria-label={i18n.t('errors.boundary.copyErrorId')}
+            title={copied ? i18n.t('errors.boundary.copied') : i18n.t('errors.boundary.copyErrorId')}
           >
             {copied ? (
               <svg
@@ -142,7 +143,7 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
                 />
               </svg>
             )}
-            <span className="error-fallback-copy-text">{copied ? 'Copied' : 'Copy'}</span>
+            <span className="error-fallback-copy-text">{copied ? i18n.t('errors.boundary.copied') : i18n.t('common.copy')}</span>
           </button>
         </span>
         <span className="sr-only" role="status" aria-live="polite">
@@ -152,7 +153,7 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
 
       {scrubbedMessage && (
         <details className="error-fallback-details">
-          <summary className="error-fallback-details__summary">Technical details</summary>
+          <summary className="error-fallback-details__summary">{i18n.t('errors.boundary.technicalDetails')}</summary>
           <p className="error-fallback-details__message" data-testid="error-boundary-message">
             {scrubbedMessage}
           </p>
@@ -348,13 +349,13 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
         <ErrorState
           type={kind}
           severity={severity}
-          title="Something went wrong"
-          message="The app hit an unexpected error and couldn’t recover on its own. Reload the page or head back to the home page."
+          title={i18n.t('errors.boundary.somethingWentWrong')}
+          message={i18n.t('errors.boundary.terminalMessage')}
           ariaLabel="Application error"
         />
         {errorId && <ErrorDiagnostics errorId={errorId} message={normalized.message} />}
         <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
-          Go to home page
+          {i18n.t('errors.boundary.goToHomePage')}
         </a>
       </div>
     )
@@ -382,16 +383,16 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
               <ErrorState
                 type="network"
                 severity="danger"
-                title="Something went wrong"
-                message="Failed to load this application resource. Please reload the page or head back to the home page."
+                title={i18n.t('errors.boundary.somethingWentWrong')}
+                message={i18n.t('errors.boundary.chunkExhaustedMessage')}
                 ariaLabel="Application error"
                 action={{
-                  label: 'Reload page',
+                  label: i18n.t('errors.boundary.reloadPage'),
                   onClick: reloadPageGuarded,
                 }}
               />
               <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
-                Go to home page
+                {i18n.t('errors.boundary.goToHomePage')}
               </a>
             </div>
           )
@@ -411,14 +412,14 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
           <ErrorState
             type={kind}
             severity={severity}
-            title="Something went wrong"
-            message="The app hit an unexpected error and couldn’t recover on its own. Try again, and if it persists, head back to the home page."
+            title={i18n.t('errors.boundary.somethingWentWrong')}
+            message={i18n.t('errors.boundary.retryMessage')}
             ariaLabel="Application error"
-            action={{ label: 'Try again', onClick: this.handleReset }}
+            action={{ label: i18n.t('errors.boundary.tryAgain'), onClick: this.handleReset }}
           />
           {errorId && <ErrorDiagnostics errorId={errorId} message={error.message} />}
           <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
-            Go to home page
+            {i18n.t('errors.boundary.goToHomePage')}
           </a>
         </div>
       )

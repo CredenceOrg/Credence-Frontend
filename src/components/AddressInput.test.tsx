@@ -3,6 +3,8 @@ import { render, screen, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import AddressInput from './AddressInput'
+import i18n from '../i18n/config'
+import es from '../i18n/locales/es.json'
 
 // A valid 56-character Stellar public key (passes CRC-16 XMODEM checksum)
 const VALID_KEY = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H' // 56 chars
@@ -187,6 +189,20 @@ describe('conditional rendering', () => {
     const alert = screen.getByRole('alert')
     expect(alert).toBeInTheDocument()
     expect(alert).toHaveTextContent('checksum')
+  })
+
+  it('renders the format error in Spanish when the locale is es', async () => {
+    i18n.addResourceBundle('es', 'translation', es, true, true)
+    await i18n.changeLanguage('es')
+    try {
+      const user = userEvent.setup()
+      render(<AddressInput id="addr" value="bad" onChange={vi.fn()} />)
+      await user.click(screen.getByRole('textbox'))
+      await user.tab()
+      expect(screen.getByRole('alert')).toHaveTextContent('Dirección no válida')
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
   it('does not show error when value is empty after blur', async () => {

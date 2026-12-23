@@ -40,51 +40,6 @@
     "unlocks": "Se desbloquea {{date}}",
     "recentActivity": "Actividad reciente",
     "widgets": {
-      "crashed": "No se pudo cargar este widget. Inténtalo de nuevo.",
-      "retry": "Reintentar"
-    },
-    "shortcuts": "Atajos",
-    "onboarding": {
-      "welcome": {
-        "title": "Bienvenido a tu panel",
-        "description": "Comienza con el resumen de puntuación de confianza para ver cómo evoluciona tu reputación en cadena."
-      },
-      "activeBonds": {
-        "title": "Revisar bonos activos",
-        "description": "Sigue los bonos que ya tienes registrados y los próximos desbloqueos desde la tarjeta resumen."
-      },
-      "recentActivity": {
-        "title": "Supervisar actividad reciente",
-        "description": "Sigue las últimas attestaciones y actualizaciones del protocolo para mantenerte al día con tu cuenta."
-      },
-      "shortcuts": {
-        "title": "Ir a flujos clave",
-        "description": "Usa la sección de atajos para acceder rápidamente a la creación de bonos, revisión de confianza o attestaciones."
-      }
-    },
-    "shortcuts": {
-      "title": "Atajos",
-      "createBond": {
-        "label": "Crear bono",
-        "description": "Inicia un nuevo bono en USDC con condiciones respaldadas por confianza."
-      },
-      "viewTrustScore": {
-        "label": "Ver puntuación de confianza",
-        "description": "Consulta los detalles detrás de tu reputación en cadena."
-      },
-      "reviewAttestations": {
-        "label": "Revisar attestaciones",
-        "description": "Revisa las attestaciones recientes y aprobaciones del protocolo."
-      }
-    },
-    "bondStatus": {
-      "active": "Activo",
-      "locked": "Bloqueado",
-      "slashed": "Penalizado",
-      "grace-period": "Período de gracia",
-      "unknown": "Desconocido"
-    },
-    "widgets": {
       "controlsLabel": "Controles del widget {{title}}",
       "moveEarlierLabel": "Mover {{title}} antes",
       "moveLaterLabel": "Mover {{title}} después",
@@ -114,6 +69,46 @@
         "errorMessage": "No pudimos obtener tu actividad reciente. Inténtalo de nuevo.",
         "refreshLabel": "Actualizar actividad reciente"
       }
+    },
+    "shortcuts": {
+      "title": "Atajos",
+      "createBond": {
+        "label": "Crear bono",
+        "description": "Inicia un nuevo bono en USDC con condiciones respaldadas por confianza."
+      },
+      "viewTrustScore": {
+        "label": "Ver puntuación de confianza",
+        "description": "Consulta los detalles detrás de tu reputación en cadena."
+      },
+      "reviewAttestations": {
+        "label": "Revisar attestaciones",
+        "description": "Revisa las attestaciones recientes y aprobaciones del protocolo."
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "title": "Bienvenido a tu panel",
+        "description": "Comienza con el resumen de puntuación de confianza para ver cómo evoluciona tu reputación en cadena."
+      },
+      "activeBonds": {
+        "title": "Revisar bonos activos",
+        "description": "Sigue los bonos que ya tienes registrados y los próximos desbloqueos desde la tarjeta resumen."
+      },
+      "recentActivity": {
+        "title": "Supervisar actividad reciente",
+        "description": "Sigue las últimas attestaciones y actualizaciones del protocolo para mantenerte al día con tu cuenta."
+      },
+      "shortcuts": {
+        "title": "Ir a flujos clave",
+        "description": "Usa la sección de atajos para acceder rápidamente a la creación de bonos, revisión de confianza o attestaciones."
+      }
+    },
+    "bondStatus": {
+      "active": "Activo",
+      "locked": "Bloqueado",
+      "slashed": "Penalizado",
+      "grace-period": "Período de gracia",
+      "unknown": "Desconocido"
     },
     "tour": {
       "eyebrow": "Recorrido rápido",
@@ -301,7 +296,7 @@
       "needsUpdate": "Necesita actualización"
     },
     "loadOlder": "Cargar anteriores",
-    "loadingOlder": "Cargando anteriores\u2026",
+    "loadingOlder": "Cargando anteriores…",
     "unknownId": "No se encontró la attestación \"{{id}}\".",
     "filter": {
       "all": "Todos los estados",
@@ -365,6 +360,12 @@
         "successOne": "1 transacción exportada",
         "successOther": "{{count}} transacciones exportadas"
       }
+    },
+    "relativeTime": {
+      "justNow": "ahora mismo",
+      "minutesAgo": "hace {{count}}m",
+      "hoursAgo": "hace {{count}}h",
+      "daysAgo": "hace {{count}}d"
     }
   },
   "common": {
@@ -467,5 +468,39 @@
     "active": "Red activa: {{network}}",
     "mismatch": "Cartera en {{actual}}, aplicación en {{expected}}",
     "fix": "Cambiar red en Ajustes"
+  },
+  "forms": {
+    "address": {
+      "label": "Dirección de Stellar",
+      "placeholder": "Introduce una dirección de Stellar (G...)",
+      "chooseFromAddressBook": "Elegir de la libreta de direcciones",
+      "pasteFromClipboard": "Pegar dirección del portapapeles",
+      "filterAddressBook": "Filtrar libreta de direcciones",
+      "filterPlaceholder": "Filtrar direcciones guardadas...",
+      "entries": "Entradas de la libreta de direcciones",
+      "noMatches": "No hay direcciones coincidentes",
+      "invalidChecksum": "Suma de verificación de la dirección no válida. Revisa la clave pública de Stellar.",
+      "invalidFormat": "Dirección no válida. Las claves públicas de Stellar tienen 56 caracteres y empiezan por G.",
+      "clipboardError": "No se pudo leer el portapapeles. Pega manualmente.",
+      "hint": "Formato de clave pública de Stellar (56 caracteres, empieza por G)",
+      "valid": "Dirección de Stellar válida",
+      "recognized": "Reconocida:",
+      "count": "{{count}} / {{max}} caracteres"
+    },
+    "amount": {
+      "overBalance": "El importe supera el saldo disponible.",
+      "belowMin": "El importe debe ser al menos {{min}} {{currency}}.",
+      "presetsLabel": "Importes rápidos",
+      "setMax": "Establecer importe máximo ({{currency}})",
+      "setPreset": "Establecer importe en {{amount}} {{currency}}",
+      "retryMax": "Reintentar obtener el importe máximo ({{currency}})",
+      "retry": "Reintentar",
+      "max": "Máx",
+      "maxError": {
+        "permission": "Permiso denegado al obtener el importe máximo.",
+        "stale": "Los datos del importe máximo están desactualizados.",
+        "error": "No se pudo obtener el importe máximo."
+      }
+    }
   }
 }

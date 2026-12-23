@@ -17,6 +17,9 @@ const FILES_TO_CHECK = [
   'src/pages/Home.tsx',
   'src/pages/SignIn.tsx',
   'src/pages/Dashboard.tsx',
+  'src/components/TrustGauge.tsx',
+  'src/components/TierLadder.tsx',
+  'src/components/Disclaimer.tsx',
 ]
 
 // Patterns that are allowed (not user-facing strings)

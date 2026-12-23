@@ -1,5 +1,6 @@
 import './TrustGauge.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import {
   type TrustTier,
@@ -206,6 +207,7 @@ export default function TrustGauge({
   correlationId,
   onCommit,
 }: TrustGaugeProps) {
+  const { t } = useTranslation()
   const prefersReducedMotion = useReducedMotion()
   const reducedMotionTransition = prefersReducedMotion ? 'none' : undefined
 
@@ -292,9 +294,9 @@ export default function TrustGauge({
     >
       {/* Accessible heading and description */}
       <div className="trust-gauge__header">
-        <h3 className="trust-gauge__title">Trust Score Gauge</h3>
+        <h3 className="trust-gauge__title">{t('trust.gauge.title')}</h3>
         <p className="trust-gauge__description">
-          Visual representation of your trust score across tier bands from Bronze to Platinum
+          {t('trust.gauge.description')}
         </p>
       </div>
 
@@ -304,7 +306,7 @@ export default function TrustGauge({
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
-          <p>You do not have permission to view this trust score.</p>
+          <p>{t('trust.gauge.permissionDenied')}</p>
         </div>
       ) : (
         <>
@@ -320,7 +322,7 @@ export default function TrustGauge({
               </span>
               {onRetry && (
                 <button type="button" className="trust-gauge__retry-button" onClick={onRetry}>
-                  Retry
+                  {t('trust.gauge.retry')}
                 </button>
               )}
             </div>
@@ -332,13 +334,13 @@ export default function TrustGauge({
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
-              <span>Displaying offline or cached data.</span>
+              <span>{t('trust.gauge.staleData')}</span>
             </div>
           )}
 
           <div className={`trust-gauge__content-wrapper ${isLoading ? 'trust-gauge__content-wrapper--loading' : ''} ${isStale ? 'trust-gauge__content-wrapper--stale' : ''}`}>
             {isLoading && (
-              <div className="trust-gauge__loading-overlay" role="status" aria-label="Loading">
+              <div className="trust-gauge__loading-overlay" role="status" aria-label={t('trust.gauge.loading')}>
                 <div className="trust-gauge__spinner" />
               </div>
             )}
@@ -351,7 +353,11 @@ export default function TrustGauge({
               aria-valuemin={0}
               aria-valuemax={MAX_SCORE}
               aria-valuetext={`${resolvedScore} of ${MAX_SCORE}, ${resolvedTier} tier`}
-              aria-label="Trust score"
+              aria-label={t('trust.gauge.ariaLabel', {
+                score: resolvedScore,
+                maxScore: MAX_SCORE,
+                tier: t(`trust.tiers.${resolvedTier}`),
+              })}
             >
         {/* Track background with tier divisions */}
         <div className="trust-gauge__track">
@@ -392,21 +398,26 @@ export default function TrustGauge({
 
           {/* Tier threshold markers */}
           <div className="trust-gauge__markers">
-            {TIER_ORDER.map((t, index) => {
-              const markerPercentage = (TIERS[t].min / MAX_SCORE) * 100
+            {TIER_ORDER.map((tierId, index) => {
+              const markerPercentage = (TIERS[tierId].min / MAX_SCORE) * 100
+              const translatedTier = t(`trust.tiers.${tierId}`)
               return (
                 <div
-                  key={t}
-                  className={`trust-gauge__marker trust-gauge__marker--${t}`}
+                  key={tierId}
+                  className={`trust-gauge__marker trust-gauge__marker--${tierId}`}
                   style={
                     {
                       '--marker-position': `${markerPercentage}%`,
                     } as React.CSSProperties & { '--marker-position': string }
                   }
-                  title={`${TIERS[t].label}: ${TIERS[t].min}-${TIERS[t].max ?? MAX_SCORE} points`}
+                  title={t('trust.gauge.markerTitle', {
+                    tier: translatedTier,
+                    min: TIERS[tierId].min,
+                    max: TIERS[tierId].max ?? MAX_SCORE,
+                  })}
                 >
                   {/* Only show label for first marker on mobile, all on desktop */}
-                  {index === 0 && <span className="trust-gauge__marker-label">{t}</span>}
+                  {index === 0 && <span className="trust-gauge__marker-label">{translatedTier}</span>}
                 </div>
               )
             })}
@@ -440,16 +451,19 @@ export default function TrustGauge({
 
         <div className="trust-gauge__tier-display">
           <span className="trust-gauge__tier-badge" data-tier={resolvedTier}>
-            {TIERS[resolvedTier].label}
+            {t(`trust.tiers.${resolvedTier}`)}
           </span>
         </div>
 
         <div className="trust-gauge__progress-caption">
           {isAtMax ? (
-            <span className="trust-gauge__maxed">Platinum tier — maximum score achieved</span>
+            <span className="trust-gauge__maxed">{t('trust.gauge.maxScoreAchieved')}</span>
           ) : (
             <span className="trust-gauge__next-tier">
-              {nextTierPoints} points to {nextTierLabel}
+              {t('trust.gauge.pointsToNextTier', {
+                count: nextTierPoints,
+                tier: nextTierLabel ? t(`trust.tiers.${nextTierLabel}`) : '',
+              })}
             </span>
           )}
         </div>
@@ -457,24 +471,24 @@ export default function TrustGauge({
 
       {/* Tier legend/explanation */}
       <div className="trust-gauge__legend">
-        <p className="trust-gauge__legend-title">Tier Ranges</p>
+        <p className="trust-gauge__legend-title">{t('trust.gauge.tierRanges')}</p>
         <ul className="trust-gauge__legend-list">
-          {TIER_ORDER.map((t) => {
+          {TIER_ORDER.map((tierId) => {
             // Show each band's own upper bound (e.g. Bronze: 0–249, Platinum:
-            // 750–1000). Using TIER_CONFIG[t].max keeps the legend aligned with
+            // 750–1000). Using TIER_CONFIG[tierId].max keeps the legend aligned with
             // the canonical TIER_THRESHOLDS values: Bronze.max=249, Silver.max=499,
             // etc., so the displayed upper bound is the last inclusive score in
             // the band (the next band starts at upper+1).
-            const upper = TIER_CONFIG[t].max
+            const upper = TIER_CONFIG[tierId].max
             return (
-              <li key={t} className="trust-gauge__legend-item">
+              <li key={tierId} className="trust-gauge__legend-item">
                 <span
                   className="trust-gauge__legend-dot"
-                  style={{ backgroundColor: TIER_CONFIG[t].color }}
+                  style={{ backgroundColor: TIER_CONFIG[tierId].color }}
                   aria-hidden="true"
                 />
                 <span className="trust-gauge__legend-text">
-                  {TIER_CONFIG[t].label}: {TIER_CONFIG[t].min}–{upper}
+                  {t(`trust.tiers.${tierId}`)}: {TIER_CONFIG[tierId].min}–{upper}
                 </span>
               </li>
             )

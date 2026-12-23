@@ -13,6 +13,7 @@ export const TrustScore = lazyWithRetry(() => import('../pages/TrustScore'))
 export const TrustSummary = lazyWithRetry(() => import('../pages/TrustSummary'))
 export const Attestations = lazyWithRetry(() => import('../pages/Attestations'))
 export const Transactions = lazyWithRetry(() => import('../pages/Transactions'))
+export const TransactionDetail = lazyWithRetry(() => import('../pages/TransactionDetail'))
 export const Settings = lazyWithRetry(() => import('../pages/Settings'))
 export const AmountInputTestPage = lazyWithRetry(() => import('../pages/AmountInputTestPage'))
 export const SignIn = lazyWithRetry(() => import('../pages/SignIn'))
@@ -27,6 +28,7 @@ export const preloadTrustScore: PreloadFn = TrustScore.preload
 export const preloadTrustSummary: PreloadFn = TrustSummary.preload
 export const preloadAttestations: PreloadFn = Attestations.preload
 export const preloadTransactions: PreloadFn = Transactions.preload
+export const preloadTransactionDetail: PreloadFn = TransactionDetail.preload
 export const preloadSettings: PreloadFn = Settings.preload
 export const preloadAmountInputTest: PreloadFn = AmountInputTestPage.preload
 export const preloadSignIn: PreloadFn = SignIn.preload

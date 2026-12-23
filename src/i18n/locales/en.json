@@ -501,6 +501,47 @@
       "cancelled": "Export cancelled",
       "rateLimited": "Rate limit reached. Please try again in {{seconds}}s.",
       "error": "Unable to export transactions. Please try again."
+    },
+    "detail": {
+      "title": "Transaction Detail",
+      "pageTitle": "Transaction {{hash}}",
+      "backToTransactions": "Back to transactions",
+      "loading": "Loading transaction details...",
+      "unableToLoad": "Unable to load transaction from Horizon",
+      "tryAgain": "Try again",
+      "pendingTitle": "Transaction pending on Horizon",
+      "pendingDescription": "Horizon returned 404 for this hash. It may still be awaiting ledger inclusion or exist on another Stellar network.",
+      "mismatchTitle": "Status mismatch detected",
+      "mismatchDescription": "The Credence API reports \"{{apiStatus}}\", while Horizon reports \"{{horizonStatus}}\".",
+      "horizonSummaryTitle": "Horizon Ledger Record",
+      "apiSummaryTitle": "Credence API Record",
+      "operationsTitle": "Decoded Operations ({{count}})",
+      "noOperations": "No operations recorded for this transaction.",
+      "viewOnExplorer": "View on Stellar explorer",
+      "fields": {
+        "hash": "Transaction hash",
+        "apiStatus": "API status",
+        "horizonStatus": "Horizon status",
+        "type": "Type",
+        "amount": "Amount",
+        "recordedAt": "Recorded at",
+        "ledger": "Ledger",
+        "closeTime": "Close time",
+        "feeCharged": "Fee charged",
+        "sourceAccount": "Source account",
+        "memo": "Memo",
+        "noMemo": "None",
+        "operationType": "Operation",
+        "operationFrom": "From",
+        "operationTo": "To",
+        "operationAmount": "Amount",
+        "operationSource": "Source"
+      },
+      "horizonStatusValues": {
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "pending": "Pending (404)"
+      }
     }
   },
   "common": {

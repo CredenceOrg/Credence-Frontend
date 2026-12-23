@@ -9,6 +9,10 @@ const VIEWPORTS = {
 
 const THEMES = ['light', 'dark'] as const
 
+const FIXTURE_TX_HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+const TX_DETAIL_AUDIT_PATH = `/transactions/${FIXTURE_TX_HASH}`
+const AUDIT_PATHS = [...A11Y_AUDIT_PATHS, TX_DETAIL_AUDIT_PATH]
+
 // These pages have wallet-dependent content. The Vite Playwright server already
 // enables tests/mocks/freighter-api.mock.ts (E2E_MOCK_WALLET=true).
 const WALLET_ROUTES = new Set([
@@ -19,6 +23,7 @@ const WALLET_ROUTES = new Set([
   '/trust',
   '/attestations',
   '/transactions',
+  TX_DETAIL_AUDIT_PATH,
   '/settings',
 ])
 
@@ -58,7 +63,7 @@ async function connectMockWallet(page: Page) {
 }
 
 test.describe('whole-route axe accessibility', () => {
-  for (const path of A11Y_AUDIT_PATHS) {
+  for (const path of AUDIT_PATHS) {
     for (const theme of THEMES) {
       for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         test(`${path} / ${theme} / ${viewportName}`, async ({ page }) => {
@@ -70,6 +75,42 @@ test.describe('whole-route axe accessibility', () => {
           // Do not request live account balances or expose wallet credentials.
           await page.route('https://horizon.stellar.org/accounts/**', (route) =>
             route.fulfill({ json: { balances: [] } })
+          )
+          await page.route(`https://horizon.stellar.org/transactions/${FIXTURE_TX_HASH}`, (route) =>
+            route.fulfill({
+              json: {
+                hash: FIXTURE_TX_HASH,
+                successful: true,
+                ledger: 5123456,
+                created_at: '2026-12-20T12:00:00Z',
+                fee_charged: '100',
+                max_fee: '1000',
+                source_account: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',
+                memo_type: 'text',
+                memo: 'bond-deposit',
+                operation_count: 1,
+              },
+            })
+          )
+          await page.route(
+            `https://horizon.stellar.org/transactions/${FIXTURE_TX_HASH}/operations*`,
+            (route) =>
+              route.fulfill({
+                json: {
+                  _embedded: {
+                    records: [
+                      {
+                        id: '1001',
+                        type: 'payment',
+                        from: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',
+                        to: 'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB6T',
+                        amount: '100.0000000',
+                        asset_code: 'USDC',
+                      },
+                    ],
+                  },
+                },
+              })
           )
 
           await page.goto(path)

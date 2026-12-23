@@ -107,6 +107,7 @@ async function goToStep(step: number, { amount = '1000', days = 30 } = {}) {
 
 
 beforeEach(() => {
+  sessionStorage.clear()
   vi.mocked(useWallet).mockReturnValue({
     address: TEST_ADDRESS,
     isConnected: true,

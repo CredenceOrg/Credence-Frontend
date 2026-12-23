@@ -311,6 +311,12 @@
     }
   },
   "bond": {
+    "draft": {
+      "title": "Resume your bond draft?",
+      "description": "A draft for this wallet and network is saved in this tab for up to 24 hours. Review the details before confirming.",
+      "resume": "Resume draft",
+      "startOver": "Start over"
+    },
     "title": "Bond USDC",
     "description": "Lock USDC into the Credence contract to build your economic reputation.",
     "detail": {

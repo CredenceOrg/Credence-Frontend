@@ -222,6 +222,12 @@
     }
   },
   "bond": {
+    "draft": {
+      "title": "¿Quieres continuar tu borrador de bono?",
+      "description": "Hay un borrador para esta cartera y red guardado en esta pestaña durante un máximo de 24 horas. Revisa los detalles antes de confirmar.",
+      "resume": "Continuar borrador",
+      "startOver": "Empezar de nuevo"
+    },
     "title": "Bono USDC",
     "description": "Bloquea USDC en el contrato de Credence para construir tu reputación económica.",
     "infoBanner": "Los bonos están bloqueados durante un mínimo de 30 días. El retiro anticipado conlleva una penalización.",

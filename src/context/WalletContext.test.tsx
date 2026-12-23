@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WalletProvider, useWallet, useWalletContext } from './WalletContext'
 import type { UseWalletState, WalletError } from '../hooks/useWallet'
+import { readDraft, writeDraft } from '../components/createBondDraft'
 
 /**
  * Shared, mutable mock surface. `vi.hoisted` runs before the module graph is
@@ -187,6 +188,7 @@ describe('WalletProvider', () => {
 
   afterEach(() => {
     cleanup()
+    sessionStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -289,6 +291,27 @@ describe('WalletProvider', () => {
     expect(screen.getByTestId('address')).toHaveTextContent('none')
     expect(screen.getByTestId('reauthTime')).toHaveTextContent('null')
     expect(screen.getByTestId('reauthRequired')).toHaveTextContent('true')
+  })
+
+  it('clears only the disconnected wallet draft without a mounted wizard', () => {
+    h.state.wallet = makeWallet({ address: 'GABC', isConnected: true })
+    writeDraft('GABC', 'public', { amount: '100', duration: 90, step: 3 })
+    writeDraft('OTHER', 'public', { amount: '200', duration: 30, step: 2 })
+    writeDraft('GABC', 'test', { amount: '300', duration: 30, step: 2 })
+    render(<Tree />)
+    act(() => screen.getByRole('button', { name: 'disconnect' }).click())
+    expect(readDraft('GABC', 'public')).toBeNull()
+    expect(readDraft('OTHER', 'public')?.amount).toBe('200')
+    expect(readDraft('GABC', 'test')?.amount).toBe('300')
+  })
+
+  it('retains the wallet draft when idle expiry requires signing in again', () => {
+    h.state.wallet = makeWallet({ address: 'GABC', isConnected: true })
+    writeDraft('GABC', 'public', { amount: '100', duration: 90, step: 3 })
+    render(<Tree />)
+    act(() => idle(0).onIdle())
+    act(() => idle(1).onIdle())
+    expect(readDraft('GABC', 'public')?.amount).toBe('100')
   })
 
   it('bounds the two idle timers by connection and warning state', () => {

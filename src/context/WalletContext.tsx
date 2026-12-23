@@ -16,6 +16,7 @@ import { useToast } from '../components/ToastProvider'
 import SessionTimeoutDialog from '../components/SessionTimeoutDialog'
 import ReauthPrompt from '../components/ReauthPrompt'
 import { emitWalletSessionEvent, generateCorrelationId } from '../lib/walletAudit'
+import { clearDraft } from '../components/createBondDraft'
 import { purgeSessionStorage, requestServiceWorkerApiCachePurge } from '../lib/storageRegistry'
 import { clearApiQueryCache } from '../hooks/useApiQuery'
 import { getWalletAdapter } from '../lib/wallet/registry'
@@ -274,6 +275,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const currentWallet = latestWalletRef.current
       const prevAddress = currentWallet.address
       const prevNetwork = currentWallet.network
+      // An explicit disconnect discards drafts even when the wizard is unmounted.
+      // Idle re-authentication and switching networks retain their scoped draft.
+      if (options.reason === 'disconnect' && prevAddress && prevNetwork) {
+        clearDraft(prevAddress, prevNetwork)
+      }
       advanceIdentityEpoch()
       currentWallet.disconnect()
       // Session boundary in every tab: purge only session-scoped storage (device
@@ -283,10 +289,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       purgeSessionStorage()
       clearApiQueryCache()
       requestServiceWorkerApiCachePurge()
-      setShowWarning(false)
-
-      // Clear app-local settings and cached data in every tab at a session boundary.
-      clearAppLocalStorage()
       dialogControlsRef.current.dismissWarning()
 
       emitWalletSessionEvent('session_expired', {

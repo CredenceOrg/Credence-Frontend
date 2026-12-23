@@ -1,12 +1,63 @@
 import { fireEvent, render, screen, act, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import App from './App'
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useSyncExternalStore as mockUseSyncExternalStore,
+  useState,
+  type ReactNode,
+} from 'react'
+import { createMemoryRouter, MemoryRouter, Routes, Route, RouterProvider } from 'react-router-dom'
+import { createAppRoutes, type AppProps } from './App'
 import { DOM_EVENTS } from './events'
 import { useSettings } from './context/SettingsContext'
 import { useToast } from './components/ToastProvider'
 import { useWalletContext } from './context/WalletContext'
+
+const TestAppChildrenContext = createContext<ReactNode>(null)
+
+function TestAppChildrenRoute({ loadingFallback }: { loadingFallback?: ReactNode }) {
+  const children = useContext(TestAppChildrenContext)
+  return (
+    <Suspense
+      fallback={
+        loadingFallback ?? (
+          <div role="status" aria-live="polite">
+            Loading...
+          </div>
+        )
+      }
+    >
+      {children}
+    </Suspense>
+  )
+}
+
+function MemoryApp(props: AppProps = {}) {
+  const [router] = useState(() =>
+    createMemoryRouter(
+      createAppRoutes({
+        ...props,
+        children:
+          props.children == null ? undefined : (
+            <TestAppChildrenRoute loadingFallback={props.loadingFallback} />
+          ),
+      }),
+      { initialEntries: ['/'] }
+    )
+  )
+
+  return (
+    <TestAppChildrenContext.Provider value={props.children}>
+      <RouterProvider router={router} />
+    </TestAppChildrenContext.Provider>
+  )
+}
+
+const App = MemoryApp
 
 // ─── Wallet mock setup ───────────────────────────────────────────────────────
 const mockWallet = {
@@ -18,9 +69,25 @@ const mockWallet = {
   disconnect: vi.fn(() => {}),
   network: 'public' as 'public' | 'test' | null,
 }
+let mockWalletRevision = 0
+const mockWalletListeners = new Set<() => void>()
+
+function notifyMockWalletChange() {
+  mockWalletRevision += 1
+  mockWalletListeners.forEach((listener) => listener())
+}
 
 vi.mock('./hooks/useWallet', () => ({
-  useWallet: () => mockWallet,
+  useWallet: () => {
+    mockUseSyncExternalStore(
+      (listener) => {
+        mockWalletListeners.add(listener)
+        return () => mockWalletListeners.delete(listener)
+      },
+      () => mockWalletRevision
+    )
+    return mockWallet
+  },
 }))
 
 // ─── Mock page components to isolate App routing and boundary coverage ──────
@@ -85,12 +152,13 @@ beforeEach(() => {
   mockWallet.isConnecting = false
   mockWallet.error = null
   mockWallet.network = 'public'
+  mockWalletRevision = 0
   vi.clearAllMocks()
 })
 
-function renderAppAt(path: string, props = {}) {
-  window.history.pushState({}, '', path)
-  return render(<App {...props} />)
+function renderAppAt(path: string, props: AppProps = {}) {
+  const router = createMemoryRouter(createAppRoutes(props), { initialEntries: [path] })
+  return render(<RouterProvider router={router} />)
 }
 
 function createBeforeInstallPromptEvent() {
@@ -111,6 +179,8 @@ function createBeforeInstallPromptEvent() {
 
 describe('App routing & Core navigation', () => {
   it('renders the Settings page at /settings', async () => {
+    mockWallet.address = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+    mockWallet.isConnected = true
     renderAppAt('/settings')
 
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
@@ -125,6 +195,8 @@ describe('App routing & Core navigation', () => {
   })
 
   it('renders the CreateBondFlow wizard at /bond/new', async () => {
+    mockWallet.address = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+    mockWallet.isConnected = true
     renderAppAt('/bond/new')
 
     expect(await screen.findByRole('heading', { name: /^Create Bond$/i })).toBeInTheDocument()
@@ -670,6 +742,7 @@ describe('App permission & authorization states', () => {
     // Transition to connected state
     mockWallet.isConnected = true
     mockWallet.address = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+    notifyMockWalletChange()
 
     rerender(
       <App>

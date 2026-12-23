@@ -41,6 +41,24 @@ describe('ErrorBoundary', () => {
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
   })
 
+  it('shows feedback when a reload is suppressed by the guard', () => {
+    window.sessionStorage.setItem('credence_chunk_reload_attempted', String(Date.now()))
+    const FailChild = () => {
+      throw new Error('Something went wrong in component render')
+    }
+
+    render(
+      <ErrorBoundary>
+        <FailChild />
+      </ErrorBoundary>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+
+    expect(screen.getByText(/wait a moment/i)).toBeInTheDocument()
+    window.sessionStorage.clear()
+  })
+
   it('ErrorBoundary catches lazy-loaded component mount errors and shows error state', async () => {
     const LazyFailComponent = () => {
       throw new Error('Component render failure')

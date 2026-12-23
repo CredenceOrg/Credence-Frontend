@@ -60,6 +60,8 @@ interface BoundaryState {
    */
   retryCount: number
   errorId: string | null
+  /** True when the reload guard blocked the user's reload request. */
+  reloadSuppressed: boolean
 }
 
 interface ClassifiedError {
@@ -197,7 +199,13 @@ export function isChunkLoadError(error: Error): boolean {
  *  4. Reset is idempotent: calling it when no error is present is a no-op.
  */
 export default class ErrorBoundary extends Component<Props, BoundaryState> {
-  state: BoundaryState = { hasError: false, error: null, retryCount: 0, errorId: null }
+  state: BoundaryState = {
+    hasError: false,
+    error: null,
+    retryCount: 0,
+    errorId: null,
+    reloadSuppressed: false,
+  }
 
   private get maxRetries(): number {
     const raw = this.props.maxRetries
@@ -247,6 +255,7 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
       hasError: true,
       error: ErrorBoundary.normalizeError(error),
       errorId: generateCorrelationId('err'),
+      reloadSuppressed: false,
     }
   }
 
@@ -336,6 +345,17 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
     this.setState({ hasError: false, error: null, retryCount: 0, errorId: null })
   }
 
+  private handleReload = (): void => {
+    if (!reloadPageGuarded()) {
+      this.setState({ reloadSuppressed: true })
+    }
+  }
+
+  private renderReloadNotice(): ReactNode {
+    if (!this.state.reloadSuppressed) return null
+    return <p role="status">Please wait a moment before trying to reload again.</p>
+  }
+
   private get isExhausted(): boolean {
     return this.state.retryCount >= this.maxRetries
   }
@@ -389,9 +409,10 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
                 ariaLabel="Application error"
                 action={{
                   label: 'Reload page',
-                  onClick: reloadPageGuarded,
+                  onClick: this.handleReload,
                 }}
               />
+              {this.renderReloadNotice()}
               <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
                 Go to home page
               </a>
@@ -418,6 +439,14 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
             ariaLabel="Application error"
             action={{ label: 'Try again', onClick: this.handleReset }}
           />
+          <button
+            type="button"
+            className="error-fallback-secondary-link"
+            onClick={this.handleReload}
+          >
+            Reload
+          </button>
+          {this.renderReloadNotice()}
           {errorId && <ErrorDiagnostics errorId={errorId} message={error.message} />}
           <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
             Go to home page

@@ -15,6 +15,8 @@
  */
 
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { clearDraft, readDraft, writeDraft, type BondDraft } from './createBondDraft'
 import AmountInput from './AmountInput'
 import { FormField } from './forms/FormField'
 import { FormError } from './forms/FormError'
@@ -166,6 +168,7 @@ function logRefusedTransition(direction: 'Back' | 'Next', step: number): void {
 // ---------------------------------------------------------------------------
 
 export default function CreateBondFlow({ onComplete, onCancel, onAudit }: CreateBondFlowProps) {
+  const { t } = useTranslation()
   const { addToast } = useToast()
   const { isConnected, address, network, isReauthRequired, requestReauth } = useWallet()
   const { balance, status: balanceStatus, refetch: refetchBalance } = useUsdcBalance()
@@ -189,6 +192,11 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const submittingRef = useRef(false)
   const mountedRef = useRef(true)
   const pendingNextRef = useRef(false)
+  const draftScope = isConnected && address && network ? walletIdentity : null
+  const loadedDraftScope = useRef<string | null | undefined>(undefined)
+  const [draftOwner, setDraftOwner] = useState<string | null>(null)
+  const [savedDraft, setSavedDraft] = useState<BondDraft | null>(null)
+  const draftTimer = useRef<ReturnType<typeof setTimeout>>()
 
   /**
    * Latest committed wizard step, mirrored outside React state.
@@ -216,6 +224,83 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     stepRef.current = clamped
     setStep(clamped)
   }, [])
+
+  useEffect(() => {
+    if (loadedDraftScope.current === draftScope) return
+    // WalletProvider owns explicit-disconnect cleanup. A temporary disconnected
+    // state during re-authentication must not discard an existing draft.
+    if (submittingRef.current) return
+    loadedDraftScope.current = draftScope
+    setDraftOwner(draftScope)
+    setSavedDraft(draftScope && network ? readDraft(address, network) : null)
+    setAmount('')
+    setDuration(null)
+    setAcknowledged(false)
+    consentIdentityRef.current = null
+    pendingNextRef.current = false
+    setError('')
+    setConfirmError('')
+    applyStep(BOND_FLOW_MIN_STEP)
+  }, [address, network, isConnected, draftScope, applyStep, submitting])
+
+  useEffect(() => {
+    // Do not overwrite an offered draft, copy another wallet's fields, or save
+    // while a signature is pending. Empty resets do not recreate cleared drafts.
+    if (
+      !draftScope ||
+      draftOwner !== draftScope ||
+      savedDraft ||
+      submitting ||
+      !network ||
+      (!amount && duration === null && step === BOND_FLOW_MIN_STEP)
+    )
+      return
+    draftTimer.current = setTimeout(() => {
+      if (!submittingRef.current) writeDraft(address, network, { amount, duration, step })
+    }, 300)
+    return () => clearTimeout(draftTimer.current)
+  }, [address, network, draftScope, draftOwner, savedDraft, submitting, amount, duration, step])
+
+  const resumeDraft = () => {
+    if (!savedDraft || !network || draftOwner !== draftScope || submittingRef.current) return
+    // Re-read at click time: a banner may have remained open past the expiry.
+    const draft = readDraft(address, network)
+    setSavedDraft(null)
+    if (!draft) return
+    setAmount(draft.amount)
+    setDuration(draft.duration)
+    setAcknowledged(false)
+    consentIdentityRef.current = null
+    const numericAmount = Number(draft.amount)
+    const validAmount =
+      !isReauthRequired() &&
+      balanceStatus === 'ready' &&
+      Number.isFinite(numericAmount) &&
+      numericAmount > 0 &&
+      numericAmount <= Number.MAX_SAFE_INTEGER &&
+      balance !== null &&
+      Number.isFinite(balance) &&
+      numericAmount <= balance
+    applyStep(
+      !validAmount
+        ? BOND_FLOW_MIN_STEP
+        : !draft.duration
+          ? Math.min(draft.step, BOND_FLOW_STEP_DURATION)
+          : draft.step
+    )
+  }
+
+  const startOver = () => {
+    if (!network || submittingRef.current) return
+    clearTimeout(draftTimer.current)
+    clearDraft(address, network)
+    setSavedDraft(null)
+    setAmount('')
+    setDuration(null)
+    setAcknowledged(false)
+    consentIdentityRef.current = null
+    applyStep(BOND_FLOW_MIN_STEP)
+  }
 
   const step1Ref = useRef<HTMLHeadingElement>(null)
   const step2Ref = useRef<HTMLHeadingElement>(null)
@@ -355,7 +440,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
   const handleNext = () => {
     const currentStep = stepRef.current
-    if (submittingRef.current) return
+    if (submittingRef.current || savedDraft) return
     if (currentStep === BOND_FLOW_STEP_AMOUNT) {
       const message = validateFunding()
       if (message) {
@@ -501,12 +586,14 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
     correlationIdRef.current = createCorrelationId()
     submittingRef.current = true
+    clearTimeout(draftTimer.current)
     setSubmitting(true)
     setConfirmError('')
     try {
       recordAudit('BOND_CREATE_REQUESTED')
       const pending = onComplete?.()
       const result = pending ? await pending : undefined
+      if (address && network) clearDraft(address, network)
       recordAudit('BOND_CREATE_COMMITTED', undefined, result || undefined)
       try {
         if (mountedRef.current) addToast('success', 'Bond created successfully.')
@@ -594,6 +681,17 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
   return (
     <div className="createBondFlow">
+      {savedDraft && draftOwner === draftScope && (
+        <Banner severity="info" title={t('bond.draft.title')}>
+          <p>{t('bond.draft.description')}</p>
+          <div className="createBondFlow__draftActions">
+            <Button onClick={resumeDraft}>{t('bond.draft.resume')}</Button>
+            <Button variant="secondary" onClick={startOver}>
+              {t('bond.draft.startOver')}
+            </Button>
+          </div>
+        </Banner>
+      )}
       <StepIndicator />
 
       {summaryErrors.length > 0 && (
@@ -685,7 +783,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
               placeholder="0"
               presets={[100, 500, 1000]}
               currencyLabel="USDC"
-              disabled={!isConnected || balanceStatus !== 'ready'}
+              disabled={!isConnected || balanceStatus !== 'ready' || Boolean(savedDraft)}
               hideErrorMessage={Boolean(error)}
               aria-disabled={!isConnected || undefined}
             />
@@ -703,7 +801,11 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             Select how long you want to lock your USDC:
           </p>
 
-          <div className="createBondFlow__durationRow" role="group" aria-label="Lock duration options">
+          <div
+            className="createBondFlow__durationRow"
+            role="group"
+            aria-label="Lock duration options"
+          >
             {[30, 90, 180].map((d) => {
               const isActive = duration === d
               return (
@@ -793,9 +895,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
                 {/* Resulting balance */}
                 <div className="createBondFlow__reviewResult">
-                  <span className="createBondFlow__resultLabel">
-                    You would receive:
-                  </span>
+                  <span className="createBondFlow__resultLabel">You would receive:</span>
 
                   <strong
                     className={`createBondFlow__resultValue ${
@@ -864,7 +964,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
           <Button
             type="button"
             onClick={handleNext}
-            disabled={submitting}
+            disabled={submitting || Boolean(savedDraft)}
             className="createBondFlow__navButton createBondFlow__nextButton"
           >
             Next

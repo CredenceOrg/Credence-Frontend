@@ -10,7 +10,6 @@ const VIEWPORTS = {
 const THEMES = ['light', 'dark'] as const
 
 const BOND_DETAIL_FIXTURE_PATH = '/bond/bond-1'
-const AUDIT_PATHS = [...A11Y_AUDIT_PATHS, BOND_DETAIL_FIXTURE_PATH] as const
 
 const BOND_DETAIL_FIXTURE = {
   id: 'bond-1',
@@ -23,7 +22,11 @@ const BOND_DETAIL_FIXTURE = {
 }
 const FIXTURE_TX_HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const TX_DETAIL_AUDIT_PATH = `/transactions/${FIXTURE_TX_HASH}`
-const AUDIT_PATHS = [...A11Y_AUDIT_PATHS, TX_DETAIL_AUDIT_PATH]
+const AUDIT_PATHS = [
+  ...A11Y_AUDIT_PATHS,
+  BOND_DETAIL_FIXTURE_PATH,
+  TX_DETAIL_AUDIT_PATH,
+] as const
 
 // These pages have wallet-dependent content. The Vite Playwright server already
 // enables tests/mocks/freighter-api.mock.ts (E2E_MOCK_WALLET=true).

@@ -282,7 +282,6 @@
       "reset": "Settings reset to defaults",
       "resetFailed": "Failed to reset settings. Previous values were kept."
     },
-    "confirmDiscard": "You have unsaved changes. Are you sure you want to discard them?",
     "addressBook": {
       "heading": "Address Book",
       "description": "Save trusted Stellar counterparties for quick selection.",
@@ -312,6 +311,12 @@
     }
   },
   "bond": {
+    "draft": {
+      "title": "Resume your bond draft?",
+      "description": "A draft for this wallet and network is saved in this tab for up to 24 hours. Review the details before confirming.",
+      "resume": "Resume draft",
+      "startOver": "Start over"
+    },
     "title": "Bond USDC",
     "description": "Lock USDC into the Credence contract to build your economic reputation.",
     "detail": {
@@ -670,7 +675,13 @@
     "edit": "Edit",
     "view": "View",
     "copy": "Copy",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "unsavedChanges": {
+      "title": "Discard changes?",
+      "description": "You have unsaved changes. If you leave this page, your changes will be lost.",
+      "discard": "Discard changes",
+      "keepEditing": "Keep editing"
+    }
   },
   "status": {
     "pending": "Pending",

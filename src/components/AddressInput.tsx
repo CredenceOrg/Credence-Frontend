@@ -525,6 +525,7 @@ export default function AddressInput({
   const successMessage = !error && showSuccess ? t('forms.address.valid') : undefined
   const isDisabledField = disabled || isLoading
 
+
   const activeOptionId =
     pickerOpen && filteredEntries[activeIndex]
       ? `${id}-address-book-option-${filteredEntries[activeIndex].id}`

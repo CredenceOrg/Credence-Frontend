@@ -478,7 +478,7 @@ export default function TrustScore() {
               variant="primary"
               fullWidth
               disabled={networkMismatch.mismatch || (isConnected ? !isAddressValid : false)}
-              isLoading={isConnected && isLoading}
+              isLoading={isConnected && isLoading && address.trim() === lookupAddress}
               aria-describedby={networkMismatch.mismatch ? mismatchBannerId : undefined}
               className="trustScore__buttonRow"
             >

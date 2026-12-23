@@ -141,6 +141,8 @@ const DEFAULT_REGISTRATIONS: StorageKeyRegistration[] = [
   { key: 'credence:wallet-adapter', scope: 'device', owner: 'hooks/useWallet (last chosen wallet extension)' },
 
   // wallet-scoped — namespaced by network and wallet address
+  // Drafts live in sessionStorage and are cleared explicitly on disconnect.
+  { prefix: 'credence:bond-draft:v1:', scope: 'wallet-scoped', owner: 'components/createBondDraft' },
   { prefix: 'credence:address-book:', scope: 'wallet-scoped', owner: 'lib/addressBookStorage (v1 and legacy)' },
   {
     prefix: 'credence:notification-history',

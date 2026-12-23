@@ -19,7 +19,8 @@
     "trustScore": "Puntuación de confianza",
     "attestations": "Attestaciones",
     "transactions": "Transacciones",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "bottomNavigation": "Navegación inferior"
   },
   "dashboard": {
     "title": "Panel",
@@ -38,6 +39,11 @@
     "activeBondsCount": "{{count}} bonos activos",
     "unlocks": "Se desbloquea {{date}}",
     "recentActivity": "Actividad reciente",
+    "widgets": {
+      "crashed": "No se pudo cargar este widget. Inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
+    "shortcuts": "Atajos",
     "onboarding": {
       "welcome": {
         "title": "Bienvenido a tu panel",

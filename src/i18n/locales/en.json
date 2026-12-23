@@ -50,6 +50,8 @@
     "title": "Dashboard",
     "description": "Monitor trust score, active bonds, and recent protocol activity from one place.",
     "wallet": "Wallet",
+    "connectedWallet": "Connected wallet",
+    "loadingDashboard": "Loading dashboard",
     "connectWalletToView": "Connect wallet to view dashboard",
     "walletRequired": "Wallet required",
     "connectFreighter": "Connect Freighter to load your trust score, active bonds, and recent activity.",
@@ -104,6 +106,43 @@
       "slashed": "Slashed",
       "grace-period": "Grace Period",
       "unknown": "Unknown"
+    },
+    "widgets": {
+      "controlsLabel": "{{title}} widget controls",
+      "moveEarlierLabel": "Move {{title}} earlier",
+      "moveLaterLabel": "Move {{title}} later",
+      "earlier": "Earlier",
+      "later": "Later",
+      "movedAnnouncement": "{{title}} moved to position {{position}} of {{total}}.",
+      "trustScore": {
+        "title": "Trust Score",
+        "currentScore": "Current score",
+        "tierBadge": "{{tier}} Tier",
+        "errorTitle": "Unable to load trust score",
+        "errorMessage": "We couldn't fetch your trust score. Please try again.",
+        "refreshLabel": "Refresh trust score"
+      },
+      "activeBonds": {
+        "title": "Active Bonds",
+        "errorTitle": "Unable to load bonds",
+        "errorMessage": "We couldn't fetch your active bonds. Please try again.",
+        "emptyTitle": "No active bonds",
+        "emptyDescription": "You don't have any active bonds yet.",
+        "summaryLabel": "Active bond summary",
+        "refreshLabel": "Refresh active bonds"
+      },
+      "recentActivity": {
+        "title": "Recent Activity",
+        "errorTitle": "Unable to load activity",
+        "errorMessage": "We couldn't fetch your recent activity. Please try again.",
+        "refreshLabel": "Refresh recent activity"
+      }
+    },
+    "tour": {
+      "eyebrow": "Quick tour",
+      "ariaLabel": "Dashboard tour",
+      "skip": "Skip tour",
+      "finish": "Finish tour"
     },
     "createBond": "Create bond",
     "createBondDescription": "Lock more USDC into reputation bonds.",

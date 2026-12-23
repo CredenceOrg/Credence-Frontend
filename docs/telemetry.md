@@ -101,3 +101,23 @@ Centralization provides:
 - [Architecture Overview](./ARCHITECTURE.md)
 - [State Management](./STATE_MANAGEMENT.md)
 - [Security Documentation](./SECURITY.md)
+
+---
+
+## Opt-In Performance Telemetry (Sentry)
+
+When a deployment explicitly configures `VITE_SENTRY_DSN` and a non-zero `VITE_SENTRY_TRACES_SAMPLE_RATE`, the app lazily loads two zero-dependency performance collectors outside the initial entry chunk:
+
+1. **Core Web Vitals (`src/lib/webVitals.ts`)** — observes `largest-contentful-paint` (LCP), `event` (INP), session-windowed `layout-shift` (CLS), and `navigation` (TTFB) via native `PerformanceObserver` APIs and flushes one payload per page view on `visibilitychange` → `hidden`.
+2. **Route-Change Timings (`src/lib/routeTiming.ts`)** — measures client-side navigation duration from router location change until the lazy route chunk resolves and `RouteAnnouncer` fires.
+
+### Sampling & Budgets
+
+- **Disabled by default**: when `VITE_SENTRY_DSN` is empty or `VITE_SENTRY_TRACES_SAMPLE_RATE` is `0` (default), `@sentry/browser` is never imported and no performance data leaves the device.
+- **Sampling**: `reportPerformanceMeasurements` in `src/lib/errorReporting.ts` respects `SENTRY_CONFIG.enabled` and `SENTRY_CONFIG.tracesSampleRate` (clamped to `[0, 1]`).
+- **Dev budgets**: thresholds in `src/config/performanceBudgets.ts` (LCP 2500 ms, INP 200 ms, CLS 0.1, TTFB 800 ms, routeChange 1000 ms) emit a `performance.budget` warning breadcrumb in development when exceeded.
+
+### Privacy Guarantees
+
+- **Route patterns only**: dynamic segments are normalized before reporting (e.g., `/bond/:id`, `/trust/:address`, `/*`) so concrete wallet addresses, contract addresses, and bond IDs are never sent.
+- **PII scrubbing**: all telemetry attributes pass through `scrubTelemetryPII` (`src/lib/piiScrub.ts`) before reaching Sentry.

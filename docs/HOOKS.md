@@ -30,6 +30,29 @@ behavior notes, and a minimal usage example linking to source.
   - [`useApiQuery`](#useapiquery)
   - [`useQuery`](#usequery)
   - [`useApiMutation`](#useapimutation)
+  - [`useActivity`](#useactivity)
+  - [`useAttestations`](#useattestations)
+  - [`useBond`](#usebond)
+  - [`useBonds`](#usebonds)
+  - [`useTrustHistory`](#usetrusthistory)
+  - [`useInfiniteQuery`](#useinfinitequery)
+  - [`useBondMutation`](#usebondmutation)
+  - [`useSettingsMutation`](#usesettingsmutation)
+  - [`useNetworkMismatch`](#usenetworkmismatch)
+  - [`useIdleTimeout`](#useidletimeout)
+  - [`useUnlockReminders`](#useunlockreminders)
+  - [`useRateLimitRemainingMs`](#useratelimitremainingms)
+  - [`useAddressBook`](#useaddressbook)
+  - [`useRecentLookups`](#userecentlookups)
+  - [`usePinnedWidgets`](#usepinnedwidgets)
+  - [`useLocalStorage`](#uselocalstorage)
+  - [`useLocale`](#uselocale)
+  - [`useSettingsBackup`](#usesettingsbackup)
+  - [`useCopyToClipboard`](#usecopytoclipboard)
+  - [`usePwaUpdate`](#usepwaupdate)
+  - [`useRouteFocus`](#useroutefocus)
+  - [`useRoutePrefetch`](#userouteprefetch)
+  - [`useSeo`](#useseo)
   - [`useReducedMotion`](#usereducedmotion)
   - [`useReducedTransparency`](#usereducedtransparency)
   - [`useScrollPreserver`](#usescrollpreserver)
@@ -572,6 +595,697 @@ function SaveProfile() {
   })
 
   return <button onClick={() => void mutation.mutateAsync('Ada')}>Save</button>
+}
+```
+
+---
+
+### `useActivity`
+
+Source: [`src/hooks/useActivity.ts`](../src/hooks/useActivity.ts)
+
+```ts
+function useActivity(address: string): UseActivityResult
+
+interface UseActivityResult {
+  data: ActivityItem[]
+  isLoading: boolean
+  error: ApiError | null
+  refetch: () => void
+}
+```
+
+Manually fetches `GET /activity/:address` and returns the activity timeline for that Stellar
+address. It does not fetch on mount or when the address changes; call `refetch()` after the
+user submits a lookup. An empty address is a no-op. It has no shared query cache or identity
+scope.
+
+**Behavior notes**
+
+- Starting a request aborts the previous one. Stale responses and intentional aborts are
+  ignored; failed requests clear the data and set `error`.
+- The request is aborted on unmount.
+
+```tsx
+const { data, isLoading, error, refetch } = useActivity(address)
+```
+
+---
+
+### `useAttestations`
+
+Source: [`src/hooks/useAttestations.ts`](../src/hooks/useAttestations.ts) · Uses
+[`useApiQuery`](#useapiquery) and [`useApiMutation`](#useapimutation)
+
+```ts
+function useAttestations(): UseAttestationsResult
+
+interface UseAttestationsResult {
+  items: ActivityItem[]
+  isLoading: boolean
+  isLoadingMore: boolean
+  hasMore: boolean
+  error: ApiError | null
+  isSubmitting: boolean
+  submitError: Error | null
+  refetch: () => Promise<void>
+  loadMore: () => Promise<void>
+  submitAttestation: (
+    payload: AttestationPayload,
+    options?: SubmitAttestationOptions
+  ) => Promise<Attestation>
+}
+
+interface SubmitAttestationOptions {
+  idempotencyKey?: string
+}
+```
+
+Loads `GET /attestations?limit=100`, maps the results to activity timeline items, and supports
+cursor-based loading of older results. Submitting calls `POST /attestations` and inserts an
+optimistic timeline item, replacing it on success or rolling it back on failure. The first
+page is cached by API path and `identityKey` (`${network}:${address || 'anonymous'}`), so
+network or wallet changes do not reuse another identity's data. Successful submissions
+invalidate that scoped cache entry.
+
+```tsx
+const { items, hasMore, loadMore, submitAttestation } = useAttestations()
+```
+
+---
+
+### `useBond`
+
+Source: [`src/hooks/useBond.ts`](../src/hooks/useBond.ts)
+
+```ts
+function useBond(id: string | undefined): UseBondResult
+
+interface UseBondResult {
+  data: Bond | null
+  isLoading: boolean
+  error: ApiError | null
+  refetch: () => void
+}
+```
+
+Automatically loads one bond by ID via `GET /bonds/:id` when an ID is supplied. This is a
+direct request with no shared query cache or wallet identity key.
+
+**Behavior notes**
+
+- Changing the ID or calling `refetch()` aborts the prior request; the request is also
+  aborted on unmount. Failed requests clear `data` and populate `error`.
+- An absent or blank ID clears the result without making a request.
+
+```tsx
+const { data: bond, isLoading, error, refetch } = useBond(bondId)
+```
+
+---
+
+### `useBonds`
+
+Source: [`src/hooks/useBonds.ts`](../src/hooks/useBonds.ts) · Uses
+[`useApiQuery`](#useapiquery)
+
+```ts
+function useBonds(options?: UseBondsOptions): UseBondsResult
+
+interface UseBondsOptions {
+  enabled?: boolean // default: true; a connected wallet is still required
+}
+
+interface UseBondsResult {
+  data: Bond[]
+  isLoading: boolean
+  error: ApiError | null
+  refetch: () => Promise<void>
+}
+```
+
+Fetches up to 100 bonds from `GET /bonds?limit=100`. A connected wallet is required, and
+`enabled: false` skips fetching. The shared API cache is scoped by
+`identityKey: "${network}:${address}"`, preventing data reuse across wallet or network
+changes. Invalid or negative bond amounts cause the hook to return an empty list and an
+`ApiError`.
+
+```tsx
+const { data: bonds, isLoading, error, refetch } = useBonds()
+```
+
+---
+
+### `useTrustHistory`
+
+Source: [`src/hooks/useTrustHistory.ts`](../src/hooks/useTrustHistory.ts)
+
+```ts
+function useTrustHistory(address: string, enabled?: boolean): UseTrustHistoryResult
+
+interface UseTrustHistoryResult {
+  data: TrustScoreHistoryPoint[]
+  isLoading: boolean
+  error: ApiError | null
+  refetch: () => void
+}
+```
+
+Loads `GET /trust-score/:address/history` for a valid Stellar address. Fetches on mount and
+when `address` or `enabled` changes; `enabled` defaults to `true`. It makes a direct request
+and does not use a shared cache or identity key. Invalid addresses or a disabled query clear
+the results without a request. Responses are validated, clamped to the supported score
+range, and sorted by recording time.
+
+**Cleanup:** aborts an in-flight request on unmount or when a later request supersedes it.
+
+```tsx
+const { data: points, isLoading, error, refetch } = useTrustHistory(address)
+```
+
+---
+
+### `useInfiniteQuery`
+
+Source: [`src/hooks/useInfiniteQuery.ts`](../src/hooks/useInfiniteQuery.ts)
+
+```ts
+function useInfiniteQuery<TItem, TCursor>(options: {
+  queryKey: string
+  fetchPage: (cursor: TCursor | null) => Promise<{
+    items: TItem[]
+    nextCursor: TCursor | null
+  }>
+}): InfiniteQueryState<TItem>
+
+interface InfiniteQueryState<TItem> {
+  data: TItem[]
+  status: 'idle' | 'loading' | 'success' | 'error'
+  error: Error | null
+  hasNextPage: boolean
+  isFetchingNextPage: boolean
+  fetchNextPage: () => Promise<void>
+}
+```
+
+Fetches the first page on mount, then appends subsequent pages when `fetchNextPage()` is
+called. `queryKey` and the cursor prevent the same page from being requested more than once
+per hook instance; this hook does not keep a shared cache. A rejected page sets `error` and
+allows that page to be retried.
+
+```tsx
+const query = useInfiniteQuery({
+  queryKey: 'directory',
+  fetchPage: (cursor: string | null) => fetchDirectoryPage(cursor),
+})
+```
+
+---
+
+### `useBondMutation`
+
+Source: [`src/hooks/useBondMutation.ts`](../src/hooks/useBondMutation.ts)
+
+```ts
+function useBondMutation(): UseBondMutationResult
+
+interface UseBondMutationResult {
+  createBond: (
+    params: CreateBondParams,
+    signal?: AbortSignal
+  ) => Promise<MutationResult<CreateBondResult>>
+  withdrawBond: (
+    params: WithdrawBondParams,
+    signal?: AbortSignal
+  ) => Promise<MutationResult<WithdrawBondResult>>
+  isCreating: boolean
+  isWithdrawing: boolean
+  createError: MutationResult<CreateBondResult> | null
+  withdrawError: MutationResult<WithdrawBondResult> | null
+}
+
+interface CreateBondParams {
+  amountUsdc: number
+  durationDays: number
+  balanceVersion?: number
+}
+
+interface WithdrawBondParams {
+  bondId: string
+  expectedAmount?: number
+  balanceVersion?: number
+}
+```
+
+Creates or withdraws a USDC bond by building a Stellar transaction, requesting a Freighter
+signature, and submitting it to Horizon. Both operations require a connected wallet and
+return a discriminated `MutationResult`; inspect `ok` rather than expecting a thrown error.
+Concurrent operations for the same wallet (create) or bond ID (withdraw) are deduplicated.
+There are no optimistic balance updates or automatic retries. Optional `AbortSignal`s cancel
+work where supported.
+
+```tsx
+const { createBond, isCreating, createError } = useBondMutation()
+const result = await createBond({ amountUsdc: 100, durationDays: 90 })
+```
+
+---
+
+### `useSettingsMutation`
+
+Source: [`src/hooks/useSettingsMutation.ts`](../src/hooks/useSettingsMutation.ts) · Uses
+[`useApiMutation`](#useapimutation)
+
+```ts
+function useSettingsMutation(): UseApiMutationResult<void, SettingsBlob>
+```
+
+Provides the standard API mutation state and `mutateAsync(settings)` for saving a complete
+`SettingsBlob` through `updateSettings`. Network failures are queued for offline replay by
+the settings API helper; validation and other non-network errors remain mutation errors.
+
+```tsx
+const settingsMutation = useSettingsMutation()
+await settingsMutation.mutateAsync(settings)
+```
+
+---
+
+### `useNetworkMismatch`
+
+Source: [`src/hooks/useNetworkMismatch.ts`](../src/hooks/useNetworkMismatch.ts)
+
+```ts
+function useNetworkMismatch(): NetworkMismatchState
+
+interface NetworkMismatchState {
+  mismatch: boolean
+  expected: string
+  actual: string
+}
+```
+
+Compares the selected app network from `SettingsContext` with the connected Freighter
+network. Returns display labels and sets `mismatch` only when both networks are known and
+differ. Reads context only; it performs no requests, storage writes, or other side effects.
+
+```tsx
+const { mismatch, expected, actual } = useNetworkMismatch()
+```
+
+---
+
+### `useIdleTimeout`
+
+Source: [`src/hooks/useIdleTimeout.ts`](../src/hooks/useIdleTimeout.ts)
+
+```ts
+function useIdleTimeout(options: UseIdleTimeoutOptions): void
+
+interface UseIdleTimeoutOptions {
+  timeoutMs: number
+  onIdle: () => void
+  onActivity?: () => void
+  setTimeoutImpl?: typeof setTimeout
+  clearTimeoutImpl?: typeof clearTimeout
+}
+```
+
+Calls `onIdle` after `timeoutMs` without activity. Mouse movement, keyboard and mouse input,
+touch, scrolling, wheel events, and the document becoming visible call `onActivity` (if
+provided) and restart the timer. A non-positive timeout or server rendering leaves the hook
+inactive.
+
+**Cleanup:** removes all DOM listeners and clears the pending timer on unmount or when the
+timeout changes.
+
+```tsx
+useIdleTimeout({ timeoutMs: 15 * 60_000, onIdle: disconnectWallet })
+```
+
+---
+
+### `useUnlockReminders`
+
+Source: [`src/hooks/useUnlockReminders.ts`](../src/hooks/useUnlockReminders.ts)
+
+```ts
+function useUnlockReminders(): void
+```
+
+When unlock reminders are enabled in settings and browser notification permission is
+granted, reads the connected wallet's bonds and posts a local notification 24 hours before
+each unlock (deferred through configured quiet hours). It checks immediately and then every
+minute while active. Delivered reminder keys are stored in localStorage under
+`credence:unlock-reminders:notified` to avoid notifying twice. No bond query or timer runs
+when the setting is off or permission is not granted.
+
+**Cleanup:** clears the polling interval when the hook deactivates or unmounts.
+
+```tsx
+function UnlockReminderScheduler() {
+  useUnlockReminders()
+  return null
+}
+```
+
+---
+
+### `useRateLimitRemainingMs`
+
+Source: [`src/hooks/useRateLimit.ts`](../src/hooks/useRateLimit.ts)
+
+```ts
+function useRateLimitRemainingMs(): number
+```
+
+Returns the remaining milliseconds in the active API rate-limit window. Subscribes to rate
+limit notifications from the API client and re-reads the value every 250 ms while a window
+is active. The interval and subscription are cleaned up when no longer needed or on unmount.
+
+```tsx
+const remainingMs = useRateLimitRemainingMs()
+```
+
+---
+
+### `useAddressBook`
+
+Source: [`src/hooks/useAddressBook.ts`](../src/hooks/useAddressBook.ts)
+
+```ts
+function useAddressBook(): {
+  entries: AddressBookEntry[]
+  addEntry: (label: string, address: string) => AddressBookMutationResult
+  updateEntry: (id: string, label: string, address: string) => AddressBookMutationResult
+  removeEntry: (id: string) => void
+  replaceEntries: (entries: AddressBookEntry[]) => void
+  maxEntries: number
+}
+```
+
+Manages a validated address book scoped to the current wallet and network. The v1 storage
+key is `credence:address-book:v1:<network>:<wallet-address>` (using `public` and `anonymous`
+when values are absent); reads can migrate the legacy key
+`credence:address-book:<network>:<wallet-address>`. Entries are capped at 50. Add and update
+return `{ ok, entry }` or `{ ok, error }`; writes dispatch a same-tab update event so other
+instances stay synchronized. Changing wallet or network reloads that scope.
+
+```tsx
+const { entries, addEntry, removeEntry, maxEntries } = useAddressBook()
+```
+
+---
+
+### `useRecentLookups`
+
+Source: [`src/hooks/useRecentLookups.ts`](../src/hooks/useRecentLookups.ts)
+
+```ts
+function useRecentLookups(): [
+  RecentLookupItem[],
+  (next: RecentLookupItem[]) => void,
+  (address: string) => void,
+]
+```
+
+Returns recent Stellar lookups, a setter, and a remove-by-address function. Storage prefers
+the versioned key `credence:recent-lookups:v1` and migrates from
+`credence:recent-lookups` when needed. Writes update both keys for rollback compatibility;
+storage helpers validate entries and keep at most five.
+
+```tsx
+const [recent, setRecent, removeRecent] = useRecentLookups()
+```
+
+---
+
+### `usePinnedWidgets`
+
+Source: [`src/hooks/usePinnedWidgets.ts`](../src/hooks/usePinnedWidgets.ts)
+
+```ts
+function usePinnedWidgets(): {
+  pinned: string[]
+  togglePin: (slug: string) => void
+  isPinned: (slug: string) => boolean
+  move: (slug: string, delta: number) => void
+}
+```
+
+Persists pinned widget slugs in localStorage under `credence:pinned_widgets`, de-duplicates
+them, and caps the list at four. `togglePin` adds or removes a slug; `move` reorders an
+existing slug by a relative delta. Invalid stored data is treated as an empty list.
+
+```tsx
+const { pinned, togglePin, isPinned, move } = usePinnedWidgets()
+```
+
+---
+
+### `useLocalStorage`
+
+Source: [`src/hooks/useLocalStorage.ts`](../src/hooks/useLocalStorage.ts)
+
+```ts
+function useLocalStorage<T>(
+  key: string,
+  initialValue: T
+): [T, (value: T) => void, LocalStorageMeta]
+
+type LocalStorageMeta = {
+  error: Error | null
+  loading: boolean
+  stale: boolean
+  permissionGranted: boolean
+  retry: () => void
+}
+```
+
+Persists a typed JSON value under the caller-provided key. The initial value is used when
+the key is absent, its JSON is invalid, or storage is unavailable; valid falsy values are
+preserved. The setter updates React state and localStorage and dispatches a storage event
+for synchronization. The hook is SSR-safe; the meta object exposes write errors, permission
+state, and `retry`.
+
+```tsx
+const [dismissed, setDismissed, storage] = useLocalStorage('notice-dismissed', false)
+```
+
+---
+
+### `useLocale`
+
+Source: [`src/hooks/useLocale.ts`](../src/hooks/useLocale.ts)
+
+```ts
+function useLocale(): UseLocaleResult
+
+interface UseLocaleResult {
+  locale: SupportedLocale
+  setLocale: (next: SupportedLocale) => Promise<void>
+  isLoading: boolean
+}
+```
+
+Manages the active i18next locale and lazy-loads its translation bundle before switching.
+The selected locale is persisted under `credence:locale`; unsupported or unreadable values
+fall back to English. Mount once near the application root. A bundle-load failure is logged
+by the loader and does not reject `setLocale`.
+
+```tsx
+const { locale, setLocale, isLoading } = useLocale()
+await setLocale('es')
+```
+
+---
+
+### `useSettingsBackup`
+
+Source: [`src/hooks/useSettingsBackup.ts`](../src/hooks/useSettingsBackup.ts)
+
+```ts
+function useSettingsBackup(options: UseSettingsBackupOptions): {
+  fileInputRef: { current: HTMLInputElement | null }
+  importPreview: SettingsBlob | null
+  importError: string | null
+  importConfirmOpen: boolean
+  importFileName: string | null
+  diffs: SettingsDiff[]
+  resetImportState: () => void
+  handleExport: () => void
+  handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void
+  handleImportConfirm: () => void
+  handleImportCancel: () => void
+}
+
+interface UseSettingsBackupOptions {
+  currentSettings: SettingsPayload
+  onImportConfirm: (payload: SettingsPayload) => void
+}
+```
+
+Provides settings export and import handlers, a file input ref, import preview/error and
+confirmation state, and a list of changes from current settings. Export downloads
+`credence-settings.json`; import reads a selected JSON file, validates and normalizes it,
+then waits for `handleImportConfirm()` to pass the settings to `onImportConfirm`. It does
+not persist settings itself; it displays success/info toasts and performs no network calls.
+
+```tsx
+function SettingsBackupInput({ currentSettings, onImportConfirm }: UseSettingsBackupOptions) {
+  const backup = useSettingsBackup({ currentSettings, onImportConfirm })
+  return (
+    <input
+      ref={backup.fileInputRef}
+      type="file"
+      accept="application/json"
+      onChange={backup.handleFileChange}
+    />
+  )
+}
+```
+
+---
+
+### `useCopyToClipboard`
+
+Source: [`src/hooks/useCopyToClipboard.ts`](../src/hooks/useCopyToClipboard.ts)
+
+```ts
+function useCopyToClipboard(options?: UseCopyOptions): {
+  copy: (text: string) => Promise<boolean>
+  copied: boolean
+  reset: () => void
+}
+
+interface UseCopyOptions {
+  timeoutMs?: number // default: 2000
+  setTimeoutImpl?: typeof setTimeout
+  clearTimeoutImpl?: typeof clearTimeout
+}
+```
+
+Copies text using the Clipboard API, falling back to a temporary hidden textarea when
+needed. `copy()` resolves to `true` on success and `false` for empty text or a failed copy.
+The `copied` flag resets after `timeoutMs`; `reset()` clears it immediately.
+
+**Cleanup:** clears its timeout on unmount.
+
+```tsx
+import useCopyToClipboard from '../hooks/useCopyToClipboard'
+
+const { copy, copied } = useCopyToClipboard()
+await copy(address)
+```
+
+---
+
+### `usePwaUpdate`
+
+Source: [`src/hooks/usePwaUpdate.ts`](../src/hooks/usePwaUpdate.ts)
+
+```ts
+function usePwaUpdate(): PwaUpdateState
+
+interface PwaUpdateState {
+  needRefresh: boolean
+  isUpdateDeferred: boolean
+  updateError: string | null
+  applyUpdate: () => Promise<void>
+}
+```
+
+Registers the service worker immediately and reports when a new version is ready. Calling
+`applyUpdate()` activates it and reloads the page; if mutations are pending, the update is
+deferred until the global mutation manager reports that they have settled. Registration
+and update failures are exposed as `updateError`.
+
+**Cleanup:** unregisters its mutation-manager listener and clears the update callback on
+unmount.
+
+```tsx
+const { needRefresh, isUpdateDeferred, updateError, applyUpdate } = usePwaUpdate()
+```
+
+---
+
+### `useRouteFocus`
+
+Source: [`src/hooks/useRouteFocus.ts`](../src/hooks/useRouteFocus.ts)
+
+```ts
+function useRouteFocus(options?: UseRouteFocusOptions): void
+
+interface UseRouteFocusOptions {
+  delayMs?: number // default: RouteAnnouncer delay (100 ms)
+  mainId?: string // default: 'main-content'
+}
+```
+
+On pathname changes, moves focus to the route's first `h1`, or to the main content
+container if there is no heading. It intentionally does not move focus on initial mount or
+when only the query string or hash changes. If a lazy route has not rendered its heading,
+a temporary `MutationObserver` focuses it when it appears.
+
+**Cleanup:** clears the delay and safety-cap timers and disconnects the observer on the next
+route change or unmount.
+
+```tsx
+function RouteFocusManager() {
+  useRouteFocus()
+  return null
+}
+```
+
+---
+
+### `useRoutePrefetch`
+
+Source: [`src/hooks/useRoutePrefetch.ts`](../src/hooks/useRoutePrefetch.ts)
+
+```ts
+function useRoutePrefetch(preload: () => Promise<unknown>): {
+  onMouseEnter: () => void
+  onFocus: () => void
+  onTouchStart: () => void
+}
+```
+
+Returns event handlers that start `preload()` on hover, keyboard focus, or touch. A
+successful preload runs once per hook instance; a rejection is logged and allows a later
+event to retry. It does not return the preload promise.
+
+```tsx
+const prefetchHandlers = useRoutePrefetch(() => import('./Dashboard'))
+return <a href="/dashboard" {...prefetchHandlers}>Dashboard</a>
+```
+
+---
+
+### `useSeo`
+
+Source: [`src/hooks/useSeo.ts`](../src/hooks/useSeo.ts) · Uses
+[`useDocumentTitle`](#usedocumenttitle)
+
+```ts
+function useSeo(options: UseSeoOptions): void
+
+interface UseSeoOptions {
+  title: string
+  description?: string
+  brandSuffix?: boolean // default: true
+  restoreOnUnmount?: boolean // default: true
+}
+```
+
+Sets the branded `document.title` and, when provided, the page's meta description. By
+default, restores previous title and description values (or removes a description tag it
+created) on unmount. DOM access is effect-only and SSR-guarded.
+
+```tsx
+function BondPage() {
+  useSeo({ title: 'Bond', description: 'Manage your bonds.' })
+  return <main>Bond details</main>
 }
 ```
 

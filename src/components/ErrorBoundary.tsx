@@ -1,7 +1,7 @@
 import { Component, ReactNode, useState } from 'react'
 import ErrorState, { type ErrorStateKind, type ErrorStateSeverity } from './states/ErrorState'
 import { reloadPageGuarded, resetAllLazyChunks } from '../lib/lazyWithRetry'
-import { captureException } from '../lib/errorReporting'
+import { captureException, type ErrorReportingContext } from '../lib/errorReporting'
 import useCopyToClipboard from '../hooks/useCopyToClipboard'
 import { generateCorrelationId } from '../lib/walletAudit'
 import { scrubDiagnosticText } from '../lib/piiScrub'
@@ -12,11 +12,11 @@ export interface ErrorBoundaryProps {
   /** Override the default fallback. Receives the caught error and a reset callback. */
   fallback?: (error: Error, reset: () => void) => ReactNode
   /**
-   * Optional telemetry sink. When provided, it is invoked once per caught
-   * error with a safe, non-sensitive payload. When omitted, the boundary
-   * falls back to a console error so failures remain diagnosable in dev.
+   * Optional telemetry callback. It receives a safe payload and may return
+   * additional context for the boundary's error report. When omitted, the
+   * boundary falls back to a console error so failures remain diagnosable in dev.
    */
-  onError?: (payload: ErrorBoundaryTelemetry) => void
+  onError?: (payload: ErrorBoundaryTelemetry) => void | ErrorReportingContext
   /**
    * Maximum number of automatic re-mount attempts before the boundary
    * stops retrying and surfaces a terminal failure state. Defaults to 3.
@@ -278,27 +278,29 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
       exhausted,
     }
 
+    let extraContext: ErrorReportingContext = {}
     try {
       if (this.props.onError) {
-        this.props.onError(payload)
+        extraContext = this.props.onError(payload) ?? {}
       } else {
         // Dev-only diagnostic - do not log the full message in production.
         console.error('[ErrorBoundary]', this.state.errorId, payload.name, kind, severity, retryCount)
       }
-
-      // Error reporting is opt-in and lazy: this resolves to a no-op when no
-      // Sentry DSN is configured, and the SDK scrubs wallet addresses and
-      // amounts from the event before it leaves the browser.
-      void captureException(normalized, {
-        source: 'ErrorBoundary',
-        kind,
-        severity,
-        retryCount,
-        exhausted,
-      })
     } catch {
       // Telemetry must never break the fallback render.
     }
+
+    // Error reporting is opt-in and lazy: this resolves to a no-op when no
+    // Sentry DSN is configured, and the SDK scrubs wallet addresses and
+    // amounts from the event before it leaves the browser.
+    void captureException(normalized, {
+      source: 'ErrorBoundary',
+      kind,
+      severity,
+      retryCount,
+      exhausted,
+      ...extraContext,
+    })
 
     // info.componentStack is deliberately not forwarded to telemetry to
     // avoid leaking internal component names and props to external sinks.

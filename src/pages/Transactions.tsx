@@ -14,7 +14,8 @@ import {
 } from '../lib/transactionFilters'
 import { useTranslation } from 'react-i18next'
 import './Transactions.css'
-import Badge from '../components/Badge'
+import StatusBadge from '../components/StatusBadge'
+import type { StatusBadgeVariant } from '../components/StatusBadge'
 import AddressDisplay from '../components/AddressDisplay'
 import Select from '../components/controls/Select'
 import Button from '../components/Button'
@@ -43,6 +44,7 @@ import { VIRTUALIZED_LIST_DEFAULT_THRESHOLD } from '../config/virtualizedList'
 
 import { truncateAddress } from '../lib/stellar'
 import { formatUsdc } from '../lib/format'
+import { useRelativeTime } from '../i18n/useRelativeTime'
 import type { Transaction } from '../api/types'
 import type { TransactionWithNetwork } from '../lib/pendingTransactionsStorage'
 
@@ -50,10 +52,20 @@ const TRANSACTIONS_VIRTUAL_ROW_HEIGHT = 64
 const TRANSACTIONS_VIRTUAL_OVERSCAN = 6
 const TRANSACTIONS_VIRTUAL_VIEWPORT_HEIGHT = 520
 
-const STATUS_BADGE_MAP: Record<Transaction['status'], string> = {
-  pending: 'locked',
-  confirmed: 'active',
-  failed: 'slashed',
+function getTransactionStatusBadgeVariant(status: Transaction['status']): StatusBadgeVariant {
+  switch (status) {
+    case 'pending':
+      return 'pending'
+    case 'confirmed':
+      return 'completed'
+    case 'failed':
+      return 'failed'
+  }
+}
+
+function TransactionRelativeTime({ timestamp }: { timestamp: string }) {
+  const formatted = useRelativeTime(timestamp)
+  return <time dateTime={timestamp}>{formatted}</time>
 }
 
 export default function Transactions() {
@@ -67,16 +79,19 @@ export default function Transactions() {
     { value: 'failed', label: t('transactions.status.failed') },
   ]
 
-  function relativeTime(isoTimestamp: string): string {
-    const diff = Date.now() - new Date(isoTimestamp).getTime()
-    const minutes = Math.floor(diff / 60_000)
-    if (minutes < 1) return t('transactions.relativeTime.justNow')
-    if (minutes < 60) return t('transactions.relativeTime.minutesAgo', { count: minutes })
-    const hours = Math.floor(minutes / 60)
-    if (hours < 24) return t('transactions.relativeTime.hoursAgo', { count: hours })
-    const days = Math.floor(hours / 24)
-    return t('transactions.relativeTime.daysAgo', { count: days })
-  }
+  const relativeTime = useCallback(
+    (isoTimestamp: string): string => {
+      const diff = Date.now() - new Date(isoTimestamp).getTime()
+      const minutes = Math.floor(diff / 60_000)
+      if (minutes < 1) return t('transactions.relativeTime.justNow')
+      if (minutes < 60) return t('transactions.relativeTime.minutesAgo', { count: minutes })
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return t('transactions.relativeTime.hoursAgo', { count: hours })
+      const days = Math.floor(hours / 24)
+      return t('transactions.relativeTime.daysAgo', { count: days })
+    },
+    [t]
+  )
 
   const { network: settingsNetwork } = useSettings()
   const { address: walletAddress, network: walletNetwork } = useWallet()
@@ -243,10 +258,24 @@ export default function Transactions() {
 
   const shouldVirtualizeRows = filtered.length >= VIRTUALIZED_LIST_DEFAULT_THRESHOLD
   const [rowsScrollTop, setRowsScrollTop] = useState(0)
+  const rowsContainerRef = useRef<HTMLDivElement>(null)
 
+  // Reset the virtual window and the real scroll position whenever the URL
+  // filters change, so a new filter never opens part-way down the old list.
   useEffect(() => {
     setRowsScrollTop(0)
-  }, [filtered.length, shouldVirtualizeRows])
+    if (rowsContainerRef.current) {
+      rowsContainerRef.current.scrollTop = 0
+    }
+  }, [
+    filtered.length,
+    shouldVirtualizeRows,
+    filters.status,
+    filters.type,
+    filters.from,
+    filters.to,
+    debouncedQuery,
+  ])
 
   const visibleRowRange = useMemo(() => {
     if (!shouldVirtualizeRows) {
@@ -300,10 +329,13 @@ export default function Transactions() {
           </td>
           <td data-label="Amount">{tx.amountUsdc != null ? formatUsdc(tx.amountUsdc) : '—'}</td>
           <td data-label="Status">
-            <Badge variant={STATUS_BADGE_MAP[tx.status]} label={tx.status} />
+            <StatusBadge
+              variant={getTransactionStatusBadgeVariant(tx.status)}
+              srPrefix={`${t('transactions.statusLabel')}:`}
+            />
           </td>
           <td data-label="When">
-            <time dateTime={tx.timestamp}>{relativeTime(tx.timestamp)}</time>
+            <TransactionRelativeTime timestamp={tx.timestamp} />
           </td>
           <td data-label="Transaction">
             <AddressDisplay address={tx.hash} className="transactions__hash" />{' '}
@@ -322,7 +354,7 @@ export default function Transactions() {
         </tr>
       )
     },
-    [getTxNetwork, isRowSelected, relativeTime, t, toggleRow]
+    [getTxNetwork, isRowSelected, t, toggleRow]
   )
 
   // ── Bulk action handlers ────────────────────────────────────────────
@@ -689,6 +721,7 @@ export default function Transactions() {
             <p className="transactions__noResults">{t('transactions.filters.noResults')}</p>
           ) : (
             <div
+              ref={rowsContainerRef}
               style={
                 shouldVirtualizeRows
                   ? { maxHeight: `${TRANSACTIONS_VIRTUAL_VIEWPORT_HEIGHT}px`, overflowY: 'auto' }
@@ -720,7 +753,7 @@ export default function Transactions() {
                     <th scope="col">{t('transactions.table.transaction')}</th>
                   </tr>
                 </thead>
-                <tbody role="rowgroup">
+                <tbody>
                   {topSpacerHeight > 0 && (
                     <tr aria-hidden="true" role="presentation">
                       <td

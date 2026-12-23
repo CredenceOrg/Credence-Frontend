@@ -42,6 +42,7 @@ let animationFrameId = 0
 
 beforeEach(() => {
   // Reset jsQR mock
+  mockJsQR.mockClear()
   mockJsQR.mockReturnValue(null)
 
   // Create mock media stream tracks
@@ -338,6 +339,25 @@ describe('QR code scanning', () => {
     // Even if we can't get to scanning state in tests, the logic is there
     expect(mockJsQR).not.toHaveBeenCalled() // Not called until scanning state
   })
+
+  it('calls onScan when a QR code is decoded', async () => {
+    const onScan = vi.fn()
+    mockJsQR.mockReturnValue({ data: VALID_KEY })
+
+    render(<QRScannerDialog open={true} onScan={onScan} onClose={vi.fn()} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Point your camera at a QR code')).toBeInTheDocument()
+    })
+    expect(animationFrameCallback).not.toBeNull()
+
+    await act(async () => {
+      animationFrameCallback!(0)
+    })
+
+    expect(mockJsQR).toHaveBeenCalled()
+    expect(onScan).toHaveBeenCalledWith(VALID_KEY)
+  })
 })
 
 // --- User interaction tests ---
@@ -489,5 +509,33 @@ describe('canvas operations', () => {
     expect(() => {
       render(<QRScannerDialog open={true} onScan={vi.fn()} onClose={vi.fn()} />)
     }).not.toThrow()
+  })
+})
+
+// --- Decoder loading failure ---
+describe('decoder loading', () => {
+  it('shows the error UI when the decoder fails to load', async () => {
+    vi.resetModules()
+    vi.doMock('jsqr', () => {
+      throw new Error('Failed to fetch dynamically imported module')
+    })
+
+    try {
+      const { default: FreshQRScannerDialog } = await import('./QRScannerDialog')
+      render(<FreshQRScannerDialog open={true} onScan={vi.fn()} onClose={vi.fn()} />)
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Could not load the QR decoder. You can paste the address manually.'
+        )
+      })
+      expect(mockGetUserMedia).not.toHaveBeenCalled()
+    } finally {
+      vi.doMock('jsqr', () => ({
+        default: (data: Uint8ClampedArray, width: number, height: number) =>
+          mockJsQR(data, width, height),
+      }))
+      vi.resetModules()
+    }
   })
 })

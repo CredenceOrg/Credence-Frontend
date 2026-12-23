@@ -52,4 +52,54 @@ test.describe('create bond flow', () => {
     ).toBeVisible()
     await expect(page).toHaveURL(/\/bond$/)
   })
+
+  test('can be completed by keyboard alone and focuses error summary on failed submit', async ({
+    page,
+  }) => {
+    // Trigger failed submit on Step 1 via keyboard
+    await page.getByRole('button', { name: 'Next', exact: true }).focus()
+    await page.keyboard.press('Enter')
+
+    const summary = page.getByTestId('create-bond-error-summary')
+    await expect(summary).toBeVisible()
+    await expect(summary).toBeFocused()
+
+    // Follow error summary link to the amount field via keyboard
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    const amountInput = page.getByLabel('Amount (USDC)')
+    await expect(amountInput).toBeFocused()
+
+    // Enter amount and advance to Step 2
+    await page.keyboard.type('250')
+    await page.getByRole('button', { name: 'Next', exact: true }).focus()
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByRole('heading', { name: 'Step 2: Choose Lock Duration' })).toBeFocused()
+
+    // Select 90 Days via keyboard and advance to Step 3
+    await page.getByRole('button', { name: '90 Days', exact: true }).focus()
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: 'Next', exact: true }).focus()
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByRole('heading', { name: 'Step 3: Review Terms' })).toBeFocused()
+
+    // Advance to Step 4
+    await page.getByRole('button', { name: 'Next', exact: true }).focus()
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByRole('heading', { name: 'Step 4: Confirm Bond' })).toBeFocused()
+
+    // Acknowledge via Space and confirm via Enter
+    await page.getByRole('checkbox').focus()
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: 'Confirm & Create Bond' }).focus()
+    await page.keyboard.press('Enter')
+
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Bond created successfully.' })
+    ).toBeVisible()
+    await expect(page).toHaveURL(/\/bond$/)
+  })
 })

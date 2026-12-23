@@ -1,7 +1,14 @@
 import { Suspense } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { lazyWithRetry, CHUNK_RELOAD_STORAGE_KEY } from './lazyWithRetry'
+import {
+  CHUNK_RELOAD_STORAGE_KEY,
+  clearChunkReloadAttempt,
+  hasAttemptedChunkReload,
+  installPreloadErrorHandler,
+  lazyWithRetry,
+  markChunkReloadAttempted,
+} from './lazyWithRetry'
 import ErrorBoundary from '../components/ErrorBoundary'
 
 describe('lazyWithRetry', () => {
@@ -111,7 +118,7 @@ describe('lazyWithRetry', () => {
     fireEvent.click(reloadButton)
 
     expect(reloadMock).toHaveBeenCalledTimes(1)
-    expect(sessionStorage.getItem(CHUNK_RELOAD_STORAGE_KEY)).toBe('true')
+    expect(hasAttemptedChunkReload()).toBe(true)
 
     // Subsequent clicks within the session do not trigger reload again
     fireEvent.click(reloadButton)
@@ -134,5 +141,74 @@ describe('lazyWithRetry', () => {
 
     // Does not auto-reload again
     expect(reloadMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('chunk reload guard', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear()
+  })
+
+  it('expires the reload guard after its time window', () => {
+    const now = Date.now()
+    window.sessionStorage.setItem(CHUNK_RELOAD_STORAGE_KEY, String(now))
+
+    expect(hasAttemptedChunkReload(now + 60_000)).toBe(false)
+  })
+
+  it('clears the reload guard after a successful lazy load', async () => {
+    markChunkReloadAttempted()
+    const LoadedPage = lazyWithRetry(async () => ({
+      default: function LoadedPage() {
+        return <div>Loaded page</div>
+      },
+    }))
+
+    render(
+      <Suspense fallback="Loading">
+        <LoadedPage />
+      </Suspense>
+    )
+
+    expect(await screen.findByText('Loaded page')).toBeInTheDocument()
+    expect(window.sessionStorage.getItem(CHUNK_RELOAD_STORAGE_KEY)).toBeNull()
+  })
+
+  it('treats a legacy boolean guard value as expired', () => {
+    window.sessionStorage.setItem(CHUNK_RELOAD_STORAGE_KEY, 'true')
+
+    expect(hasAttemptedChunkReload()).toBe(false)
+  })
+
+  it('reloads and prevents the first preload error, but allows a later error to propagate', () => {
+    const reload = vi.fn()
+    const listeners: Array<(event: Event) => void> = []
+    const target = {
+      location: { reload },
+      addEventListener: (_type: 'vite:preloadError', listener: (event: Event) => void) => {
+        listeners.push(listener)
+      },
+    }
+    installPreloadErrorHandler(target)
+
+    const firstEvent = new Event('vite:preloadError', { cancelable: true })
+    listeners[0](firstEvent)
+
+    expect(firstEvent.defaultPrevented).toBe(true)
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    const secondEvent = new Event('vite:preloadError', { cancelable: true })
+    listeners[0](secondEvent)
+
+    expect(secondEvent.defaultPrevented).toBe(false)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears the guard explicitly', () => {
+    markChunkReloadAttempted()
+
+    clearChunkReloadAttempt()
+
+    expect(hasAttemptedChunkReload()).toBe(false)
   })
 })

@@ -15,7 +15,6 @@ import ActivityTimeline, {
 const makeItem = (overrides: Partial<ActivityItem> = {}): ActivityItem => ({
   id: 'test-1',
   timestamp: '2026-06-20T10:00:00.000Z',
-  timestamp: 'Jun 20, 10:00 UTC',
   title: 'Test event',
   description: 'A test event description.',
   actor: 'Test Actor',
@@ -253,8 +252,6 @@ describe('ActivityTimeline', () => {
       expect(time?.getAttribute('dateTime')).toBe('2026-06-20T10:00:00.000Z')
       expect(time?.textContent).toContain('Jun 20, 2026')
       expect(time?.textContent).toContain('10:00:00')
-      expect(container.querySelector('time')).not.toBeNull()
-      expect(container.querySelector('time')?.textContent).toBe('Jun 20, 10:00 UTC')
     })
 
     it('renders the rail as aria-hidden', () => {
@@ -679,7 +676,36 @@ describe('ActivityTimeline', () => {
       expect(document.getElementById('details-item-1')).toBeNull()
     })
   })
-      })
+
+  describe('onSelect (drawer mode)', () => {
+    it('renders "View details" button with aria-haspopup="dialog" and calls onSelect on click and Enter', async () => {
+      const user = userEvent.setup()
+      const onSelect = vi.fn()
+      const item = makeItem({ id: 'sel-1', title: 'Selectable event' })
+      render(<ActivityTimeline items={[item]} onSelect={onSelect} />)
+
+      const button = screen.getByRole('button', { name: /view details/i })
+      expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+      expect(button).not.toHaveAttribute('aria-expanded')
+
+      await user.click(button)
+      expect(onSelect).toHaveBeenCalledTimes(1)
+      expect(onSelect).toHaveBeenCalledWith(item)
+
+      button.focus()
+      await user.keyboard('{Enter}')
+      expect(onSelect).toHaveBeenCalledTimes(2)
+    })
+
+    it('calls onSelect when clicking the row itself', async () => {
+      const user = userEvent.setup()
+      const onSelect = vi.fn()
+      const item = makeItem({ id: 'sel-2', title: 'Row click event' })
+      render(<ActivityTimeline items={[item]} onSelect={onSelect} />)
+
+      await user.click(screen.getByText('Row click event'))
+      expect(onSelect).toHaveBeenCalledTimes(1)
+      expect(onSelect).toHaveBeenCalledWith(item)
     })
   })
 })

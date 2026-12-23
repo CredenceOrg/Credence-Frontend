@@ -239,7 +239,7 @@
 }
 
 .address-input-echo-self {
-  margin-left: var(--credence-space-2);
+  margin-inline-start: var(--credence-space-2);
   color: var(--credence-text-secondary);
   font-size: var(--credence-font-size-sm);
 }
@@ -255,7 +255,7 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-shrink: 0;
   background: transparent;
   border: 1px solid var(--credence-color-success-border);
@@ -307,6 +307,21 @@
   }
 }
 
+:dir(rtl) .address-input-copy-feedback {
+  animation-name: address-input-copy-fadeIn-rtl;
+}
+
+@keyframes address-input-copy-fadeIn-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 [data-theme='dark'] .address-input-echo {
   background: var(--credence-color-success-surface);
 }
@@ -317,7 +332,7 @@
 .address-input-count {
   font-size: var(--credence-font-size-xs);
   color: var(--credence-text-secondary);
-  text-align: right;
+  text-align: end;
 }
 
 /** Form field wrapper styles. */
@@ -372,7 +387,7 @@
   .address-input-copy-button {
     width: 26px;
     height: 26px;
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   .address-input-copy-feedback {

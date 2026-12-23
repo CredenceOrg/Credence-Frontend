@@ -77,6 +77,7 @@ function mockWallet(overrides: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+  sessionStorage.clear()
   mockWallet()
   vi.mocked(useUsdcBalance).mockReturnValue({
     balance: 5_000,
@@ -273,50 +274,15 @@ describe('handleConfirm – rejection: acknowledgement gate', () => {
 })
 
 describe('handleConfirm – rejection: disconnected wallet', () => {
-  it('shows error and does not call onComplete when wallet is disconnected', async () => {
-    mockWallet({ isConnected: false, connected: false })
+  it('resets to empty amount entry without submitting when the wallet disconnects', async () => {
     const onComplete = vi.fn()
-    renderFlow({ onComplete })
-
-    // Step 1 with wallet disconnected — but we can still reach step 4 via
-    // raw test navigation using act()
-    const user = userEvent.setup()
-    // Connect mock only for navigation, then disconnect before confirm
+    const tree = renderFlow({ onComplete })
+    await goToConfirmReady()
     mockWallet({ isConnected: false, connected: false })
-
-    // Re-render flow with a connected wallet to navigate there
-    mockWallet({ isConnected: true })
-    render(<CreateBondFlow onComplete={onComplete} />)
-    const input = screen.getAllByPlaceholderText('0')[1] // second rendered flow
-    await user.clear(input)
-    await user.type(input, '1000')
-    const nextButtons = screen.getAllByRole('button', { name: /^next$/i })
-    await user.click(nextButtons[nextButtons.length - 1])
-    await user.click(
-      screen.getAllByRole('button', { name: /^30 Days$/i })[
-        screen.getAllByRole('button', { name: /^30 Days$/i }).length - 1
-      ]
-    )
-    await user.click(
-      screen.getAllByRole('button', { name: /^next$/i })[
-        screen.getAllByRole('button', { name: /^next$/i }).length - 1
-      ]
-    )
-    await user.click(
-      screen.getAllByRole('button', { name: /^next$/i })[
-        screen.getAllByRole('button', { name: /^next$/i }).length - 1
-      ]
-    )
-
-    // Flip to disconnected right before clicking confirm
-    mockWallet({ isConnected: false, connected: false })
-
-    const checkboxes = screen.getAllByRole('checkbox')
-    await user.click(checkboxes[checkboxes.length - 1])
-
-    const confirmButtons = screen.getAllByRole('button', { name: /confirm & create bond/i })
-    await user.click(confirmButtons[confirmButtons.length - 1])
-
+    tree.rerender(<CreateBondFlow onComplete={onComplete} />)
+    expectOnStep(1)
+    expect(screen.getByPlaceholderText('0')).toHaveValue('')
+    expect(screen.queryByRole('button', { name: /confirm & create bond/i })).toBeNull()
     expect(onComplete).not.toHaveBeenCalled()
   })
 })

@@ -10,6 +10,7 @@
     "dev": "vite",
     "dev:reset": "node scripts/dev-reset.mjs",
     "build": "tsc -b && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.sw.json --noEmit && tsc -p tsconfig.e2e.json --noEmit",
     "typecheck:tests": "tsc -p tsconfig.test.json --noEmit",
     "preview": "vite preview",
     "generate:api": "openapi-typescript openapi.yaml -o src/api/generated.ts",

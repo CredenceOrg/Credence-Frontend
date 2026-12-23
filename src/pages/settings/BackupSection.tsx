@@ -102,7 +102,7 @@ export default function BackupSection({
           </button>
 
           <input
-            ref={fileInputRef}
+            ref={fileInputRef as React.RefObject<HTMLInputElement>}
             type="file"
             accept=".json,application/json"
             onChange={onFileChange}

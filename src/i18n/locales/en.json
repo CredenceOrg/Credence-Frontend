@@ -6,11 +6,13 @@
     "actionLauncher": "Open action launcher (Ctrl+K / Cmd+K)",
     "actionLauncherHint": "Open action launcher (Ctrl+K / Cmd+K)",
     "footer": {
-      "copyright": "\u00a9 2026 Credence Protocol. Built on Stellar.",
+      "copyright": "© 2026 Credence Protocol. Built on Stellar.",
       "documentation": "Documentation",
       "termsOfService": "Terms of Service",
       "privacyPolicy": "Privacy Policy"
-    }
+    },
+    "whatsNew": "What's new ({{count}} unread)",
+    "whatsNewTitle": "What's new"
   },
   "nav": {
     "home": "Home",
@@ -19,7 +21,8 @@
     "trustScore": "Trust Score",
     "attestations": "Attestations",
     "transactions": "Transactions",
-    "settings": "Settings"
+    "settings": "Settings",
+    "bottomNavigation": "Bottom navigation"
   },
   "signIn": {
     "title": "Sign In",
@@ -28,7 +31,7 @@
     "connectWallet": "Connect wallet"
   },
   "home": {
-    "title": "Credence \u2014 Economic Trust",
+    "title": "Credence — Economic Trust",
     "description": "On-chain economic identity on Stellar. Stake USDC as a programmable reputation bond.",
     "createBond": "Create bond",
     "viewTrustScore": "View trust score",
@@ -49,6 +52,8 @@
     "title": "Dashboard",
     "description": "Monitor trust score, active bonds, and recent protocol activity from one place.",
     "wallet": "Wallet",
+    "connectedWallet": "Connected wallet",
+    "loadingDashboard": "Loading dashboard",
     "connectWalletToView": "Connect wallet to view dashboard",
     "walletRequired": "Wallet required",
     "connectFreighter": "Connect Freighter to load your trust score, active bonds, and recent activity.",
@@ -60,6 +65,37 @@
     "activeBondsCount": "{{count}} active bonds",
     "unlocks": "Unlocks {{date}}",
     "recentActivity": "Recent Activity",
+    "widgets": {
+      "controlsLabel": "{{title}} widget controls",
+      "moveEarlierLabel": "Move {{title}} earlier",
+      "moveLaterLabel": "Move {{title}} later",
+      "earlier": "Earlier",
+      "later": "Later",
+      "movedAnnouncement": "{{title}} moved to position {{position}} of {{total}}.",
+      "trustScore": {
+        "title": "Trust Score",
+        "currentScore": "Current score",
+        "tierBadge": "{{tier}} Tier",
+        "errorTitle": "Unable to load trust score",
+        "errorMessage": "We couldn't fetch your trust score. Please try again.",
+        "refreshLabel": "Refresh trust score"
+      },
+      "activeBonds": {
+        "title": "Active Bonds",
+        "errorTitle": "Unable to load bonds",
+        "errorMessage": "We couldn't fetch your active bonds. Please try again.",
+        "emptyTitle": "No active bonds",
+        "emptyDescription": "You don't have any active bonds yet.",
+        "summaryLabel": "Active bond summary",
+        "refreshLabel": "Refresh active bonds"
+      },
+      "recentActivity": {
+        "title": "Recent Activity",
+        "errorTitle": "Unable to load activity",
+        "errorMessage": "We couldn't fetch your recent activity. Please try again.",
+        "refreshLabel": "Refresh recent activity"
+      }
+    },
     "onboarding": {
       "welcome": {
         "title": "Welcome to your dashboard",
@@ -100,6 +136,12 @@
       "grace-period": "Grace Period",
       "unknown": "Unknown"
     },
+    "tour": {
+      "eyebrow": "Quick tour",
+      "ariaLabel": "Dashboard tour",
+      "skip": "Skip tour",
+      "finish": "Finish tour"
+    },
     "createBond": "Create bond",
     "createBondDescription": "Lock more USDC into reputation bonds.",
     "viewTrustScore": "View trust score",
@@ -109,7 +151,8 @@
     "backToSummary": "Back to summary",
     "mockDataBanner": "Dashboard figures are mock protocol data until live account indexing is connected.",
     "copyLink": "Copy link to this card",
-    "linkCopied": "Link copied to clipboard"
+    "linkCopied": "Link copied to clipboard",
+    "closeCard": "Close card"
   },
   "settings": {
     "title": "Settings",
@@ -147,8 +190,8 @@
       "heading": "Display",
       "description": "How addresses and identifiers are presented in the UI.",
       "addressFormat": "Address format",
-      "full": "Full (G\u2026)",
-      "short": "Short (G\u2026\u2026)",
+      "full": "Full (G…)",
+      "short": "Short (G……)",
       "friendly": "Friendly",
       "friendlyHint": "Friendly shows a registered name when available, otherwise falls back to Short."
     },
@@ -173,7 +216,7 @@
         "startPlaceholder": "22:00",
         "endPlaceholder": "07:00",
         "includeCritical": "Danger toasts (critical) are not silenced.",
-        "active": "Quiet hours are currently active \u2014 non-critical toasts are suppressed.",
+        "active": "Quiet hours are currently active — non-critical toasts are suppressed.",
         "inactive": "Quiet hours are not currently active.",
         "invalidRange": "Start and end times must differ.",
         "invalidFormat": "Start and end times must be in HH:mm format (e.g. 22:00, 07:30)."
@@ -223,7 +266,7 @@
       "confirmLabel": "Apply settings"
     },
     "autoSave": {
-      "saving": "Saving\u2026",
+      "saving": "Saving…",
       "saved": "Saved",
       "savedRelative": "Saved {{when}}",
       "error": "Couldn't save. Try again.",
@@ -239,7 +282,6 @@
       "reset": "Settings reset to defaults",
       "resetFailed": "Failed to reset settings. Previous values were kept."
     },
-    "confirmDiscard": "You have unsaved changes. Are you sure you want to discard them?",
     "addressBook": {
       "heading": "Address Book",
       "description": "Save trusted Stellar counterparties for quick selection.",
@@ -269,11 +311,17 @@
     }
   },
   "bond": {
+    "draft": {
+      "title": "Resume your bond draft?",
+      "description": "A draft for this wallet and network is saved in this tab for up to 24 hours. Review the details before confirming.",
+      "resume": "Resume draft",
+      "startOver": "Start over"
+    },
     "title": "Bond USDC",
     "description": "Lock USDC into the Credence contract to build your economic reputation.",
     "detail": {
       "title": "Manage Bond #{{id}}",
-      "backToBonds": "\u2190 Back to Bonds",
+      "backToBonds": "← Back to Bonds",
       "notFound": "Bond Not Found",
       "notFoundMessage": "The requested bond with ID #{{id}} does not exist or has been removed.",
       "connectRequired": "Connect wallet required",
@@ -306,8 +354,11 @@
       "withdrawalSubtitle": "You are withdrawing bond #{{id}} ({{amount}}).",
       "withdrawnWithPenalty": "Bond withdrawn. {{penalty}} was slashed per early withdrawal policy.",
       "withdrawnSuccess": "Bond withdrawn successfully.",
-      "lockExtended": "Lock duration extended by +{{days}} days."
+      "lockExtended": "Lock duration extended by +{{days}} days.",
+      "unlockDateUpdated": "Lock duration extended by {{days}} days. New estimated unlock date: {{date}}."
     },
+    "txSubmitting": "Submitting transaction…",
+    "txWithdrawn": "Bond withdrawal submitted.",
     "infoBanner": "Bonds are locked for a minimum of 30 days. Early withdrawal incurs a slash penalty.",
     "connectRequired": "Connect wallet required",
     "connectRequiredDescription": "Create bond and withdraw actions require a connected Stellar wallet.",
@@ -318,11 +369,13 @@
     "slashExposure": "Slash exposure on early withdrawal",
     "slashExposureDescription": "Withdrawing {{amount}} while {{status}} may slash up to {{penaltyAmount}} ({{percent}}% penalty). You would receive approximately {{result}}.",
     "createNewBond": "Create New Bond",
-    "createBondDescription": "Lock USDC using the guided four-step wizard \u2014 set an amount, choose a lock duration, review slash terms, and confirm.",
+    "createBondDescription": "Lock USDC using the guided four-step wizard — set an amount, choose a lock duration, review slash terms, and confirm.",
     "amount": "Amount (USDC)",
     "minimumAmount": "Minimum: {{amount}} USDC",
     "createBond": "Create bond",
     "connectToContinue": "Connect wallet to continue",
+    "withdraw": "Withdraw",
+    "connectToWithdraw": "Connect wallet to withdraw",
     "activeBonds": "Active Bonds",
     "manageBonds": "Manage bonds",
     "connectToManageBonds": "Connect your wallet to view and manage your active bonds.",
@@ -339,6 +392,43 @@
     "noEarlyWithdrawalPenalty": "No early-withdrawal penalty",
     "confirmWithdrawal": "Confirm bond withdrawal",
     "withdrawalSubtitle": "You are withdrawing bond #{{id}} ({{amount}}).",
+    "list": {
+      "sortLabel": "Sort bonds by",
+      "sort": {
+        "created": "Created",
+        "matures": "Matures",
+        "amount": "Amount"
+      },
+      "statusLabel": "Filter bonds by status",
+      "status": {
+        "all": "All statuses",
+        "active": "Active",
+        "pending": "Pending",
+        "matured": "Matured",
+        "settled": "Settled",
+        "slashed": "Slashed",
+        "cancelled": "Cancelled"
+      },
+      "count": "Showing {{shown}} of {{total}} bonds",
+      "countMore": "Showing {{shown}} of {{total}} loaded bonds. More are available.",
+      "dropped_one": "{{count}} bond could not be read and is not shown.",
+      "dropped_other": "{{count}} bonds could not be read and are not shown.",
+      "loadMore": "Load more",
+      "loadingMore": "Loading more…",
+      "loadMoreError": "Unable to load more bonds. Please try again.",
+      "clearFilter": "Show all bonds",
+      "empty": {
+        "all": "No bonds to show",
+        "active": "No active bonds",
+        "pending": "No pending bonds",
+        "matured": "No matured bonds",
+        "settled": "No settled bonds",
+        "slashed": "No slashed bonds",
+        "cancelled": "No cancelled bonds"
+      },
+      "emptyDescription": "None of your bonds match this view.",
+      "emptyMoreDescription": "None of the bonds loaded so far match this view. Load more to keep looking."
+    },
     "disclaimerContext": "Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply."
   },
   "trustScore": {
@@ -352,7 +442,7 @@
     "networkMismatchDescription": "Credence is set to {{expected}}, but Freighter is on {{actual}}. Switch the app to the wallet network before looking up a trust score.",
     "switchNetwork": "Switch app to {{network}}",
     "results": "Trust score results",
-    "loading": "Loading trust score\u2026",
+    "loading": "Loading trust score…",
     "unableToLoad": "Unable to load trust score",
     "tryAgain": "Try again",
     "lookupIdentity": "Lookup Identity",
@@ -368,6 +458,24 @@
     "submitForm": "Submit Attestation Form",
     "timeline": "Activity Timeline",
     "filterLabel": "Filter attestations by status",
+    "filterEmpty": {
+      "title": "No attestations match this status",
+      "description": "Try viewing all attestations to see recent activity.",
+      "action": "View all attestations"
+    },
+    "noData": {
+      "title": "No attestations yet",
+      "description": "Submit your first attestation to start building your trust history."
+    },
+    "submitError": "We couldn't submit your attestation. Try again.",
+    "status": {
+      "accepted": "Accepted",
+      "inReview": "In review",
+      "needsUpdate": "Needs update"
+    },
+    "loadOlder": "Load older",
+    "loadingOlder": "Loading older…",
+    "unknownId": "Attestation \"{{id}}\" could not be found.",
     "emptyTitle": "No attestations yet",
     "emptyDescription": "Submit your first attestation to start building verifiable trust. Attestations from peers strengthen your on-chain reputation.",
     "noFilterResults": "No matching attestations",
@@ -386,14 +494,18 @@
     "filterSummary": "Showing {{filtered}} of {{total}} attestations",
     "drawer": {
       "close": "Close attestation details",
+      "closeAria": "Close attestation details",
+      "closeText": "Close",
       "validator": "Validator",
       "transaction": "Transaction hash",
       "rule": "Rule",
       "note": "Note",
       "evidence": "Evidence",
+      "windowOrNote": "Window / Note",
       "timestamp": "Timestamp",
       "viewOnExplorer": "View on Stellar Explorer",
-      "title": "Attestation details"
+      "title": "Attestation details",
+      "emptyTitle": "No attestation selected"
     },
     "empty": {
       "title": "No attestation selected",
@@ -407,13 +519,14 @@
   "transactions": {
     "title": "Transaction History",
     "description": "A durable record of your bond, withdrawal, and attestation events.",
-    "loading": "Loading transactions\u2026",
+    "loading": "Loading transactions…",
     "unableToLoad": "Unable to load transactions",
     "tryAgain": "Try again",
     "noTransactions": "No transactions yet",
     "noTransactionsDescription": "Your bond, withdrawal, and attestation events will appear here once you start transacting.",
     "filterLabel": "Status",
     "filterAriaLabel": "Filter by status",
+    "statusLabel": "Transaction status",
     "noResults": "No {{filter}} transactions. Try a different filter.",
     "table": {
       "type": "Type",
@@ -422,7 +535,7 @@
       "when": "When",
       "transaction": "Transaction",
       "viewOnExplorer": "View transaction {{hash}} on Stellar explorer",
-      "viewLink": "View \u2197",
+      "viewLink": "View ↗",
       "sortBy": "Sort by {{column}}",
       "sortAscending": "{{column}}, sorted ascending. Activate to sort descending.",
       "sortDescending": "{{column}}, sorted descending. Activate to clear sorting."
@@ -432,12 +545,6 @@
       "pending": "Pending",
       "confirmed": "Confirmed",
       "failed": "Failed"
-    },
-    "relativeTime": {
-      "justNow": "just now",
-      "minutesAgo": "{{count}}m ago",
-      "hoursAgo": "{{count}}h ago",
-      "daysAgo": "{{count}}d ago"
     },
     "pagination": {
       "label": "Transaction pages",
@@ -494,13 +601,60 @@
     },
     "exportAll": {
       "button": "Export all",
-      "exporting": "Exporting\u2026",
-      "starting": "Starting export\u2026",
-      "progress": "Exporting page {{pages}} ({{rows}} transactions)\u2026",
+      "exporting": "Exporting…",
+      "starting": "Starting export…",
+      "progress": "Exporting page {{pages}} ({{rows}} transactions)…",
       "cancel": "Cancel export",
       "cancelled": "Export cancelled",
       "rateLimited": "Rate limit reached. Please try again in {{seconds}}s.",
       "error": "Unable to export transactions. Please try again."
+    },
+    "relativeTime": {
+      "justNow": "just now",
+      "minutesAgo": "{{count}}m ago",
+      "hoursAgo": "{{count}}h ago",
+      "daysAgo": "{{count}}d ago"
+    },
+    "detail": {
+      "title": "Transaction Detail",
+      "pageTitle": "Transaction {{hash}}",
+      "backToTransactions": "Back to transactions",
+      "loading": "Loading transaction details...",
+      "unableToLoad": "Unable to load transaction from Horizon",
+      "tryAgain": "Try again",
+      "pendingTitle": "Transaction pending on Horizon",
+      "pendingDescription": "Horizon returned 404 for this hash. It may still be awaiting ledger inclusion or exist on another Stellar network.",
+      "mismatchTitle": "Status mismatch detected",
+      "mismatchDescription": "The Credence API reports \"{{apiStatus}}\", while Horizon reports \"{{horizonStatus}}\".",
+      "horizonSummaryTitle": "Horizon Ledger Record",
+      "apiSummaryTitle": "Credence API Record",
+      "operationsTitle": "Decoded Operations ({{count}})",
+      "noOperations": "No operations recorded for this transaction.",
+      "viewOnExplorer": "View on Stellar explorer",
+      "fields": {
+        "hash": "Transaction hash",
+        "apiStatus": "API status",
+        "horizonStatus": "Horizon status",
+        "type": "Type",
+        "amount": "Amount",
+        "recordedAt": "Recorded at",
+        "ledger": "Ledger",
+        "closeTime": "Close time",
+        "feeCharged": "Fee charged",
+        "sourceAccount": "Source account",
+        "memo": "Memo",
+        "noMemo": "None",
+        "operationType": "Operation",
+        "operationFrom": "From",
+        "operationTo": "To",
+        "operationAmount": "Amount",
+        "operationSource": "Source"
+      },
+      "horizonStatusValues": {
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "pending": "Pending (404)"
+      }
     }
   },
   "common": {
@@ -512,6 +666,7 @@
     "close": "Close",
     "dismiss": "Dismiss",
     "tryAgain": "Try again",
+    "retry": "Retry",
     "back": "Back",
     "next": "Next",
     "previous": "Previous",
@@ -520,7 +675,19 @@
     "edit": "Edit",
     "view": "View",
     "copy": "Copy",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "unsavedChanges": {
+      "title": "Discard changes?",
+      "description": "You have unsaved changes. If you leave this page, your changes will be lost.",
+      "discard": "Discard changes",
+      "keepEditing": "Keep editing"
+    }
+  },
+  "status": {
+    "pending": "Pending",
+    "active": "Active",
+    "completed": "Completed",
+    "failed": "Failed"
   },
   "banner": {
     "severity": {
@@ -536,6 +703,10 @@
     "defaultConfirmHint": "This action cannot be undone. Funds will be sent to your connected wallet.",
     "typeToConfirm": "Type <strong>{{phrase}}</strong> to enable {{action}}",
     "confirmHint": "This will overwrite your current settings with the imported values.",
+    "retry": "Retry",
+    "errors": {
+      "submitFailed": "We couldn't complete the action. Try again."
+    },
     "breakdown": {
       "bondAmount": "Bond amount",
       "slashPenalty": "Slash penalty ({{percent}}%)",
@@ -543,7 +714,19 @@
     },
     "announcements": {
       "actionEnabled": "Action enabled. Type {{phrase}} to confirm.",
-      "actionDisabled": "Action disabled. Type {{phrase}} to enable."
+      "actionDisabled": "Action disabled. Type {{phrase}} to enable.",
+      "retrying": "Retrying the action.",
+      "submitFailed": "The action could not be completed. You can try again."
+    }
+  },
+  "session": {
+    "timeout": {
+      "title": "Session Timeout Warning",
+      "countdownMessage": "Your session will expire in {{seconds}} seconds due to inactivity.",
+      "stayLoggedIn": "Stay logged in",
+      "securityWarning": "For your security, you are automatically logged out after a period of inactivity. Any unsaved changes may be lost.",
+      "extensionError": "Unable to extend your session. Please retry or sign out.",
+      "announceCountdown": "Session will expire in {{seconds}} seconds."
     }
   },
   "activityTimeline": {
@@ -596,5 +779,104 @@
     "backToHome": "Back to Home",
     "goBack": "Go Back",
     "quickNavigation": "Quick Navigation"
+  },
+  "actionLauncher": {
+    "lookup": {
+      "sectionLookup": "Lookup",
+      "sectionRecentLookups": "Recent lookups",
+      "sectionPages": "Pages",
+      "trustScoreLabel": "View trust score for {{address}}",
+      "trustScoreDescription": "Open trust profile",
+      "transactionLabel": "Open transaction {{hash}} in explorer",
+      "transactionDescription": "Inspect on Stellar Expert ({{network}})",
+      "bondLabel": "Open bond #{{id}}",
+      "bondDescription": "View bond details",
+      "recentTrustDescription": "Recent trust lookup"
+    }
+  },
+  "networkIndicator": {
+    "active": "Active network: {{network}}",
+    "mismatch": "Wallet on {{actual}}, app on {{expected}}",
+    "fix": "Change network in Settings"
+  },
+  "forms": {
+    "address": {
+      "label": "Stellar Address",
+      "placeholder": "Enter Stellar address (G...)",
+      "chooseFromAddressBook": "Choose from address book",
+      "pasteFromClipboard": "Paste address from clipboard",
+      "filterAddressBook": "Filter address book",
+      "filterPlaceholder": "Filter saved addresses...",
+      "entries": "Address book entries",
+      "noMatches": "No matching addresses",
+      "invalidChecksum": "Invalid address checksum. Please double-check the Stellar public key.",
+      "invalidFormat": "Invalid address. Stellar public keys are 56 characters starting with G.",
+      "clipboardError": "Unable to read clipboard. Please paste manually.",
+      "hint": "Stellar public key format (56 characters, starts with G)",
+      "valid": "Valid Stellar address",
+      "recognized": "Recognized:",
+      "count": "{{count}} / {{max}} characters"
+    },
+    "amount": {
+      "overBalance": "Amount exceeds available balance.",
+      "belowMin": "Amount must be at least {{min}} {{currency}}.",
+      "presetsLabel": "Quick amount presets",
+      "setMax": "Set max amount ({{currency}})",
+      "setPreset": "Set amount to {{amount}} {{currency}}",
+      "retryMax": "Retry getting max amount ({{currency}})",
+      "retry": "Retry",
+      "max": "Max",
+      "maxError": {
+        "permission": "Permission denied getting max amount.",
+        "stale": "Max amount data is stale.",
+        "error": "Failed to get max amount."
+      }
+    }
+  },
+  "trust": {
+    "tiers": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum"
+    },
+    "gauge": {
+      "title": "Trust Score Gauge",
+      "description": "Visual representation of your trust score across tier bands from Bronze to Platinum",
+      "permissionDenied": "You do not have permission to view this trust score.",
+      "retry": "Retry",
+      "staleData": "Displaying offline or cached data.",
+      "loading": "Loading",
+      "ariaLabel": "Trust score: {{score}} out of {{maxScore}}, {{tier}} tier",
+      "markerTitle": "{{tier}}: {{min}}-{{max}} points",
+      "maxScoreAchieved": "Platinum tier — maximum score achieved",
+      "pointsToNextTier": "{{count}} points to {{tier}}",
+      "tierRanges": "Tier Ranges"
+    },
+    "ladder": {
+      "errorHeading": "Tier ladder data error",
+      "configError": "Configuration error:",
+      "heading": "How trust is earned",
+      "hint": "Tier thresholds and benefits",
+      "intro": "Your trust score (0–1000) is computed from bond amount, bond duration, and attestations. Tiers unlock as your score crosses each threshold at epoch settlement.",
+      "scoreRange": "Score range",
+      "tierName": "{{tier}} tier"
+    }
+  },
+  "disclaimer": {
+    "ariaLabel": "Risk disclaimer",
+    "body": "This is not financial advice. Credence protocol interactions involve smart contract risk and potential loss of funds. Participate only with amounts you can afford to lose.",
+    "comingSoon": "Coming soon",
+    "fullTerms": "Full terms & conditions",
+    "learnMore": "Learn more",
+    "learnMoreAriaLabel": "Learn more about the terms"
+  },
+  "whatsNew": {
+    "title": "What's New",
+    "unread": "{{count}} unread",
+    "close": "Close What's New",
+    "loading": "Loading changelog...",
+    "loadError": "Unable to load product updates.",
+    "retry": "Retry"
   }
 }

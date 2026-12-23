@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   checkFreighterInstalled,
+  createWalletWatcher,
   fetchFreighterAddress,
   fetchFreighterNetwork,
   mapFreighterNetwork,
@@ -15,7 +16,8 @@ const mocks = vi.hoisted(() => ({
   mockRequestAccess:
     vi.fn<() => Promise<{ address: string; error?: { message?: string } | null }>>(),
   mockGetAddress: vi.fn<() => Promise<{ address: string; error?: Error | null }>>(),
-  mockGetNetwork: vi.fn<() => Promise<{ network: string; error?: Error | null }>>(),
+  mockGetNetwork:
+    vi.fn<() => Promise<{ network: string; networkPassphrase?: string; error?: Error | null }>>(),
   mockSignTransaction: vi.fn<
     (
       xdr: string,
@@ -225,6 +227,60 @@ describe('freighterClient', () => {
       const network = await fetchFreighterNetwork()
 
       expect(network).toBeNull()
+    })
+
+    it('prefers the exact passphrase over a misleading network name', async () => {
+      mocks.mockGetNetwork.mockResolvedValue({
+        network: 'Testing Public Fork',
+        networkPassphrase: 'Public Global Stellar Network ; September 2015',
+        error: null,
+      })
+
+      await expect(fetchFreighterNetwork()).resolves.toBe('public')
+    })
+
+    it('treats an unknown passphrase as unsupported without name fallback', async () => {
+      mocks.mockGetNetwork.mockResolvedValue({
+        network: 'PUBLIC',
+        networkPassphrase: 'Standalone Network ; February 2017',
+        error: null,
+      })
+
+      await expect(fetchFreighterNetwork()).resolves.toBeNull()
+    })
+
+    it('falls back to the network name when no passphrase is given', async () => {
+      mocks.mockGetNetwork.mockResolvedValue({ network: 'TESTNET', error: null })
+
+      await expect(fetchFreighterNetwork()).resolves.toBe('test')
+    })
+  })
+
+  describe('createWalletWatcher', () => {
+    it('resolves watcher networks from the passphrase first', async () => {
+      let notify!: (params: {
+        address: string
+        network: string
+        networkPassphrase?: string
+        error?: Error | null
+      }) => void
+      mocks.mockWatchWalletChanges.mockReturnValue({
+        watch: vi.fn((cb: typeof notify) => {
+          notify = cb
+        }),
+        stop: vi.fn(),
+      })
+      const onChange = vi.fn()
+
+      await createWalletWatcher(onChange)
+      notify({
+        address: TEST_ADDRESS,
+        network: 'PUBLIC',
+        networkPassphrase: 'Test SDF Network ; September 2015',
+        error: null,
+      })
+
+      expect(onChange).toHaveBeenCalledWith({ address: TEST_ADDRESS, network: 'test' })
     })
   })
 

@@ -140,4 +140,67 @@ test.describe('attestations page', () => {
     await expect(page.getByText('Accepted attestation evidence')).toHaveCount(0)
     await expect(page.getByText('In review attestation evidence')).toHaveCount(0)
   })
+
+  test('opens detail drawer, supports deep-link reload, returns focus on Escape, and loads older items', async ({
+    page,
+  }) => {
+    const page1Items: MockAttestation[] = [
+      {
+        id: 'att-1',
+        subject: SUBJECT,
+        type: 'identity',
+        evidence: 'First page attestation evidence',
+        actor: 'Validator One',
+        status: 'accepted',
+        createdAt: CREATED_AT,
+      },
+    ]
+    const page2Items: MockAttestation[] = [
+      {
+        id: 'att-older-1',
+        subject: SUBJECT,
+        type: 'credential',
+        evidence: 'Older page attestation evidence',
+        actor: 'Validator Two',
+        status: 'in-review',
+        createdAt: '2026-11-10T12:00:00.000Z',
+      },
+    ]
+
+    await page.route('**/api/attestations**', async (route) => {
+      const url = new URL(route.request().url())
+      if (url.searchParams.get('cursor') === 'cursor-1') {
+        await route.fulfill({ json: { items: page2Items, nextCursor: null } })
+        return
+      }
+      await route.fulfill({ json: { items: page1Items, nextCursor: 'cursor-1' } })
+    })
+
+    await page.goto('/attestations')
+    await expect(page.getByText('First page attestation evidence')).toBeVisible()
+
+    // Open drawer by clicking the row button
+    const viewDetailsBtn = page.getByRole('button', { name: /view details/i }).first()
+    await viewDetailsBtn.click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('First page attestation evidence')
+    await expect(page).toHaveURL(/\?attestation=att-1/)
+
+    // Reloading with ?attestation=<id> reopens the drawer
+    await page.reload()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByRole('dialog')).toContainText('First page attestation evidence')
+
+    // Closing with Escape returns focus to the originating row button
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /view details/i }).first()).toBeFocused()
+
+    // Load older attestations via cursor
+    await page.getByRole('button', { name: /load older/i }).click()
+    await expect(page.getByText('Older page attestation evidence')).toBeVisible()
+    await expect(page.getByRole('button', { name: /load older/i })).toHaveCount(0)
+  })
 })

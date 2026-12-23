@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiFetch, ApiError, ApiSessionConflictError, getIdentityEpoch } from '../api/client'
+import {
+  apiFetch,
+  ApiError,
+  ApiSessionConflictError,
+  getIdentityEpoch,
+  type ApiFetchOptions,
+} from '../api/client'
 import { QUERY_CACHE_TTLS } from '../config/queryCache'
 import { scrubPII } from '../lib/piiScrub'
 
@@ -12,10 +18,60 @@ interface CacheEntry<T> {
   gcTimer: ReturnType<typeof setTimeout>
 }
 
+// Map iteration order doubles as the LRU order: an entry is re-inserted on
+// every write and every cache hit, so the first key is the least recently used.
 const cache = new Map<string, CacheEntry<unknown>>()
+let maxEntries: number = QUERY_CACHE_TTLS.MAX_ENTRIES
+
+/** Minimum interval between visibility-triggered revalidations per hook. */
+const FOCUS_REFETCH_THROTTLE_MS = 5_000
 
 function getCacheEntry<T>(key: string): CacheEntry<T> | undefined {
   return cache.get(key) as CacheEntry<T> | undefined
+}
+
+/** Marks an entry as most recently used. */
+function touchCacheEntry(key: string): void {
+  const entry = cache.get(key)
+  if (!entry) return
+  cache.delete(key)
+  cache.set(key, entry)
+}
+
+function evictLeastRecentlyUsed(): void {
+  while (cache.size > maxEntries) {
+    const oldestKey = cache.keys().next().value as string
+    const oldest = cache.get(oldestKey)
+    if (oldest) clearTimeout(oldest.gcTimer)
+    cache.delete(oldestKey)
+  }
+}
+
+/**
+ * Overrides the cache bound (defaults to `QUERY_CACHE_TTLS.MAX_ENTRIES`).
+ * Shrinking it evicts least recently used entries immediately. Intended for
+ * tests and for tuning at app start.
+ */
+export function setApiQueryCacheMaxEntries(limit: number): void {
+  maxEntries = Math.max(1, Math.floor(limit))
+  evictLeastRecentlyUsed()
+}
+
+/** Number of entries currently cached. */
+export function getApiQueryCacheSize(): number {
+  return cache.size
+}
+
+/** Whether `path` (with optional identity scope) is cached. Does not touch LRU order. */
+export function hasApiQueryCacheEntry(path: string, identityKey?: string): boolean {
+  return cache.has(makeCacheKey(path, identityKey))
+}
+
+function isAbortLikeError(err: unknown): boolean {
+  return (
+    (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
+  )
 }
 
 function setCacheEntry<T>(
@@ -32,7 +88,9 @@ function setCacheEntry<T>(
   const gcTimer = setTimeout(() => {
     cache.delete(key)
   }, gcTimeMs)
+  cache.delete(key)
   cache.set(key, { data, lastUpdated: Date.now(), ttlMs, gcTimer })
+  evictLeastRecentlyUsed()
 }
 
 function isCacheFresh(key: string, staleTimeMs: number): boolean {
@@ -63,9 +121,22 @@ function makeCacheKey(path: string, identityKey?: string): string {
 
 // ── Public API ──────────────────────────────────────────────────────────────
 
-export interface UseApiQueryOptions {
+export interface UseApiQueryOptions<T = unknown> {
   /** Set `false` to skip the initial fetch. Default `true`. */
   enabled?: boolean
+  /** Response validator passed through to `apiFetch` (see `ApiFetchOptions.validate`). */
+  validate?: ApiFetchOptions<T>['validate']
+  /**
+   * Maps the (validated, PII-scrubbed) response to the cached value. Throwing
+   * surfaces the error (an `ApiError` is kept as is) and nothing is cached.
+   */
+  transform?: (value: unknown) => T
+  /** Converts a non-`ApiError` failure into the `ApiError` exposed as `error`. */
+  mapError?: (error: unknown) => ApiError
+  /** Revalidate stale data when the browser reconnects. Default `true`. */
+  refetchOnReconnect?: boolean
+  /** Revalidate stale data when the tab becomes visible. Default `true`. */
+  refetchOnWindowFocus?: boolean
   /** Time in ms before cached data is considered stale. */
   staleTimeMs?: number
   /** Time in ms before stale cached data is no longer served. */
@@ -106,15 +177,20 @@ export interface UseApiQueryResult<T> {
  */
 export function useApiQuery<T>(
   path: string,
-  options: UseApiQueryOptions = {}
+  options: UseApiQueryOptions<T> = {}
 ): UseApiQueryResult<T> {
   const {
     enabled = true,
+    refetchOnReconnect = true,
+    refetchOnWindowFocus = true,
     staleTimeMs = QUERY_CACHE_TTLS.STALE_TIME_MS,
     ttlMs = QUERY_CACHE_TTLS.DEFAULT_TTL_MS,
     gcTimeMs = QUERY_CACHE_TTLS.GC_TIME_MS,
     identityKey,
   } = options
+  // Callbacks are read through a ref so inline functions do not re-trigger fetches.
+  const callbacksRef = useRef({ validate: options.validate, transform: options.transform, mapError: options.mapError })
+  callbacksRef.current = { validate: options.validate, transform: options.transform, mapError: options.mapError }
   const queryKey = makeCacheKey(path, identityKey)
 
   const [dataState, setDataState] = useState<{ key: string; value: T } | undefined>(() => {
@@ -131,6 +207,7 @@ export function useApiQuery<T>(
   const mountedRef = useRef(true)
   const runIdRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
+  const lastFocusRefetchRef = useRef<number | null>(null)
   const pathRef = useRef(path)
   pathRef.current = path
   const identityKeyRef = useRef(identityKey)
@@ -156,6 +233,7 @@ export function useApiQuery<T>(
       if (!bypassCache) {
         const cached = evictIfExpired<T>(currentQueryKey)
         if (cached && isCacheFresh(currentQueryKey, staleTimeMs)) {
+          touchCacheEntry(currentQueryKey)
           setDataState({ key: currentQueryKey, value: cached.data })
           setStaleState({ key: currentQueryKey, value: false })
           setErrorState(undefined)
@@ -191,15 +269,19 @@ export function useApiQuery<T>(
       const identityEpoch =
         identityKeyRef.current === undefined ? undefined : getIdentityEpoch()
 
+      const { validate, transform, mapError } = callbacksRef.current
       try {
         const result = await apiFetch<T>(currentPath, {
           signal: controller.signal,
           ...(identityEpoch === undefined ? {} : { identityEpoch }),
+          ...(validate === undefined ? {} : { validate }),
         })
+        if (controller.signal.aborted) return
         // Keep the cache as a safe boundary: callers receive the same
         // sanitized value that is stored, so PII cannot leak through the
         // query hook before it reaches the cache.
-        const sanitized = scrubPII(result)
+        const scrubbed = scrubPII(result)
+        const sanitized = (transform ? transform(scrubbed) : scrubbed) as T
 
         if (mountedRef.current && currentRunId === runIdRef.current) {
           setDataState({ key: currentQueryKey, value: sanitized })
@@ -208,13 +290,18 @@ export function useApiQuery<T>(
           setErrorState(undefined)
         }
       } catch (err) {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted || isAbortLikeError(err)) return
         if (identityKeyRef.current !== undefined && err instanceof ApiSessionConflictError) return
 
         if (mountedRef.current && currentRunId === runIdRef.current) {
           setErrorState({
             key: currentQueryKey,
-            value: err instanceof ApiError ? err : new ApiError(0, String(err)),
+            value:
+              err instanceof ApiError
+                ? err
+                : mapError
+                  ? mapError(err)
+                  : new ApiError(0, String(err)),
           })
         }
       } finally {
@@ -223,7 +310,6 @@ export function useApiQuery<T>(
         }
       }
     },
-    [staleTimeMs, ttlMs, gcTimeMs, cacheKey]
     [staleTimeMs, ttlMs, gcTimeMs]
   )
 
@@ -237,6 +323,43 @@ export function useApiQuery<T>(
       setLoadingState({ key: queryKey, value: false })
     }
   }, [enabled, fetch, queryKey])
+
+  // Revalidate stale cache entries after reconnecting or returning to the tab.
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return
+
+    const refetchIfStale = () => {
+      if (isCacheFresh(queryKey, staleTimeMs)) return
+      void fetch(false)
+    }
+    const handleOnline = () => refetchIfStale()
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return
+      if (isCacheFresh(queryKey, staleTimeMs)) return
+
+      const now = Date.now()
+      if (
+        lastFocusRefetchRef.current !== null &&
+        now - lastFocusRefetchRef.current < FOCUS_REFETCH_THROTTLE_MS
+      ) {
+        return
+      }
+      lastFocusRefetchRef.current = now
+      void fetch(false)
+    }
+
+    if (refetchOnReconnect) window.addEventListener('online', handleOnline)
+    if (refetchOnWindowFocus) {
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
+
+    return () => {
+      if (refetchOnReconnect) window.removeEventListener('online', handleOnline)
+      if (refetchOnWindowFocus) {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+      }
+    }
+  }, [enabled, fetch, queryKey, refetchOnReconnect, refetchOnWindowFocus, staleTimeMs])
 
   const data = dataState?.key === queryKey ? dataState.value : undefined
   const error = errorState?.key === queryKey ? errorState.value : null

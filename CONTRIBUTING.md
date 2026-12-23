@@ -64,7 +64,9 @@ All scripts are defined in `package.json`. Run them from the repo root.
 | ----------------------- | ------------------------------------ | -------------------------------------------------------- |
 | `npm run dev`           | `vite`                               | Local development with HMR                               |
 | `npm run dev:reset`     | `node scripts/dev-reset.mjs`         | Clear browser local storage (dev server must be running) |
-| `npm run build`         | `tsc -b && vite build`               | Production bundle; also type-checks the whole project    |
+| `npm run build`         | `tsc -b && vite build`               | Production bundle                                        |
+| `npm run typecheck`     | four `tsc -p ... --noEmit` projects  | Type-check app, service worker, e2e specs and configs    |
+| `npm run typecheck:tests` | `tsc -p tsconfig.test.json --noEmit` | Type-check unit tests and stories                       |
 | `npm run preview`       | `vite preview`                       | Serve the production build locally                       |
 | `npm run test`          | `vitest run`                         | Run the full test suite once (CI mode)                   |
 | `npm run test:coverage` | `vitest run --coverage`              | Tests + per-file coverage report                         |
@@ -76,7 +78,7 @@ All scripts are defined in `package.json`. Run them from the repo root.
 Run type-checking on its own without bundling:
 
 ```bash
-npx tsc --noEmit
+npm run typecheck
 ```
 
 ---
@@ -170,7 +172,7 @@ Use this as the checklist in every pull request body. Reviewers will verify each
 ### Type safety and lint
 
 - [ ] `npm run lint` exits clean (zero errors).
-- [ ] `npm run build` or `npx tsc --noEmit` exits clean (zero type errors).
+- [ ] `npm run typecheck` exits clean (zero type errors).
 
 ### Formatting
 

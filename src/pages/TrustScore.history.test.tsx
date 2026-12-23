@@ -215,6 +215,8 @@ describe('TrustScore recent lookup regressions', () => {
 
     expect(await screen.findByRole('region', { name: /^trust score result$/i })).toHaveTextContent('940')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('removes a single recent lookup, persists to storage, and moves focus to the next item', async () => {
     localStorage.setItem(
       RECENT_LOOKUPS_V1_KEY,

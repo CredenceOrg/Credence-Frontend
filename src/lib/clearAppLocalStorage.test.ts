@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearAppLocalStorage } from './clearAppLocalStorage'
 
-describe('clearAppLocalStorage', () => {
+describe('clearAppLocalStorage (deprecated alias of purgeSessionStorage)', () => {
   beforeEach(() => {
     localStorage.clear()
   })
@@ -11,19 +11,27 @@ describe('clearAppLocalStorage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('clears all items from localStorage', () => {
+  it('removes session keys but keeps device preferences and foreign keys', () => {
     localStorage.setItem('credence:settings', JSON.stringify({ theme: 'dark' }))
     localStorage.setItem('credence:onboarding:step', '3')
+    localStorage.setItem('credence:wallet-session', '{}')
     localStorage.setItem('other-key', 'keep-me')
     clearAppLocalStorage()
-    expect(localStorage.getItem('credence:settings')).toBeNull()
-    expect(localStorage.getItem('credence:onboarding:step')).toBeNull()
-    expect(localStorage.getItem('other-key')).toBeNull()
-    expect(localStorage.length).toBe(0)
+    expect(localStorage.getItem('credence:settings')).toBe(JSON.stringify({ theme: 'dark' }))
+    expect(localStorage.getItem('credence:onboarding:step')).toBe('3')
+    expect(localStorage.getItem('credence:wallet-session')).toBeNull()
+    expect(localStorage.getItem('other-key')).toBe('keep-me')
   })
 
-  it('does not throw when localStorage.clear throws', () => {
-    vi.spyOn(Storage.prototype, 'clear').mockImplementation(() => {
+  it('never wipes all of localStorage', () => {
+    const clear = vi.spyOn(Storage.prototype, 'clear')
+    clearAppLocalStorage()
+    expect(clear).not.toHaveBeenCalled()
+  })
+
+  it('does not throw when storage removal throws', () => {
+    localStorage.setItem('credence:wallet-session', '{}')
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new DOMException('Storage unavailable')
     })
     expect(() => clearAppLocalStorage()).not.toThrow()

@@ -15,7 +15,7 @@ const FIXTURE_TRANSACTIONS: Transaction[] = [
   },
   {
     id: 'tx-pending-1',
-    type: 'top_up',
+    type: 'bond',
     amountUsdc: 100,
     status: 'pending',
     timestamp: '2026-01-16T09:30:00Z',

@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, it, expect, expectTypeOf } from 'vitest'
+import type * as api from '../api/types'
 import {
   EVENT_SCHEMA_VERSION,
   DOM_EVENTS,
@@ -19,6 +22,9 @@ import {
   type ToastEventPayload,
   type WalletEventPayload,
   type SettingsEventPayload,
+  type TransactionType,
+  type TransactionStatus,
+  type BondStatus,
 } from './index'
 
 describe('Centralized Event Schema Registry', () => {
@@ -78,6 +84,42 @@ describe('Centralized Event Schema Registry', () => {
     expect(WALLET_EVENTS.STATUSES.NETWORK_MISMATCH).toBe('network_mismatch')
 
     expect(SETTINGS_EVENTS.UPDATED).toBe('settings:updated')
+  })
+
+  describe('API parity', () => {
+    it('event-schema unions match generated API types', () => {
+      expectTypeOf<TransactionType>().toEqualTypeOf<api.TransactionType>()
+      expectTypeOf<TransactionStatus>().toEqualTypeOf<api.TransactionStatus>()
+      expectTypeOf<BondStatus>().toEqualTypeOf<api.BondStatus>()
+    })
+
+    it('event-schema values match enums declared in openapi.yaml', () => {
+      const specPath = resolve(process.cwd(), 'openapi.yaml')
+      const lines = readFileSync(specPath, 'utf8').split(/\r?\n/)
+
+      const specEnums: Record<string, string[]> = {}
+      for (let i = 0; i < lines.length; i++) {
+        const schemaMatch = /^ {4}(\w+):\s*$/.exec(lines[i])
+        if (!schemaMatch) continue
+        for (let j = i + 1; j < lines.length; j++) {
+          if (/^ {4}\S/.test(lines[j])) break
+          const enumMatch = /^\s+enum:\s*\[([^\]]*)\]\s*$/.exec(lines[j])
+          if (enumMatch) {
+            specEnums[schemaMatch[1]] = enumMatch[1].split(',').map((v) => v.trim())
+            break
+          }
+        }
+      }
+
+      const sorted = (values: string[]) => [...values].sort()
+      expect(sorted(specEnums.TransactionType)).toEqual(
+        sorted(Object.values(TRANSACTION_EVENTS.TYPES))
+      )
+      expect(sorted(specEnums.TransactionStatus)).toEqual(
+        sorted(Object.values(TRANSACTION_EVENTS.STATUSES))
+      )
+      expect(sorted(specEnums.BondStatus)).toEqual(sorted(Object.values(BOND_EVENTS.STATUSES)))
+    })
   })
 
   describe('Event Serialization and Deserialization', () => {

@@ -135,11 +135,15 @@ export default function ActionLauncher({
         onOpenKeyboardShortcuts()
         return
       }
+      if (item.action === 'open-whats-new') {
+        onOpenWhatsNew?.()
+        return
+      }
       if (item.to) {
         navigate(item.to)
       }
     },
-    [navigate, onClose, onOpenKeyboardShortcuts, updateRecent]
+    [navigate, onClose, onOpenKeyboardShortcuts, onOpenWhatsNew, updateRecent]
   )
 
   const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -261,3 +265,5 @@ export default function ActionLauncher({
     document.body
   )
 }
+
+

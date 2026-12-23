@@ -596,5 +596,10 @@
     "backToHome": "Back to Home",
     "goBack": "Go Back",
     "quickNavigation": "Quick Navigation"
+  },
+  "networkIndicator": {
+    "active": "Active network: {{network}}",
+    "mismatch": "Wallet on {{actual}}, app on {{expected}}",
+    "fix": "Change network in Settings"
   }
 }

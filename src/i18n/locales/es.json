@@ -338,5 +338,10 @@
     "backToHome": "Volver al inicio",
     "goBack": "Volver",
     "quickNavigation": "Navegación rápida"
+  },
+  "networkIndicator": {
+    "active": "Red activa: {{network}}",
+    "mismatch": "Cartera en {{actual}}, aplicación en {{expected}}",
+    "fix": "Cambiar red en Ajustes"
   }
 }

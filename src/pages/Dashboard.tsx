@@ -103,6 +103,9 @@ export default function Dashboard() {
     window.localStorage.setItem(ONBOARDING_COMPLETION_STORAGE_KEY, new Date().toISOString())
     setOnboardingCompleted(true)
     setShowOnboarding(false)
+    // Focus the first widget heading when tour completes/skips
+    const firstWidgetHeading = document.querySelector('.dashboard__widget:first-child h2')
+    if (firstWidgetHeading) firstWidgetHeading.focus()
   }
 
   const skipOnboarding = () => {
@@ -427,18 +430,24 @@ export default function Dashboard() {
             <section
               className="dashboard__onboarding"
               aria-labelledby="dashboard-tour-title"
+              aria-modal="false"
               role="dialog"
-              aria-label={t('dashboard.tour.ariaLabel')}
+              onKeyDown={(e) => e.key === 'Escape' && skipOnboarding()}
             >
-              <div className="dashboard__onboardingHeader">
+              <div className="dashboard__onboardingHeader"
+                tabIndex={-1}
+                id="dashboard-tour-title"
+              >
                 <div>
                   <p className="dashboard__onboardingEyebrow">{t('dashboard.tour.eyebrow')}</p>
-                  <h2 id="dashboard-tour-title" className="dashboard__onboardingTitle">
+                  <h2
+                    className="dashboard__onboardingTitle"
+                  >
                     {t(`dashboard.onboarding.${currentOnboardingStep.key}.title`)}
                   </h2>
                 </div>
                 <span className="dashboard__onboardingProgress">
-                  {onboardingStep + 1}/{onboardingSteps.length}
+                  {t('dashboard.tour.progress', { current: onboardingStep + 1, total: onboardingSteps.length })}
                 </span>
               </div>
               <p className="dashboard__onboardingDescription">{t(`dashboard.onboarding.${currentOnboardingStep.key}.description`)}</p>
@@ -464,6 +473,12 @@ export default function Dashboard() {
               </div>
             </section>
           )}
+          useEffect(() => {
+            const titleRef = useRef<HTMLHeadingElement>(null)
+            useEffect(() => {
+              if (titleRef.current) titleRef.current.focus()
+            }, [onboardingStep])
+          }, [showOnboarding])
 
           <div className="dashboard__grid">
             {orderedWidgets.map((widget) => (

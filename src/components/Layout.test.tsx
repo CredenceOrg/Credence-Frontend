@@ -5,6 +5,21 @@ import Layout from './Layout'
 import { SettingsProvider } from '../context/SettingsContext'
 import { KEYBOARD_SHORTCUTS } from '../data/keyboardShortcuts'
 
+const mockMarkAllRead = vi.fn()
+const mockRefetch = vi.fn()
+vi.mock('../hooks/useProductUpdates', () => ({
+  useProductUpdates: () => ({
+    updates: [
+      { id: '2026-03-01-test', date: '2026-03-01', title: 'Test update', description: 'Desc', tag: 'feature' },
+    ],
+    unreadCount: 2,
+    isLoading: false,
+    error: null,
+    markAllRead: mockMarkAllRead,
+    refetch: mockRefetch,
+  }),
+}))
+
 // Mock matchMedia for JSDOM
 beforeAll(() => {
   // jsdom does not implement scroll positioning (BackToTop / skip link).
@@ -57,6 +72,27 @@ describe('Layout Integration', () => {
     expect(screen.getByRole('button', { name: /open keyboard shortcuts/i })).toHaveAccessibleName(
       /open keyboard shortcuts/i
     )
+  })
+
+  it('renders whats new button and opens the changelog drawer', () => {
+    renderLayout()
+    const trigger = screen.getByRole('button', { name: /what'?s new/i })
+    expect(trigger).toBeInTheDocument()
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(screen.getByText('2')).toBeInTheDocument()
+
+    fireEvent.click(trigger)
+    expect(screen.getByRole('dialog', { name: /what'?s new/i })).toBeInTheDocument()
+    expect(mockMarkAllRead).toHaveBeenCalled()
+  })
+
+  it('returns focus to the whats new button when the drawer closes', () => {
+    renderLayout()
+    const trigger = screen.getByRole('button', { name: /what'?s new/i })
+    fireEvent.click(trigger)
+    const closeButtons = screen.getAllByRole('button', { name: /close/i })
+    fireEvent.click(closeButtons[0])
+    expect(trigger).toHaveFocus()
   })
 
   it('renders theme toggle button', () => {
@@ -442,3 +478,6 @@ describe('Layout theme shortcut (T)', () => {
     expect(entry?.keys).toEqual(['T'])
   })
 })
+
+
+

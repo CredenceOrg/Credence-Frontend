@@ -1,13 +1,10 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
-import Attestations from './Attestations'
-import { truncateAddress } from '../lib/stellar'
 import Attestations, { formatTimestamp } from './Attestations'
+import { truncateAddress } from '../lib/stellar'
 import { clearApiQueryCache } from '../hooks/useApiQuery'
 import { resetIdempotentOperationStore } from '../lib/idempotentOperation'
 import { ApiError } from '../api/client'
@@ -128,7 +125,10 @@ const SAMPLE_ATTESTATIONS: Attestation[] = [
   },
 ]
 
-const renderInRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>)
+const renderInRouter = (
+  ui: ReactElement,
+  options: { initialEntries?: string[] } = {}
+) => render(<MemoryRouter initialEntries={options.initialEntries}>{ui}</MemoryRouter>)
 
 async function submitAttestation() {
   const user = userEvent.setup()
@@ -218,17 +218,18 @@ describe('Attestations page', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('listitem')).toHaveLength(6)
     })
+    await waitFor(() => {
+      const postCall = apiFetchMock.mock.calls.find(
+        ([path, opts]) => path === '/attestations' && opts?.method === 'POST'
+      )
+      expect(postCall).toBeDefined()
+      expect(postCall?.[1]?.idempotencyKey).toMatch(/^att-/)
+    })
 
-    const postCall = apiFetchMock.mock.calls.find(
-      ([path, opts]) => path === '/attestations' && opts?.method === 'POST'
-    )
-    expect(postCall).toBeDefined()
-    expect(postCall?.[1]?.idempotencyKey).toMatch(/^att-/)
-
-    await user.click(screen.getAllByRole('button', { name: /show details/i })[0]!)
-    const actor = document.querySelector('.activity-row__actor')
-    expect(actor?.textContent).toContain(truncateAddress(WALLET_ADDRESS))
-    expect(actor?.textContent).not.toContain('Current User')
+    await user.click(screen.getAllByRole('button', { name: /view details/i })[0]!)
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent(truncateAddress(WALLET_ADDRESS))
+    expect(dialog).not.toHaveTextContent('Current User')
   })
 
   it('falls back to the translated label when disconnected', async () => {
@@ -241,7 +242,28 @@ describe('Attestations page', () => {
     })
 
     await user.click(screen.getAllByRole('button', { name: /view details/i })[0]!)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Current User')
+  })
+
+  it('shows attestation-specific empty state when filter yields no results', async () => {
+    apiFetchMock.mockResolvedValue({ items: SAMPLE_ATTESTATIONS.slice(0, 1) })
+    const user = userEvent.setup()
+    renderInRouter(<Attestations />)
+    await screen.findByRole('list', { name: /recent timeline events/i })
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /filter attestations/i }),
+      'warning'
+    )
+
+    expect(
+      screen.getByRole('heading', { name: /no attestations match this status/i })
+    ).toBeInTheDocument()
+    expect(screen.getByText(/try viewing all attestations/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /view all attestations/i }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('stores new activity timestamps as ISO values', async () => {
@@ -282,6 +304,9 @@ describe('Attestations page', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('listitem')).toHaveLength(6)
     })
+    await waitFor(() => {
+      expect(typeof rejectPost).toBe('function')
+    })
 
     // Server rejects the submission
     rejectPost(new ApiError(500, 'Submission failed on server'))
@@ -300,6 +325,8 @@ describe('Attestations page', () => {
 
     expect(await screen.findByText('Service unavailable')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+
   it('opens the detail drawer on click and returns focus on Escape', async () => {
     const user = userEvent.setup()
     renderInRouter(<Attestations />)
@@ -308,15 +335,18 @@ describe('Attestations page', () => {
     const firstButton = screen.getAllByRole('button', { name: /view details/i })[0]!
     await user.click(firstButton)
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('dialog')
     expect(dialog).toBeInTheDocument()
     expect(dialog).toHaveTextContent('Identity evidence package uploaded and signed for review.')
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
 
     await user.keyboard('{Escape}')
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
-    expect(firstButton).toHaveFocus()
+    await waitFor(() => {
+      expect(firstButton).toHaveFocus()
+    })
   })
 
   it('reopens the drawer from ?attestation=<id> deep-link and shows notice for unknown id', async () => {
@@ -326,7 +356,8 @@ describe('Attestations page', () => {
 
     cleanup()
     renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=does-not-exist'] })
-    expect(await screen.findByRole('status')).toHaveTextContent('does-not-exist')
+    const notice = await screen.findByText(/does-not-exist/)
+    expect(notice).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -368,7 +399,6 @@ describe('Attestations page', () => {
     })
     expect(screen.queryByRole('button', { name: /load older/i })).not.toBeInTheDocument()
   })
-})
 })
 
 describe('formatTimestamp', () => {
@@ -387,10 +417,6 @@ describe('formatTimestamp', () => {
     const localeSpy = vi.spyOn(Date.prototype, 'toLocaleDateString')
 
     const result = formatTimestamp()
-    // Panel is hidden — use queryByTestId since CopyableHash is not mocked here
-    expect(screen.queryByTestId('copyable-hash')).not.toBeInTheDocument()
-    const expandBtn = screen.getAllByRole('button', { expanded: false })[0]!
-    fireEvent.click(expandBtn)
 
     expect(localeSpy).toHaveBeenCalledWith(
       undefined,
@@ -408,73 +434,5 @@ describe('formatTimestamp', () => {
     )
     expect(result).toContain('23:45')
     expect(result.endsWith(' UTC')).toBe(true)
-  it('opens the detail drawer on click and returns focus on Escape', async () => {
-    const user = userEvent.setup()
-    renderInRouter(<Attestations />)
-    await screen.findByRole('list', { name: /recent timeline events/i })
-
-    const firstButton = screen.getAllByRole('button', { name: /view details/i })[0]!
-    await user.click(firstButton)
-
-    const dialog = screen.getByRole('dialog')
-    expect(dialog).toBeInTheDocument()
-    expect(dialog).toHaveTextContent('Identity evidence package uploaded and signed for review.')
-
-    await user.keyboard('{Escape}')
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-    expect(firstButton).toHaveFocus()
   })
-
-  it('reopens the drawer from ?attestation=<id> deep-link and shows notice for unknown id', async () => {
-    renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=att-002'] })
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Signature payload differed from expected checksum for one field.')
-
-    cleanup()
-    renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=does-not-exist'] })
-    expect(await screen.findByRole('status')).toHaveTextContent('does-not-exist')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  it('loads older attestations via cursor until nextCursor is absent', async () => {
-    const user = userEvent.setup()
-    apiFetchMock.mockImplementation(async (path: string) => {
-      if (path.includes('cursor=cursor-1')) {
-        return {
-          items: [
-            {
-              id: 'att-older-1',
-              subject: WALLET_ADDRESS,
-              type: 'identity',
-              evidence: 'Older attestation evidence',
-              actor: 'Validator Node 99',
-              status: 'accepted',
-              createdAt: '2026-04-01T10:00:00.000Z',
-              meta: 'Tx 0xolder',
-            },
-          ],
-          nextCursor: null,
-        }
-      }
-      return {
-        items: SAMPLE_ATTESTATIONS,
-        nextCursor: 'cursor-1',
-      }
-    })
-
-    renderInRouter(<Attestations />)
-    await screen.findByRole('list', { name: /recent timeline events/i })
-    expect(screen.getAllByRole('listitem')).toHaveLength(SAMPLE_ATTESTATIONS.length)
-
-    const loadOlderBtn = screen.getByRole('button', { name: /load older/i })
-    await user.click(loadOlderBtn)
-
-    await waitFor(() => {
-      expect(screen.getAllByRole('listitem')).toHaveLength(SAMPLE_ATTESTATIONS.length + 1)
-    })
-    expect(screen.queryByRole('button', { name: /load older/i })).not.toBeInTheDocument()
-  })
-})
 })

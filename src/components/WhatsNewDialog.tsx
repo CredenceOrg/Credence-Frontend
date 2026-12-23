@@ -1,4 +1,12 @@
 import { useCallback, useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
+import { useFocusTrap } from '../hooks/useFocusTrap'
+import { useProductUpdates } from '../hooks/useProductUpdates'
+import { useScrollPreserver } from '../hooks/useScrollPreserver'
+import i18n from '../i18n/config'
+import { resolveIntlLocale, useLocaleFormatters } from '../i18n/useLocaleFormatters'
+import { formatDate as formatIntlDate } from '../lib/format'
 import { useProductUpdates } from '../hooks/useProductUpdates'
 import type { ProductUpdate } from '../data/productUpdates'
 import Button from './Button'
@@ -22,7 +30,7 @@ const TAG_LABELS: Record<ProductUpdate['tag'], string> = {
   fix: 'Fixed',
 }
 
-export function formatDate(isoDate: string): string {
+export function formatDate(isoDate: string, locale?: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`)
   // A malformed feed entry must not crash the drawer (or surface the literal
   // "Invalid Date"): fall back to the raw value so the failure is diagnosable.
@@ -38,12 +46,7 @@ export function formatDate(isoDate: string): string {
   ) {
     return isoDate
   }
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
+  return formatIntlDate(date, 'long', locale ?? resolveIntlLocale(i18n.language), 'UTC')
 }
 
 /**
@@ -55,10 +58,29 @@ export function formatDate(isoDate: string): string {
  * - Escape and backdrop click close the drawer.
  * - Marks all updates as read on open, clearing the notification badge and persisting state.
  */
-export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsNewDialogProps) {
+export default function WhatsNewDialog({
+  open,
+  onClose,
+  returnFocusRef,
+  updates: updatesProp,
+  unreadCount: unreadCountProp,
+  isLoading: isLoadingProp,
+  error: errorProp,
+  markAllRead: markAllReadProp,
+  refetch: refetchProp,
+}: WhatsNewDialogProps) {
+  const { t } = useTranslation()
   const titleId = useId()
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const { updates, unreadCount, isLoading, error, markAllRead, refetch } = useProductUpdates()
+  const { locale } = useLocaleFormatters()
+  const local = useProductUpdates()
+  const updates = updatesProp ?? local.updates
+  const unreadCount = unreadCountProp ?? local.unreadCount
+  const isLoading = isLoadingProp ?? local.isLoading
+  const error = errorProp ?? local.error
+  const markAllRead = markAllReadProp ?? local.markAllRead
+  const refetch = refetchProp ?? local.refetch
 
   const handleClose = useCallback(() => onClose(), [onClose])
 
@@ -102,13 +124,13 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
         {isLoading && updates.length === 0 ? (
           <div className="whats-new-dialog__loading" role="status" aria-live="polite">
             <div className="whats-new-dialog__spinner" />
-            <p>Loading changelog...</p>
+            <p>{t('whatsNew.loading')}</p>
           </div>
         ) : error && updates.length === 0 ? (
           <div className="whats-new-dialog__error" role="alert">
-            <p>Unable to load product updates.</p>
+            <p>{t('whatsNew.loadError')}</p>
             <Button type="button" variant="secondary" onClick={refetch}>
-              Retry
+              {t('whatsNew.retry')}
             </Button>
           </div>
         ) : (
@@ -130,7 +152,7 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
                     {TAG_LABELS[update.tag] ?? update.tag}
                   </span>
                   <time className="whats-new-dialog__date" dateTime={update.date}>
-                    {formatDate(update.date)}
+                    {formatDate(update.date, locale)}
                   </time>
                 </div>
                 <p className="whats-new-dialog__item-title">{update.title}</p>
@@ -142,7 +164,7 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
 
         <footer className="whats-new-dialog__footer">
           <Button type="button" variant="secondary" onClick={handleClose}>
-            Close
+            {t('common.close')}
           </Button>
         </footer>
     </Modal>
@@ -151,3 +173,9 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
 
 /** Alias export for ChangelogDrawer to provide descriptive component name. */
 export const ChangelogDrawer = WhatsNewDialog
+
+
+
+
+
+

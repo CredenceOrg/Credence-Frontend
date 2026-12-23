@@ -126,7 +126,12 @@ export class HorizonError extends Error {
 }
 
 function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === 'AbortError'
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  )
 }
 
 async function fetchHorizon(url: string, init?: RequestInit): Promise<Response> {
@@ -259,4 +264,190 @@ export async function submitTransaction(
   }
 
   return payload.hash
+}
+
+// ---------------------------------------------------------------------------
+// Transaction detail (issue #1628)
+// ---------------------------------------------------------------------------
+
+const MAX_HORIZON_DETAIL_BYTES = 512 * 1024
+const MAX_HORIZON_OPERATIONS = 100
+
+export interface HorizonTransactionOperation {
+  id: string
+  type: string
+  typeI?: number
+  sourceAccount?: string
+  from?: string
+  to?: string
+  amount?: string
+  assetType?: string
+  assetCode?: string
+  assetIssuer?: string
+  startingBalance?: string
+  transactionSuccessful?: boolean
+  createdAt?: string
+}
+
+export type HorizonTransactionDetail =
+  | {
+      status: 'found'
+      hash: string
+      successful: boolean
+      ledger: number
+      createdAt: string
+      feeCharged: string
+      maxFee: string
+      sourceAccount: string
+      memoType: string
+      memo?: string
+      operationCount: number
+      operations: HorizonTransactionOperation[]
+    }
+  | { status: 'notFound' }
+
+async function readBoundedHorizonJson(response: Response): Promise<unknown> {
+  const contentLength = response.headers.get('content-length')
+  if (contentLength !== null) {
+    const declaredBytes = Number(contentLength)
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_HORIZON_DETAIL_BYTES) {
+      throw new HorizonError(
+        response.status,
+        'Horizon response exceeded maximum allowed size.'
+      )
+    }
+  }
+
+  const text = await response.text()
+  if (text.length > MAX_HORIZON_DETAIL_BYTES) {
+    throw new HorizonError(
+      response.status,
+      'Horizon response exceeded maximum allowed size.'
+    )
+  }
+
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    throw new HorizonError(response.status, 'Horizon returned malformed JSON.')
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseHorizonOperation(raw: unknown, status: number): HorizonTransactionOperation {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.type !== 'string') {
+    throw new HorizonError(status, 'Horizon returned a malformed operation record.')
+  }
+
+  return {
+    id: raw.id,
+    type: raw.type,
+    typeI: typeof raw.type_i === 'number' ? raw.type_i : undefined,
+    sourceAccount: typeof raw.source_account === 'string' ? raw.source_account : undefined,
+    from: typeof raw.from === 'string' ? raw.from : undefined,
+    to: typeof raw.to === 'string' ? raw.to : undefined,
+    amount: typeof raw.amount === 'string' ? raw.amount : undefined,
+    assetType: typeof raw.asset_type === 'string' ? raw.asset_type : undefined,
+    assetCode: typeof raw.asset_code === 'string' ? raw.asset_code : undefined,
+    assetIssuer: typeof raw.asset_issuer === 'string' ? raw.asset_issuer : undefined,
+    startingBalance:
+      typeof raw.starting_balance === 'string' ? raw.starting_balance : undefined,
+    transactionSuccessful:
+      typeof raw.transaction_successful === 'boolean' ? raw.transaction_successful : undefined,
+    createdAt: typeof raw.created_at === 'string' ? raw.created_at : undefined,
+  }
+}
+
+/**
+ * Fetches full Horizon details and operations for a single transaction hash.
+ *
+ * Returns `{ status: 'notFound' }` on HTTP 404 (still pending or unknown).
+ * Throws `HorizonError` on HTTP failures, oversized responses, or malformed JSON.
+ */
+export async function getTransactionDetail(
+  hash: string,
+  network: CredenceNetwork,
+  signal?: AbortSignal
+): Promise<HorizonTransactionDetail> {
+  if (typeof window === 'undefined') return { status: 'notFound' }
+
+  const trimmedHash = hash.trim()
+  if (!trimmedHash) {
+    throw new HorizonError(400, 'Transaction hash is required.')
+  }
+
+  const baseUrl = `${HORIZON_URLS[network]}/transactions/${encodeURIComponent(trimmedHash)}`
+  const txResponse = await fetchHorizon(baseUrl, { signal })
+
+  if (txResponse.status === 404) {
+    return { status: 'notFound' }
+  }
+
+  if (!txResponse.ok) {
+    throw new HorizonError(
+      txResponse.status,
+      `Horizon transaction lookup failed (${txResponse.status}).`
+    )
+  }
+
+  const txPayload = await readBoundedHorizonJson(txResponse)
+  if (
+    !isRecord(txPayload) ||
+    typeof txPayload.hash !== 'string' ||
+    typeof txPayload.successful !== 'boolean' ||
+    typeof txPayload.ledger !== 'number' ||
+    typeof txPayload.created_at !== 'string' ||
+    typeof txPayload.fee_charged !== 'string' ||
+    typeof txPayload.source_account !== 'string' ||
+    typeof txPayload.memo_type !== 'string' ||
+    typeof txPayload.operation_count !== 'number'
+  ) {
+    throw new HorizonError(txResponse.status, 'Horizon returned an invalid transaction payload.')
+  }
+
+  const opsResponse = await fetchHorizon(
+    `${baseUrl}/operations?limit=${MAX_HORIZON_OPERATIONS}`,
+    { signal }
+  )
+
+  if (!opsResponse.ok) {
+    throw new HorizonError(
+      opsResponse.status,
+      `Horizon operations lookup failed (${opsResponse.status}).`
+    )
+  }
+
+  const opsPayload = await readBoundedHorizonJson(opsResponse)
+  if (
+    !isRecord(opsPayload) ||
+    !isRecord(opsPayload._embedded) ||
+    !Array.isArray(opsPayload._embedded.records)
+  ) {
+    throw new HorizonError(
+      opsResponse.status,
+      'Horizon returned an invalid operations payload.'
+    )
+  }
+
+  const operations = opsPayload._embedded.records
+    .slice(0, MAX_HORIZON_OPERATIONS)
+    .map((record) => parseHorizonOperation(record, opsResponse.status))
+
+  return {
+    status: 'found',
+    hash: txPayload.hash,
+    successful: txPayload.successful,
+    ledger: txPayload.ledger,
+    createdAt: txPayload.created_at,
+    feeCharged: txPayload.fee_charged,
+    maxFee: typeof txPayload.max_fee === 'string' ? txPayload.max_fee : txPayload.fee_charged,
+    sourceAccount: txPayload.source_account,
+    memoType: txPayload.memo_type,
+    memo: typeof txPayload.memo === 'string' ? txPayload.memo : undefined,
+    operationCount: txPayload.operation_count,
+    operations,
+  }
 }

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import '../i18n/config'
 import Disclaimer from './Disclaimer'
 
 const meta: Meta<typeof Disclaimer> = {

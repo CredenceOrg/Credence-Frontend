@@ -546,6 +546,16 @@
       "actionDisabled": "Action disabled. Type {{phrase}} to enable."
     }
   },
+  "session": {
+    "timeout": {
+      "title": "Session Timeout Warning",
+      "countdownMessage": "Your session will expire in {{seconds}} seconds due to inactivity.",
+      "stayLoggedIn": "Stay logged in",
+      "securityWarning": "For your security, you are automatically logged out after a period of inactivity. Any unsaved changes may be lost.",
+      "extensionError": "Unable to extend your session. Please retry or sign out.",
+      "announceCountdown": "Session will expire in {{seconds}} seconds."
+    }
+  },
   "activityTimeline": {
     "identityAttestation": "Identity Attestation",
     "peerVouch": "Peer Vouch",

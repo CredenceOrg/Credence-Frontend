@@ -64,6 +64,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [showWarning, setShowWarning] = useState(false)
   const [showReauthPrompt, setShowReauthPrompt] = useState(false)
   const [lastReauthTime, setLastReauthTime] = useState<number | null>(null)
+  const [warningExpiresAt, setWarningExpiresAt] = useState<number>(0)
   const logoutGenRef = useRef(0)
   const latestWalletRef = useRef(wallet)
   latestWalletRef.current = wallet
@@ -277,6 +278,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     onIdle: () => {
       if (wallet.isConnected) {
         setShowWarning(true)
+        setWarningExpiresAt(Date.now() + WARNING_THRESHOLD_MS)
       }
     },
     onActivity: () => {
@@ -307,7 +309,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       {children}
       <SessionTimeoutDialog
         open={showWarning}
-        timeLeftSeconds={60}
+        expiresAt={warningExpiresAt}
         onStayLoggedIn={handleStayLoggedIn}
         onLogout={handleLogout}
       />

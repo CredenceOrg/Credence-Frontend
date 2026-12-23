@@ -9,6 +9,18 @@ const VIEWPORTS = {
 
 const THEMES = ['light', 'dark'] as const
 
+const BOND_DETAIL_FIXTURE_PATH = '/bond/bond-1'
+const AUDIT_PATHS = [...A11Y_AUDIT_PATHS, BOND_DETAIL_FIXTURE_PATH] as const
+
+const BOND_DETAIL_FIXTURE = {
+  id: 'bond-1',
+  borrower: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  amount: '1000.00',
+  asset: 'USDC',
+  status: 'active',
+  createdAt: '2026-06-23T12:00:00Z',
+  maturesAt: '2099-07-23T12:00:00Z',
+}
 const FIXTURE_TX_HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const TX_DETAIL_AUDIT_PATH = `/transactions/${FIXTURE_TX_HASH}`
 const AUDIT_PATHS = [...A11Y_AUDIT_PATHS, TX_DETAIL_AUDIT_PATH]
@@ -20,6 +32,7 @@ const WALLET_ROUTES = new Set([
   '/dashboard',
   '/bond',
   '/bond/new',
+  BOND_DETAIL_FIXTURE_PATH,
   '/trust',
   '/attestations',
   '/transactions',
@@ -112,6 +125,12 @@ test.describe('whole-route axe accessibility', () => {
                 },
               })
           )
+
+          if (path === BOND_DETAIL_FIXTURE_PATH) {
+            await page.route('**/bonds/bond-1', (route) =>
+              route.fulfill({ json: BOND_DETAIL_FIXTURE })
+            )
+          }
 
           await page.goto(path)
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

@@ -13,7 +13,10 @@ export interface paths {
     get: operations["getTrustScore"];
   };
   "/trust-score/{address}/history": {
-    /** Retrieve trust score history for a Stellar address */
+    /**
+     * Retrieve trust score history for a Stellar address
+     * @description Returns chronological trust-score observations for the given Stellar public key. The list is oldest-first and may be empty.
+     */
     get: operations["getTrustScoreHistory"];
   };
   "/transactions": {
@@ -94,14 +97,24 @@ export interface components {
     };
     /** @description A historical trust-score observation. */
     TrustScoreHistoryPoint: {
-      /** @description Numeric trust score at the observation time. */
+      /**
+       * @description Numeric trust score at the observation time.
+       * @example 720
+       */
       score: number;
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp of the score observation.
+       * @example 2026-06-29T10:00:00Z
+       */
       recordedAt: string;
     };
     /** @description Historical trust-score observations for a Stellar address. */
     TrustScoreHistory: {
-      /** @description Stellar public key (G...) for this history. */
+      /**
+       * @description Stellar public key (G...) for this history.
+       * @example GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+       */
       address: string;
       /** @description Trust-score observations ordered oldest first. */
       points: components["schemas"]["TrustScoreHistoryPoint"][];
@@ -207,8 +220,29 @@ export interface components {
         "application/json": components["schemas"]["ApiMessageResponse"];
       };
     };
+    /** @description The request lacks valid wallet authorization. */
+    Unauthorized: {
+      content: {
+        "application/json": components["schemas"]["ApiMessageResponse"];
+      };
+    };
     /** @description The requested resource does not exist. */
     NotFound: {
+      content: {
+        "application/json": components["schemas"]["ApiMessageResponse"];
+      };
+    };
+    /** @description Rate limit exceeded. Retry after the delay in the Retry-After header. */
+    TooManyRequests: {
+      headers: {
+        "Retry-After": components["headers"]["RetryAfter"];
+      };
+      content: {
+        "application/json": components["schemas"]["ApiMessageResponse"];
+      };
+    };
+    /** @description Server error (500/503). Retry with backoff; the response carries no retry directive. */
+    ServerError: {
       content: {
         "application/json": components["schemas"]["ApiMessageResponse"];
       };
@@ -226,7 +260,10 @@ export interface components {
     LimitParam?: number;
   };
   requestBodies: never;
-  headers: never;
+  headers: {
+    /** @description Delay before retrying, as delta-seconds or an HTTP-date. The client (`apiFetch` via `retryAfterMsFromResponse`) turns this into `ApiRateLimitError.retryAfterMs` on 429 responses. */
+    RetryAfter: string;
+  };
   pathItems: never;
 }
 
@@ -255,9 +292,14 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
-  /** @description Retrieve trust score history for a Stellar address */
+  /**
+   * Retrieve trust score history for a Stellar address
+   * @description Returns chronological trust-score observations for the given Stellar public key. The list is oldest-first and may be empty.
+   */
   getTrustScoreHistory: {
     parameters: {
       path: {
@@ -273,6 +315,8 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /**
@@ -294,6 +338,9 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /**
@@ -315,6 +362,9 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /**
@@ -336,7 +386,10 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /** Update authenticated wallet settings */
@@ -352,6 +405,9 @@ export interface operations {
         content: never;
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
 }

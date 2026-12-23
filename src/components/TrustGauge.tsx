@@ -1,5 +1,5 @@
 import './TrustGauge.css'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   type TrustTier,
@@ -216,6 +216,19 @@ export default function TrustGauge({
   const sequenceRef = useRef(0)
   const lastEmittedRef = useRef<{ score: number; tier: TrustTier } | null>(null)
   const hasMountedRef = useRef(false)
+  const previousAnnouncedScoreRef = useRef(resolvedScore)
+  const [scoreAnnouncement, setScoreAnnouncement] = useState('')
+
+  useEffect(() => {
+    if (previousAnnouncedScoreRef.current === resolvedScore) {
+      return
+    }
+
+    previousAnnouncedScoreRef.current = resolvedScore
+    setScoreAnnouncement(
+      `Trust score changed to ${resolvedScore} of ${MAX_SCORE}, ${resolvedTier} tier`
+    )
+  }, [resolvedScore, resolvedTier])
 
   useEffect(() => {
     if (!hasMountedRef.current) {
@@ -333,15 +346,13 @@ export default function TrustGauge({
             {/* Main gauge container */}
             <div
               className="trust-gauge__container"
-        role="progressbar"
-        tabIndex={0}
-        aria-live="polite"
-        aria-atomic="true"
-        aria-valuenow={resolvedScore}
-        aria-valuemin={0}
-        aria-valuemax={MAX_SCORE}
-        aria-label={`Trust score: ${resolvedScore} out of ${MAX_SCORE}, ${resolvedTier} tier`}
-      >
+              role="meter"
+              aria-valuenow={resolvedScore}
+              aria-valuemin={0}
+              aria-valuemax={MAX_SCORE}
+              aria-valuetext={`${resolvedScore} of ${MAX_SCORE}, ${resolvedTier} tier`}
+              aria-label="Trust score"
+            >
         {/* Track background with tier divisions */}
         <div className="trust-gauge__track">
           {/* Tier threshold markers and fills */}
@@ -415,6 +426,10 @@ export default function TrustGauge({
           />
         </div>
       </div>
+
+      <span className="sr-only" role="status">
+        {scoreAnnouncement}
+      </span>
 
       {/* Score and tier display */}
       <div className="trust-gauge__stats">

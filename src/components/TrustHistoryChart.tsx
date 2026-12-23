@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { TrustScoreHistoryPoint } from '../api/types'
 import { useReducedMotion } from '../hooks/useReducedMotion'
+import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { MAX_SCORE } from '../lib/tiers'
 import { TIER_THRESHOLDS, tierForScore } from '../lib/tier'
 import './TrustHistoryChart.css'
@@ -15,12 +16,6 @@ const WIDTH = 720
 const HEIGHT = 260
 const PADDING = { top: 20, right: 24, bottom: 40, left: 48 }
 
-function formatDate(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
 export default function TrustHistoryChart({
   points,
   isLoading = false,
@@ -29,6 +24,11 @@ export default function TrustHistoryChart({
   const [showTable, setShowTable] = useState(false)
   const [activePoint, setActivePoint] = useState<number | null>(null)
   const reducedMotion = useReducedMotion()
+  const { date: formatLocaleDate } = useLocaleFormatters()
+  const formatDate = (value: string): string => {
+    const formatted = formatLocaleDate(value, 'medium')
+    return formatted === 'Invalid Date' ? value : formatted
+  }
   const titleId = useId()
   const descriptionId = useId()
   const tableId = useId()

@@ -22,11 +22,33 @@ registerRoute(
 registerRoute(
   ({ url }) => url.pathname.startsWith('/api/'),
   new NetworkFirst({
-    cacheName: 'api-cache',
+    cacheName: 'api-cache', // API_CACHE_NAME (declared below; keep in sync)
   })
 )
 
+/** Cache name used for API responses (NetworkFirst route above). */
+export const API_CACHE_NAME = 'api-cache'
+
+/** Message the app posts at session teardown (see lib/storageRegistry). */
+export const PURGE_API_CACHE_MESSAGE_TYPE = 'PURGE_API_CACHE'
+
 export function registerHandlers(scope: ServiceWorkerGlobalScope) {
+  ;(
+    scope as ServiceWorkerGlobalScope & {
+      addEventListener: (
+        type: 'message',
+        listener: (event: { data?: unknown; waitUntil?: (f: Promise<unknown>) => void }) => void,
+      ) => void
+    }
+  ).addEventListener('message', (event) => {
+    const data = event.data as { type?: unknown } | null | undefined
+    if (!data || data.type !== PURGE_API_CACHE_MESSAGE_TYPE) return
+    // Drop cached API responses so the next identity never sees the previous
+    // session's data offline.
+    const purge = caches.delete(API_CACHE_NAME).then(() => undefined)
+    if (typeof event.waitUntil === 'function') event.waitUntil(purge)
+  })
+
   ;(
     scope as ServiceWorkerGlobalScope & {
       addEventListener: (

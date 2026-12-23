@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AUTO_SAVE_DEFAULTS } from '../../config/autoSave'
 import type { AutoSaveStatus } from '../../hooks/useDebouncedAutoSave'
+import { useLocaleFormatters } from '../../i18n/useLocaleFormatters'
 import './AutoSaveIndicator.css'
 
 export interface AutoSaveIndicatorLabels {
@@ -43,12 +44,16 @@ export interface AutoSaveIndicatorProps {
   className?: string
 }
 
-function formatRelative(lastSavedAt: number, now: number): string {
+function formatRelative(
+  lastSavedAt: number,
+  now: number,
+  formatDateTime: (value: Date | string | number) => string
+): string {
   const diff = Math.max(0, now - lastSavedAt)
   if (diff < 5_000) return 'just now'
   if (diff < 60_000) return `${Math.floor(diff / 1_000)}s ago`
   if (diff < 60 * 60_000) return `${Math.floor(diff / 60_000)}m ago`
-  return new Date(lastSavedAt).toLocaleString()
+  return formatDateTime(lastSavedAt)
 }
 
 /**
@@ -80,6 +85,7 @@ export default function AutoSaveIndicator({
   ttlMs = AUTO_SAVE_DEFAULTS.PILL_TTL_MS,
   className,
 }: AutoSaveIndicatorProps) {
+  const { dateTime } = useLocaleFormatters()
   // Tick once every PILL_REFRESH_MS while in `saved` so relative-time labels
   // (`Saved 5s ago` → `Saved 6s ago`) stay accurate without forcing the
   // whole Settings page to manage its own timer.
@@ -114,7 +120,7 @@ export default function AutoSaveIndicator({
       </>
     )
   } else if (status === 'saved') {
-    const relative = formatRelative(lastSavedAt as number, now)
+    const relative = formatRelative(lastSavedAt as number, now, dateTime)
     body = <span className="auto-save-indicator__text">{labels.savedRelative(relative)}</span>
   } else if (status === 'queued') {
     body = (

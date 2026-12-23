@@ -69,6 +69,19 @@ describe('ErrorBoundary', () => {
       expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
     })
 
+    it('shows feedback when a reload is suppressed by the guard', () => {
+      window.sessionStorage.setItem('credence_chunk_reload_attempted', String(Date.now()))
+      render(
+        <ErrorBoundary>
+          <BadChild shouldThrow />
+        </ErrorBoundary>
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+
+      expect(screen.getByRole('status')).toHaveTextContent(/wait a moment/i)
+    })
+
     it('renders a "Go to home page" link', () => {
       render(
         <ErrorBoundary>

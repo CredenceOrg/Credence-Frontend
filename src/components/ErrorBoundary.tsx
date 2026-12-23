@@ -1,5 +1,6 @@
 import { Component, ReactNode } from 'react'
 import ErrorState from './states/ErrorState'
+import { reloadPageGuarded } from '../lib/lazyWithRetry'
 
 interface Props {
   children: ReactNode
@@ -10,6 +11,7 @@ interface Props {
 interface BoundaryState {
   hasError: boolean
   error: Error | null
+  reloadSuppressed: boolean
 }
 
 /**
@@ -23,10 +25,10 @@ interface BoundaryState {
  * Wire telemetry in componentDidCatch before shipping to production.
  */
 export default class ErrorBoundary extends Component<Props, BoundaryState> {
-  state: BoundaryState = { hasError: false, error: null }
+  state: BoundaryState = { hasError: false, error: null, reloadSuppressed: false }
 
   static getDerivedStateFromError(error: Error): BoundaryState {
-    return { hasError: true, error }
+    return { hasError: true, error, reloadSuppressed: false }
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
@@ -35,11 +37,17 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
   }
 
   private handleReset = (): void => {
-    this.setState({ hasError: false, error: null })
+    this.setState({ hasError: false, error: null, reloadSuppressed: false })
+  }
+
+  private handleReload = (): void => {
+    if (!reloadPageGuarded()) {
+      this.setState({ reloadSuppressed: true })
+    }
   }
 
   render(): ReactNode {
-    const { hasError, error } = this.state
+    const { hasError, error, reloadSuppressed } = this.state
     const { children, fallback } = this.props
 
     if (hasError && error) {
@@ -57,6 +65,27 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
           }}
         >
           <ErrorState type="generic" action={{ label: 'Try again', onClick: this.handleReset }} />
+          <button
+            type="button"
+            onClick={this.handleReload}
+            className="focus-visible"
+            style={{
+              marginTop: 'var(--credence-space-3)',
+              padding: '0.625rem var(--credence-space-5)',
+              background: 'transparent',
+              color: 'var(--credence-text-secondary)',
+              border: '1px solid currentColor',
+              borderRadius: 'var(--credence-radius-lg)',
+              fontWeight: 'var(--credence-font-weight-semibold)',
+              cursor: 'pointer',
+              fontSize: 'var(--credence-font-size-sm)',
+            }}
+          >
+            Reload
+          </button>
+          {reloadSuppressed && (
+            <p role="status">Please wait a moment before trying to reload again.</p>
+          )}
           <a
             href="/"
             style={{

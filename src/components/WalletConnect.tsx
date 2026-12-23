@@ -6,6 +6,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from './Button'
 import useCopyToClipboard from '../hooks/useCopyToClipboard'
 import { formatAddressForDisplay } from '../lib/stellar'
@@ -64,6 +65,7 @@ export default function WalletConnect({
   onDisconnect,
   className = '',
 }: WalletConnectProps) {
+  const { t } = useTranslation()
   const isControlled = controlledStatus !== undefined
 
   // Guard: uncontrolled mode is for Storybook / local demos only.
@@ -109,11 +111,11 @@ export default function WalletConnect({
     if (isControlled) return
 
     setInternalStatus('connecting')
-    setLiveMessage('Connecting wallet')
+    setLiveMessage(t('walletConnect.liveConnecting'))
     window.setTimeout(() => {
       setInternalAddress(WALLET_CONNECT_DEMO_ADDRESS)
       setInternalStatus('connected')
-      setLiveMessage('Wallet connected')
+      setLiveMessage(t('walletConnect.liveConnected'))
     }, 900)
   }, [isControlled, onConnect])
 
@@ -124,14 +126,14 @@ export default function WalletConnect({
       setInternalAddress('')
       setInternalStatus('disconnected')
     }
-    setLiveMessage('Wallet disconnected')
+    setLiveMessage(t('walletConnect.liveDisconnected'))
     queueMicrotask(() => triggerRef.current?.focus())
   }, [closeMenu, isControlled, onDisconnect])
 
   const handleCopy = useCallback(async () => {
     if (!address) return
     const ok = await copy(address)
-    setLiveMessage(ok ? 'Address copied to clipboard' : 'Unable to copy address')
+    setLiveMessage(ok ? t('walletConnect.liveCopied') : t('walletConnect.liveCopyFailed'))
   }, [address, copy])
 
   // Outside click
@@ -191,15 +193,15 @@ export default function WalletConnect({
           variant="primary"
           size="sm"
           isLoading={status === 'connecting'}
-          loadingText="Connecting…"
+          loadingText={t('walletConnect.connectingButton')}
           onClick={handleConnect}
           aria-label={
-            status === 'connecting' ? 'Connecting wallet' : 'Connect wallet'
+            status === 'connecting' ? t('walletConnect.connectAriaConnecting') : t('walletConnect.connectAriaDisconnected')
           }
           className="walletConnect__connectBtn"
           data-testid="wallet-connect-btn"
         >
-          Connect wallet
+          {t('walletConnect.connectButton')}
         </Button>
         <span className="sr-only" aria-live="polite" aria-atomic="true">
           {liveMessage}
@@ -226,7 +228,7 @@ export default function WalletConnect({
       >
         {/* Let the button derive its name from the visible address and balance.
             A separate aria-label can drift from those values and fail WCAG 2.5.3. */}
-        <span className="sr-only">Wallet menu for </span>
+        <span className="sr-only">{t('walletConnect.menuSrPrefix')}</span>
         <span
           className="walletConnect__avatar"
           aria-hidden="true"
@@ -253,11 +255,11 @@ export default function WalletConnect({
           id={menuId}
           className="walletConnect__menu"
           role="menu" tabIndex={0}
-          aria-label="Wallet actions"
+          aria-label={t('walletConnect.menuAriaLabel')}
           onKeyDown={onMenuKeyDown}
         >
           <div className="walletConnect__menuHeader" role="presentation">
-            <span className="walletConnect__menuLabel">Connected</span>
+            <span className="walletConnect__menuLabel">{t('walletConnect.menuConnected')}</span>
             <code className="walletConnect__menuAddress" title={address}>
               {truncated}
             </code>
@@ -271,7 +273,7 @@ export default function WalletConnect({
               void handleCopy()
             }}
           >
-            {copied ? 'Copied!' : 'Copy address'}
+            {copied ? t('walletConnect.menuCopied') : t('walletConnect.menuCopyAddress')}
           </button>
 
           <a
@@ -282,7 +284,7 @@ export default function WalletConnect({
             rel="noopener noreferrer"
             onClick={closeMenu}
           >
-            View on explorer
+            {t('walletConnect.menuViewExplorer')}
           </a>
 
           <button
@@ -291,7 +293,7 @@ export default function WalletConnect({
             className="walletConnect__menuItem walletConnect__menuItem--danger"
             onClick={handleDisconnect}
           >
-            Disconnect
+            {t('walletConnect.menuDisconnect')}
           </button>
         </div>
       ) : null}

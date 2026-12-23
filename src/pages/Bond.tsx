@@ -182,14 +182,14 @@ export default function Bond() {
     }
     if (isPendingCreate) return
     setIsPendingCreate(true)
-    setTxStatus('Submitting transaction…')
+    setTxStatus(t('bond.toastSubmitting'))
     try {
       await new Promise((resolve) => setTimeout(resolve, 50))
       setTxStatus('')
       navigate('/bond/new')
     } catch {
       setTxStatus('')
-      addToast('danger', 'Transaction failed. Please try again.')
+      addToast('danger', t('bond.toastTransactionFailed'))
     } finally {
       setIsPendingCreate(false)
     }
@@ -217,17 +217,17 @@ export default function Bond() {
     if (isPendingWithdraw) return
 
     setIsPendingWithdraw(true)
-    setTxStatus('Submitting transaction…')
+    setTxStatus(t('bond.toastSubmitting'))
 
     const { penaltyUsdc } = withdrawBreakdown
     if (penaltyUsdc > 0) {
       addToast(
         'warning',
-        `Bond withdrawn. ${formatUsdc(penaltyUsdc)} was slashed per early withdrawal policy.`,
+        t('bond.toastWithdrawnPenalty', { penalty: formatUsdc(penaltyUsdc) }),
         { txHash: 'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3', network: walletNetwork ?? 'public' }
       )
     } else {
-      addToast('success', 'Bond withdrawn successfully.', {
+      addToast('success', t('bond.toastWithdrawnSuccess'), {
         txHash: 'c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4',
         network: walletNetwork ?? 'public',
       })
@@ -255,8 +255,8 @@ export default function Bond() {
       {!isConnected && (
         <Banner
           severity="warn"
-          title="Connect wallet required"
-          action={{ label: 'Connect wallet', onClick: () => setConnectModalOpen(true) }}
+          title={t('bond.connectRequired')}
+          action={{ label: t('common.connectWallet'), onClick: () => setConnectModalOpen(true) }}
         >
           {t('bond.connectRequiredDescription')}
         </Banner>
@@ -405,7 +405,7 @@ export default function Bond() {
         returnFocusRef={connectTriggerRef}
       />
 
-      <Disclaimer context="Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply." />
+      <Disclaimer context={t('bond.disclaimerContext')} />
     </div>
   )
 }

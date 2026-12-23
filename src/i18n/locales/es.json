@@ -338,5 +338,39 @@
     "backToHome": "Volver al inicio",
     "goBack": "Volver",
     "quickNavigation": "Navegación rápida"
+  },
+  "forms":   {
+    "address": {
+      "label": "Direcci\u00f3n de Stellar",
+      "placeholder": "Introduce una direcci\u00f3n de Stellar (G...)",
+      "chooseFromAddressBook": "Elegir de la libreta de direcciones",
+      "pasteFromClipboard": "Pegar direcci\u00f3n del portapapeles",
+      "filterAddressBook": "Filtrar libreta de direcciones",
+      "filterPlaceholder": "Filtrar direcciones guardadas...",
+      "entries": "Entradas de la libreta de direcciones",
+      "noMatches": "No hay direcciones coincidentes",
+      "invalidChecksum": "Suma de verificaci\u00f3n de la direcci\u00f3n no v\u00e1lida. Revisa la clave p\u00fablica de Stellar.",
+      "invalidFormat": "Direcci\u00f3n no v\u00e1lida. Las claves p\u00fablicas de Stellar tienen 56 caracteres y empiezan por G.",
+      "clipboardError": "No se pudo leer el portapapeles. Pega manualmente.",
+      "hint": "Formato de clave p\u00fablica de Stellar (56 caracteres, empieza por G)",
+      "valid": "Direcci\u00f3n de Stellar v\u00e1lida",
+      "recognized": "Reconocida:",
+      "count": "{{count}} / {{max}} caracteres"
+    },
+    "amount": {
+      "overBalance": "El importe supera el saldo disponible.",
+      "belowMin": "El importe debe ser al menos {{min}} {{currency}}.",
+      "presetsLabel": "Importes r\u00e1pidos",
+      "setMax": "Establecer importe m\u00e1ximo ({{currency}})",
+      "setPreset": "Establecer importe en {{amount}} {{currency}}",
+      "retryMax": "Reintentar obtener el importe m\u00e1ximo ({{currency}})",
+      "retry": "Reintentar",
+      "max": "M\u00e1x",
+      "maxError": {
+        "permission": "Permiso denegado al obtener el importe m\u00e1ximo.",
+        "stale": "Los datos del importe m\u00e1ximo est\u00e1n desactualizados.",
+        "error": "No se pudo obtener el importe m\u00e1ximo."
+      }
+    }
   }
 }

@@ -596,5 +596,39 @@
     "backToHome": "Back to Home",
     "goBack": "Go Back",
     "quickNavigation": "Quick Navigation"
+  },
+  "forms":   {
+    "address": {
+      "label": "Stellar Address",
+      "placeholder": "Enter Stellar address (G...)",
+      "chooseFromAddressBook": "Choose from address book",
+      "pasteFromClipboard": "Paste address from clipboard",
+      "filterAddressBook": "Filter address book",
+      "filterPlaceholder": "Filter saved addresses...",
+      "entries": "Address book entries",
+      "noMatches": "No matching addresses",
+      "invalidChecksum": "Invalid address checksum. Please double-check the Stellar public key.",
+      "invalidFormat": "Invalid address. Stellar public keys are 56 characters starting with G.",
+      "clipboardError": "Unable to read clipboard. Please paste manually.",
+      "hint": "Stellar public key format (56 characters, starts with G)",
+      "valid": "Valid Stellar address",
+      "recognized": "Recognized:",
+      "count": "{{count}} / {{max}} characters"
+    },
+    "amount": {
+      "overBalance": "Amount exceeds available balance.",
+      "belowMin": "Amount must be at least {{min}} {{currency}}.",
+      "presetsLabel": "Quick amount presets",
+      "setMax": "Set max amount ({{currency}})",
+      "setPreset": "Set amount to {{amount}} {{currency}}",
+      "retryMax": "Retry getting max amount ({{currency}})",
+      "retry": "Retry",
+      "max": "Max",
+      "maxError": {
+        "permission": "Permission denied getting max amount.",
+        "stale": "Max amount data is stale.",
+        "error": "Failed to get max amount."
+      }
+    }
   }
 }

@@ -385,6 +385,43 @@
     "noEarlyWithdrawalPenalty": "No early-withdrawal penalty",
     "confirmWithdrawal": "Confirm bond withdrawal",
     "withdrawalSubtitle": "You are withdrawing bond #{{id}} ({{amount}}).",
+    "list": {
+      "sortLabel": "Sort bonds by",
+      "sort": {
+        "created": "Created",
+        "matures": "Matures",
+        "amount": "Amount"
+      },
+      "statusLabel": "Filter bonds by status",
+      "status": {
+        "all": "All statuses",
+        "active": "Active",
+        "pending": "Pending",
+        "matured": "Matured",
+        "settled": "Settled",
+        "slashed": "Slashed",
+        "cancelled": "Cancelled"
+      },
+      "count": "Showing {{shown}} of {{total}} bonds",
+      "countMore": "Showing {{shown}} of {{total}} loaded bonds. More are available.",
+      "dropped_one": "{{count}} bond could not be read and is not shown.",
+      "dropped_other": "{{count}} bonds could not be read and are not shown.",
+      "loadMore": "Load more",
+      "loadingMore": "Loading more\u2026",
+      "loadMoreError": "Unable to load more bonds. Please try again.",
+      "clearFilter": "Show all bonds",
+      "empty": {
+        "all": "No bonds to show",
+        "active": "No active bonds",
+        "pending": "No pending bonds",
+        "matured": "No matured bonds",
+        "settled": "No settled bonds",
+        "slashed": "No slashed bonds",
+        "cancelled": "No cancelled bonds"
+      },
+      "emptyDescription": "None of your bonds match this view.",
+      "emptyMoreDescription": "None of the bonds loaded so far match this view. Load more to keep looking."
+    },
     "disclaimerContext": "Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply."
   },
   "trustScore": {

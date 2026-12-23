@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState, useId } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useId } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import './Bond.css'
 import Banner from '../components/Banner'
@@ -13,12 +13,24 @@ import PageHeader from '../components/PageHeader'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import AmountInput from '../components/AmountInput'
 import { FormField } from '../components/forms/FormField'
+import SegmentedControl from '../components/controls/SegmentedControl'
+import Select from '../components/controls/Select'
 import ConnectWalletDialog from '../components/ConnectWalletDialog'
 import { useSettingsActions } from '../context/SettingsContext'
 import { useWallet } from '../context/WalletContext'
 import { useSeo } from '../hooks/useSeo'
 import { useNetworkMismatch } from '../hooks/useNetworkMismatch'
 import { useBonds } from '../hooks/useBonds'
+import {
+  applyBondFilters,
+  BOND_SORTS,
+  BOND_STATUS_FILTERS,
+  DEFAULT_BOND_FILTERS,
+  parseBondFilters,
+  serializeBondFilters,
+  type BondFilters,
+  type BondStatusFilter,
+} from '../lib/bondFilters'
 import { formatUsdc } from '../lib/format'
 import {
   getPenaltyRate,
@@ -160,7 +172,27 @@ export default function Bond() {
   const { isConnected, isConnecting, connect, network: walletNetwork } = useWallet()
   const { setNetwork } = useSettingsActions()
   const networkMismatch = useNetworkMismatch()
-  const { data: bondData, isLoading: isLoadingBonds, error: bondsError, refetch } = useBonds()
+  const {
+    data: bondData,
+    isLoading: isLoadingBonds,
+    error: bondsError,
+    refetch,
+    hasMore,
+    loadMore,
+    isLoadingMore,
+    loadMoreError,
+    droppedCount,
+  } = useBonds()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filters = useMemo(() => parseBondFilters(searchParams), [searchParams])
+  const updateFilters = useCallback(
+    (patch: Partial<BondFilters>) => {
+      setSearchParams((current) =>
+        serializeBondFilters({ ...parseBondFilters(current), ...patch }, current)
+      )
+    },
+    [setSearchParams]
+  )
   const [withdrawTarget, setWithdrawTarget] = useState<BondItem | null>(null)
   const withdrawTriggerRef = useRef<HTMLElement | null>(null)
   const [connectModalOpen, setConnectModalOpen] = useState(false)
@@ -175,6 +207,18 @@ export default function Bond() {
   const txStatusId = useId()
 
   const bonds = useMemo(() => bondData.map(toBondItem), [bondData])
+  const visibleBonds = useMemo(
+    () => applyBondFilters(bondData, filters).map(toBondItem),
+    [bondData, filters]
+  )
+
+  // "Load more" disappears with the last page; keep keyboard focus in the list.
+  const listCountRef = useRef<HTMLParagraphElement>(null)
+  const wasLoadingMoreRef = useRef(false)
+  useEffect(() => {
+    if (wasLoadingMoreRef.current && !isLoadingMore && !hasMore) listCountRef.current?.focus()
+    wasLoadingMoreRef.current = isLoadingMore
+  }, [isLoadingMore, hasMore])
 
   const handleCreateBond = useCallback(async () => {
     if (!isConnected) {
@@ -360,7 +404,7 @@ export default function Bond() {
                 title={t('bond.unableToLoad')}
                 action={{ label: t('bond.tryAgain'), onClick: () => void refetch() }}
               />
-            ) : bonds.length === 0 ? (
+            ) : bonds.length === 0 && !hasMore && droppedCount === 0 ? (
               <EmptyState
                 illustration="bond"
                 title={t('bond.noActiveBonds')}
@@ -371,20 +415,97 @@ export default function Bond() {
                 }}
               />
             ) : (
-              <ul className="bond__listContainer">
-                {bonds.map((bond) => (
-                  <BondRow
-                    key={bond.id}
-                    bond={bond}
-                    isConnected={isConnected}
-                    onWithdraw={requestWithdraw}
-                    onConnect={(event) => {
-                      connectTriggerRef.current = event.currentTarget
-                      setConnectModalOpen(true)
-                    }}
+              <div className="bond__list">
+                <div className="bond__listControls">
+                  <SegmentedControl
+                    ariaLabel={t('bond.list.sortLabel')}
+                    value={filters.sort}
+                    onChange={(sort) => updateFilters({ sort })}
+                    options={BOND_SORTS.map((value) => ({
+                      value,
+                      label: t(`bond.list.sort.${value}`),
+                    }))}
                   />
-                ))}
-              </ul>
+                  <Select
+                    id="bond-status-filter"
+                    ariaLabel={t('bond.list.statusLabel')}
+                    value={filters.status}
+                    onChange={(value) => updateFilters({ status: value as BondStatusFilter })}
+                    options={BOND_STATUS_FILTERS.map((value) => ({
+                      value,
+                      label: t(`bond.list.status.${value}`),
+                    }))}
+                  />
+                </div>
+
+                {droppedCount > 0 && (
+                  <Banner severity="warn">{t('bond.list.dropped', { count: droppedCount })}</Banner>
+                )}
+
+                <p
+                  ref={listCountRef}
+                  tabIndex={-1}
+                  role="status"
+                  aria-live="polite"
+                  className="bond__listCount"
+                >
+                  {t(hasMore ? 'bond.list.countMore' : 'bond.list.count', {
+                    shown: visibleBonds.length,
+                    total: bonds.length,
+                  })}
+                </p>
+
+                {visibleBonds.length === 0 ? (
+                  <EmptyState
+                    illustration="bond"
+                    title={t(`bond.list.empty.${filters.status}`)}
+                    description={t(
+                      hasMore ? 'bond.list.emptyMoreDescription' : 'bond.list.emptyDescription'
+                    )}
+                    action={
+                      filters.status === DEFAULT_BOND_FILTERS.status
+                        ? undefined
+                        : {
+                            label: t('bond.list.clearFilter'),
+                            onClick: () => updateFilters({ status: DEFAULT_BOND_FILTERS.status }),
+                            variant: 'secondary',
+                          }
+                    }
+                  />
+                ) : (
+                  <ul className="bond__listContainer">
+                    {visibleBonds.map((bond) => (
+                      <BondRow
+                        key={bond.id}
+                        bond={bond}
+                        isConnected={isConnected}
+                        onWithdraw={requestWithdraw}
+                        onConnect={(event) => {
+                          connectTriggerRef.current = event.currentTarget
+                          setConnectModalOpen(true)
+                        }}
+                      />
+                    ))}
+                  </ul>
+                )}
+
+                {loadMoreError && (
+                  <p role="alert" className="bond__loadMoreError">
+                    {t('bond.list.loadMoreError')}
+                  </p>
+                )}
+                {hasMore && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void loadMore()}
+                    isLoading={isLoadingMore}
+                    loadingText={t('bond.list.loadingMore')}
+                  >
+                    {t('bond.list.loadMore')}
+                  </Button>
+                )}
+              </div>
             )}
           </ActionCard>
         </ConnectGate>

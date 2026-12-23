@@ -51,7 +51,6 @@ export default function Layout() {
   const [installPromptDismissed, setInstallPromptDismissed] = useState(hasHandledInstallPrompt)
   const [themeAnnouncement, setThemeAnnouncement] = useState('')
   const { applyThemeMode } = useSettingsActions()
-  const { applyThemeMode } = useSettings()
   const { updates, unreadCount, isLoading, error, markAllRead, refetch } = useProductUpdates()
 
   // Refs so focus returns to the triggering button after each dialog closes

@@ -448,8 +448,6 @@ export default function AddressInput({
   const hint = t('forms.address.hint')
   // Visual + FormField success only when format is valid and no external/sanitization error.
   const successMessage = !error && showSuccess ? t('forms.address.valid') : undefined
-  const isDisabled = disabled || isLoading
-  const successMessage = !error && showSuccess ? 'Valid Stellar address' : undefined
 
   const activeOptionId =
     pickerOpen && filteredEntries[activeIndex]

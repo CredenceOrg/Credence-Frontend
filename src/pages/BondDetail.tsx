@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useId } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Button from '../components/Button'
@@ -69,10 +69,13 @@ export default function BondDetail() {
 
   const [extendedDays, setExtendedDays] = useState(0)
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
+  const [liveAnnouncement, setLiveAnnouncement] = useState('')
+  const liveRegionId = useId()
 
   useEffect(() => {
     setExtendedDays(0)
     setIsWithdrawOpen(false)
+    setLiveAnnouncement('')
   }, [id])
 
   const bondMetrics = useMemo(() => {
@@ -133,7 +136,7 @@ export default function BondDetail() {
 
   if (isLoading && !bond) {
     return (
-      <main className="bond-detail" aria-busy="true">
+      <div className="bond-detail" aria-busy="true">
         <div className="bond-detail__header">
           <Link to="/bond" className="bond-detail__back-button">
             {t('bond.detail.backToBonds')}
@@ -141,13 +144,13 @@ export default function BondDetail() {
         </div>
         <LoadingSkeleton variant="card" />
         <LoadingSkeleton variant="card" />
-      </main>
+      </div>
     )
   }
 
   if (error?.status === 404 || (!isLoading && !error && !bond)) {
     return (
-      <main className="bond-detail__not-found">
+      <div className="bond-detail__not-found">
         <div className="bond-detail__not-found-card">
           <ErrorState
             type="generic"
@@ -160,14 +163,14 @@ export default function BondDetail() {
             </Link>
           </div>
         </div>
-      </main>
+      </div>
     )
   }
 
   if (error || !bond || !bondMetrics) {
     const errorKind = error?.status === 0 ? 'network' : 'backend'
     return (
-      <main className="bond-detail__not-found">
+      <div className="bond-detail__not-found">
         <div className="bond-detail__not-found-card">
           <ErrorState
             type={errorKind}
@@ -184,7 +187,7 @@ export default function BondDetail() {
             </Link>
           </div>
         </div>
-      </main>
+      </div>
     )
   }
 
@@ -197,9 +200,24 @@ export default function BondDetail() {
     breakdown,
   } = bondMetrics
   const connectBannerId = `bond-detail-connect-required-${bond.id}`
+  const slashDisclaimerId = `bond-detail-slash-disclaimer-${bond.id}`
 
   const extendLock = (days: number) => {
-    setExtendedDays((prev) => prev + days)
+    const nextExtendedDays = extendedDays + days
+    const maturesAtMs = bond.maturesAt ? Date.parse(bond.maturesAt) : NaN
+    const nextUnlockMs = Number.isFinite(maturesAtMs)
+      ? maturesAtMs + nextExtendedDays * MS_PER_DAY
+      : Date.now() + nextExtendedDays * MS_PER_DAY
+    const nextUnlockDate = formatDate(new Date(nextUnlockMs))
+
+    setExtendedDays(nextExtendedDays)
+    setLiveAnnouncement(
+      t('bond.detail.unlockDateUpdated', {
+        days,
+        date: nextUnlockDate,
+        defaultValue: `Lock duration extended by ${days} days. New estimated unlock date: ${nextUnlockDate}.`,
+      })
+    )
     addToast('success', t('bond.detail.lockExtended', { days }))
   }
 
@@ -227,7 +245,17 @@ export default function BondDetail() {
   }
 
   return (
-    <main className="bond-detail">
+    <div className="bond-detail">
+      <div
+        id={liveRegionId}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {liveAnnouncement}
+      </div>
+
       <div className="bond-detail__header">
         <Link to="/bond" className="bond-detail__back-button">
           {t('bond.detail.backToBonds')}
@@ -336,6 +364,11 @@ export default function BondDetail() {
                 variant={breakdown.penaltyUsdc > 0 ? 'danger' : 'primary'}
                 onClick={handleWithdrawClick}
                 aria-haspopup="dialog"
+                aria-describedby={
+                  [slashDisclaimerId, !isConnected ? connectBannerId : null]
+                    .filter(Boolean)
+                    .join(' ')
+                }
               >
                 {isConnected ? t('bond.detail.withdraw') : t('bond.detail.connectToWithdraw')}
               </Button>
@@ -366,7 +399,9 @@ export default function BondDetail() {
               <span className="bond-detail__resulting">{breakdown.resultingBalance}</span>
             </div>
           </div>
-          <p className="bond-detail__slash-disclaimer">{t('bond.detail.slashDisclaimer')}</p>
+          <p id={slashDisclaimerId} className="bond-detail__slash-disclaimer">
+            {t('bond.detail.slashDisclaimer')}
+          </p>
         </section>
       </div>
 
@@ -390,6 +425,6 @@ export default function BondDetail() {
         onClose={() => setConnectModalOpen(false)}
         returnFocusRef={connectTriggerRef}
       />
-    </main>
+    </div>
   )
 }

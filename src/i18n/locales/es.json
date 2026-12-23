@@ -19,12 +19,15 @@
     "trustScore": "Puntuación de confianza",
     "attestations": "Attestaciones",
     "transactions": "Transacciones",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "bottomNavigation": "Navegación inferior"
   },
   "dashboard": {
     "title": "Panel",
     "description": "Supervisa la puntuación de confianza, los bonos activos y la actividad reciente del protocolo desde un solo lugar.",
     "wallet": "Cartera",
+    "connectedWallet": "Cartera conectada",
+    "loadingDashboard": "Cargando panel",
     "connectWalletToView": "Conecta una cartera para ver el panel",
     "walletRequired": "Cartera requerida",
     "connectFreighter": "Conecta Freighter para cargar tu puntuación de confianza, bonos activos y actividad reciente.",
@@ -36,7 +39,88 @@
     "activeBondsCount": "{{count}} bonos activos",
     "unlocks": "Se desbloquea {{date}}",
     "recentActivity": "Actividad reciente",
+    "widgets": {
+      "crashed": "No se pudo cargar este widget. Inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
     "shortcuts": "Atajos",
+    "onboarding": {
+      "welcome": {
+        "title": "Bienvenido a tu panel",
+        "description": "Comienza con el resumen de puntuación de confianza para ver cómo evoluciona tu reputación en cadena."
+      },
+      "activeBonds": {
+        "title": "Revisar bonos activos",
+        "description": "Sigue los bonos que ya tienes registrados y los próximos desbloqueos desde la tarjeta resumen."
+      },
+      "recentActivity": {
+        "title": "Supervisar actividad reciente",
+        "description": "Sigue las últimas attestaciones y actualizaciones del protocolo para mantenerte al día con tu cuenta."
+      },
+      "shortcuts": {
+        "title": "Ir a flujos clave",
+        "description": "Usa la sección de atajos para acceder rápidamente a la creación de bonos, revisión de confianza o attestaciones."
+      }
+    },
+    "shortcuts": {
+      "title": "Atajos",
+      "createBond": {
+        "label": "Crear bono",
+        "description": "Inicia un nuevo bono en USDC con condiciones respaldadas por confianza."
+      },
+      "viewTrustScore": {
+        "label": "Ver puntuación de confianza",
+        "description": "Consulta los detalles detrás de tu reputación en cadena."
+      },
+      "reviewAttestations": {
+        "label": "Revisar attestaciones",
+        "description": "Revisa las attestaciones recientes y aprobaciones del protocolo."
+      }
+    },
+    "bondStatus": {
+      "active": "Activo",
+      "locked": "Bloqueado",
+      "slashed": "Penalizado",
+      "grace-period": "Período de gracia",
+      "unknown": "Desconocido"
+    },
+    "widgets": {
+      "controlsLabel": "Controles del widget {{title}}",
+      "moveEarlierLabel": "Mover {{title}} antes",
+      "moveLaterLabel": "Mover {{title}} después",
+      "earlier": "Antes",
+      "later": "Después",
+      "movedAnnouncement": "{{title}} movido a la posición {{position}} de {{total}}.",
+      "trustScore": {
+        "title": "Puntuación de confianza",
+        "currentScore": "Puntuación actual",
+        "tierBadge": "Nivel {{tier}}",
+        "errorTitle": "No se pudo cargar la puntuación de confianza",
+        "errorMessage": "No pudimos obtener tu puntuación de confianza. Inténtalo de nuevo.",
+        "refreshLabel": "Actualizar puntuación de confianza"
+      },
+      "activeBonds": {
+        "title": "Bonos activos",
+        "errorTitle": "No se pudieron cargar los bonos",
+        "errorMessage": "No pudimos obtener tus bonos activos. Inténtalo de nuevo.",
+        "emptyTitle": "Sin bonos activos",
+        "emptyDescription": "Todavía no tienes bonos activos.",
+        "summaryLabel": "Resumen de bonos activos",
+        "refreshLabel": "Actualizar bonos activos"
+      },
+      "recentActivity": {
+        "title": "Actividad reciente",
+        "errorTitle": "No se pudo cargar la actividad",
+        "errorMessage": "No pudimos obtener tu actividad reciente. Inténtalo de nuevo.",
+        "refreshLabel": "Actualizar actividad reciente"
+      }
+    },
+    "tour": {
+      "eyebrow": "Recorrido rápido",
+      "ariaLabel": "Recorrido del panel",
+      "skip": "Omitir recorrido",
+      "finish": "Finalizar recorrido"
+    },
     "createBond": "Crear bono",
     "createBondDescription": "Bloquea más USDC en bonos de reputación.",
     "viewTrustScore": "Ver puntuación de confianza",

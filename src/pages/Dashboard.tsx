@@ -5,15 +5,18 @@ import ActionCard from '../components/ActionCard'
 import ActivityTimeline from '../components/ActivityTimeline'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
+import ErrorBoundary from '../components/ErrorBoundary'
 import { PinWidgetButton } from '../components/PinWidgetButton'
 import TrustGauge from '../components/TrustGauge'
 import WidgetRefreshButton from '../components/widget/WidgetRefreshButton'
+import { WidgetCrashFallback } from '../components/widget'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import {
   ONBOARDING_COMPLETION_STORAGE_KEY,
   ONBOARDING_STEP_COUNT,
   ONBOARDING_STEP_STORAGE_KEY,
 } from '../config/onboarding'
+import { useSettings } from '../context/SettingsContext'
 import { useWallet } from '../context/WalletContext'
 import { useActivity } from '../hooks/useActivity'
 import { useBonds } from '../hooks/useBonds'
@@ -23,6 +26,7 @@ import { useSeo } from '../hooks/useSeo'
 import { useTrustScore } from '../hooks/useTrustScore'
 import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { formatUsdc } from '../lib/format'
+import { formatAddressForDisplay } from '../lib/stellar'
 import { tierForScore } from '../lib/tier'
 import './Dashboard.css'
 
@@ -47,6 +51,7 @@ export default function Dashboard() {
   })
 
   const { t } = useTranslation()
+  const { addressDisplay } = useSettings()
   const { date: formatLocaleDate } = useLocaleFormatters()
   const { address, connected, connect, isConnecting } = useWallet()
   const { pinned, togglePin, isPinned, move } = usePinnedWidgets()
@@ -133,11 +138,21 @@ export default function Dashboard() {
       if (newPosition === position) return
 
       move(slug, delta)
-      setWidgetAnnouncement(`${title} moved to position ${newPosition + 1} of ${pinned.length}.`)
+      setWidgetAnnouncement(
+        t('dashboard.widgets.movedAnnouncement', {
+          title,
+          position: newPosition + 1,
+          total: pinned.length,
+        })
+      )
     }
 
     return (
-      <div className="dashboard__widgetControls" role="group" aria-label={`${title} widget controls`}>
+      <div
+        className="dashboard__widgetControls"
+        role="group"
+        aria-label={t('dashboard.widgets.controlsLabel', { title })}
+      >
         <PinWidgetButton
           slug={slug}
           widgetTitle={title}
@@ -149,20 +164,20 @@ export default function Dashboard() {
             <button
               type="button"
               className="dashboard__widgetOrderButton"
-              aria-label={`Move ${title} earlier`}
+              aria-label={t('dashboard.widgets.moveEarlierLabel', { title })}
               onClick={() => moveWidget(-1)}
               disabled={position === 0}
             >
-              Earlier
+              {t('dashboard.widgets.earlier')}
             </button>
             <button
               type="button"
               className="dashboard__widgetOrderButton"
-              aria-label={`Move ${title} later`}
+              aria-label={t('dashboard.widgets.moveLaterLabel', { title })}
               onClick={() => moveWidget(1)}
               disabled={position === pinned.length - 1}
             >
-              Later
+              {t('dashboard.widgets.later')}
             </button>
           </>
         )}
@@ -170,21 +185,26 @@ export default function Dashboard() {
     )
   }
 
+  const trustScoreTitle = t('dashboard.widgets.trustScore.title')
+  const activeBondsTitle = t('dashboard.widgets.activeBonds.title')
+  const recentActivityTitle = t('dashboard.widgets.recentActivity.title')
+  const shortcutsTitle = t('dashboard.shortcuts.title')
+
   const widgets = [
     {
       slug: 'trust-score',
-      title: 'Trust Score',
+      title: trustScoreTitle,
       visible: showTrustScore,
       content: (
-        <ActionCard title="Trust Score">
+        <ActionCard title={trustScoreTitle}>
           {trustScoreQuery.isLoading ? (
             <LoadingSkeleton variant="stat-widget" rows={2} />
           ) : Boolean(trustScoreQuery.error) || trustScore === undefined || trustTier === undefined ? (
             <ErrorState
-              title="Unable to load trust score"
-              message="We couldn't fetch your trust score. Please try again."
+              title={t('dashboard.widgets.trustScore.errorTitle')}
+              message={t('dashboard.widgets.trustScore.errorMessage')}
               action={{
-                label: 'Retry',
+                label: t('common.tryAgain'),
                 onClick: () => {
                   void trustScoreQuery.refetch()
                 },
@@ -195,9 +215,14 @@ export default function Dashboard() {
               <div className="dashboard__cardHeader">
                 <div>
                   <p className="dashboard__metric">{trustScore}</p>
-                  <p className="dashboard__metricLabel">Current score</p>
+                  <p className="dashboard__metricLabel">
+                    {t('dashboard.widgets.trustScore.currentScore')}
+                  </p>
                 </div>
-                <Badge variant={trustTier} label={`${trustTier} Tier`} />
+                <Badge
+                  variant={trustTier}
+                  label={t('dashboard.widgets.trustScore.tierBadge', { tier: trustTier })}
+                />
               </div>
               <TrustGauge
                 score={trustScore}
@@ -212,25 +237,25 @@ export default function Dashboard() {
               void trustScoreQuery.refetch()
             }}
             isLoading={trustScoreQuery.isLoading}
-            label="Refresh trust score"
+            label={t('dashboard.widgets.trustScore.refreshLabel')}
           />
         </ActionCard>
       ),
     },
     {
       slug: 'active-bonds',
-      title: 'Active Bonds',
+      title: activeBondsTitle,
       visible: showActiveBonds,
       content: (
-        <ActionCard title="Active Bonds">
+        <ActionCard title={activeBondsTitle}>
           {bondsQuery.isLoading ? (
             <LoadingSkeleton variant="bond-row" rows={2} />
           ) : Boolean(bondsQuery.error) ? (
             <ErrorState
-              title="Unable to load bonds"
-              message="We couldn't fetch your active bonds. Please try again."
+              title={t('dashboard.widgets.activeBonds.errorTitle')}
+              message={t('dashboard.widgets.activeBonds.errorMessage')}
               action={{
-                label: 'Retry',
+                label: t('common.tryAgain'),
                 onClick: () => {
                   void bondsQuery.refetch()
                 },
@@ -239,23 +264,33 @@ export default function Dashboard() {
           ) : activeBonds.length === 0 ? (
             <EmptyState
               illustration="bond"
-              title="No active bonds"
-              description="You don't have any active bonds yet."
+              title={t('dashboard.widgets.activeBonds.emptyTitle')}
+              description={t('dashboard.widgets.activeBonds.emptyDescription')}
             />
           ) : (
             <>
               <div className="dashboard__cardHeader">
                 <div>
                   <p className="dashboard__metric">{formatUsdc(totalBonded)}</p>
-                  <p className="dashboard__metricLabel">{activeBonds.length} active bonds</p>
+                  <p className="dashboard__metricLabel">
+                    {t('dashboard.activeBondsCount', { count: activeBonds.length })}
+                  </p>
                 </div>
                 <Badge variant="active" label={t('dashboard.bondStatus.active')} />
               </div>
-              <ul className="dashboard__bondList" aria-label="Active bond summary">
+              <ul
+                className="dashboard__bondList"
+                aria-label={t('dashboard.widgets.activeBonds.summaryLabel')}
+              >
                 {activeBonds.map((bond) => (
                   <li className="dashboard__bondRow" key={bond.id}>
                     <div>
                       <p className="dashboard__bondAmount">{formatUsdc(Number(bond.amount))}</p>
+                      <p className="dashboard__bondMeta">
+                        {t('dashboard.unlocks', {
+                          date: bond.maturesAt ? new Date(bond.maturesAt).toLocaleDateString() : '—',
+                        })}
+                      </p>
                       <p className="dashboard__bondMeta">Unlocks {bond.maturesAt ? formatLocaleDate(bond.maturesAt, 'short') : '—'}</p>
                     </div>
                     <Badge
@@ -274,25 +309,25 @@ export default function Dashboard() {
               void bondsQuery.refetch()
             }}
             isLoading={bondsQuery.isLoading}
-            label="Refresh active bonds"
+            label={t('dashboard.widgets.activeBonds.refreshLabel')}
           />
         </ActionCard>
       ),
     },
     {
       slug: 'recent-activity',
-      title: 'Recent Activity',
+      title: recentActivityTitle,
       visible: showRecentActivity,
       content: (
-        <ActionCard title="Recent Activity">
+        <ActionCard title={recentActivityTitle}>
           {activityQuery.isLoading ? (
             <LoadingSkeleton variant="list-row" rows={3} />
           ) : Boolean(activityQuery.error) ? (
             <ErrorState
-              title="Unable to load activity"
-              message="We couldn't fetch your recent activity. Please try again."
+              title={t('dashboard.widgets.recentActivity.errorTitle')}
+              message={t('dashboard.widgets.recentActivity.errorMessage')}
               action={{
-                label: 'Retry',
+                label: t('common.tryAgain'),
                 onClick: () => {
                   void activityQuery.refetch()
                 },
@@ -306,17 +341,17 @@ export default function Dashboard() {
               void activityQuery.refetch()
             }}
             isLoading={activityQuery.isLoading}
-            label="Refresh recent activity"
+            label={t('dashboard.widgets.recentActivity.refreshLabel')}
           />
         </ActionCard>
       ),
     },
     {
       slug: 'shortcuts',
-      title: 'Shortcuts',
+      title: shortcutsTitle,
       visible: showShortcuts,
       content: (
-        <ActionCard title="Shortcuts">
+        <ActionCard title={shortcutsTitle}>
           <div className="dashboard__shortcutList">
             {shortcuts.map((shortcut) => (
               <Link className="dashboard__shortcut" key={shortcut.to} to={shortcut.to}>
@@ -326,7 +361,7 @@ export default function Dashboard() {
             ))}
           </div>
           <Button type="button" variant="secondary" onClick={() => window.scrollTo({ top: 0 })}>
-            Back to summary
+            {t('dashboard.backToSummary')}
           </Button>
         </ActionCard>
       ),
@@ -356,17 +391,17 @@ export default function Dashboard() {
           </p>
         </div>
         {connected && address && (
-          <div className="dashboard__wallet" aria-label="Connected wallet">
+          <div className="dashboard__wallet" aria-label={t('dashboard.connectedWallet')}>
             <span className="dashboard__walletLabel">{t('dashboard.wallet')}</span>
             <code className="dashboard__walletAddress">
-              {address.slice(0, 8)}...{address.slice(-6)}
+              {formatAddressForDisplay(address, addressDisplay)}
             </code>
           </div>
         )}
       </header>
 
       {isConnecting && (
-        <section aria-label="Loading dashboard">
+        <section aria-label={t('dashboard.loadingDashboard')}>
           <LoadingSkeleton variant="dashboard" rows={3} />
         </section>
       )}
@@ -393,11 +428,11 @@ export default function Dashboard() {
               className="dashboard__onboarding"
               aria-labelledby="dashboard-tour-title"
               role="dialog"
-              aria-label="Dashboard tour"
+              aria-label={t('dashboard.tour.ariaLabel')}
             >
               <div className="dashboard__onboardingHeader">
                 <div>
-                  <p className="dashboard__onboardingEyebrow">Quick tour</p>
+                  <p className="dashboard__onboardingEyebrow">{t('dashboard.tour.eyebrow')}</p>
                   <h2 id="dashboard-tour-title" className="dashboard__onboardingTitle">
                     {t(`dashboard.onboarding.${currentOnboardingStep.key}.title`)}
                   </h2>
@@ -409,7 +444,7 @@ export default function Dashboard() {
               <p className="dashboard__onboardingDescription">{t(`dashboard.onboarding.${currentOnboardingStep.key}.description`)}</p>
               <div className="dashboard__onboardingActions">
                 <Button type="button" variant="ghost" onClick={skipOnboarding}>
-                  Skip tour
+                  {t('dashboard.tour.skip')}
                 </Button>
                 <div className="dashboard__onboardingActionsRow">
                   <Button
@@ -418,10 +453,12 @@ export default function Dashboard() {
                     onClick={goBackOnboarding}
                     disabled={onboardingStep === 0}
                   >
-                    Back
+                    {t('common.back')}
                   </Button>
                   <Button type="button" onClick={advanceOnboarding}>
-                    {onboardingStep >= onboardingSteps.length - 1 ? 'Finish tour' : 'Next'}
+                    {onboardingStep >= onboardingSteps.length - 1
+                      ? t('dashboard.tour.finish')
+                      : t('common.next')}
                   </Button>
                 </div>
               </div>
@@ -432,7 +469,19 @@ export default function Dashboard() {
             {orderedWidgets.map((widget) => (
               <div className="dashboard__widget" key={widget.slug}>
                 {renderWidgetControls(widget.slug, widget.title)}
-                {widget.content}
+                <ErrorBoundary
+                  resetKey={address}
+                  fallback={(_error, reset) => (
+                    <WidgetCrashFallback
+                      slug={widget.slug}
+                      title={widget.title}
+                      onRetry={reset}
+                    />
+                  )}
+                  onError={() => ({ widget: widget.slug })}
+                >
+                  {widget.content}
+                </ErrorBoundary>
               </div>
             ))}
           </div>

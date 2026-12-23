@@ -367,4 +367,40 @@ describe('BondDetail Page', () => {
     })
     expect(await screen.findByRole('heading', { name: /Manage Bond #bond-3/i })).toBeInTheDocument()
   })
+
+  it('announces the new unlock date in a polite live region when extending lock', async () => {
+    render(
+      <MemoryRouter>
+        <BondDetail />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByRole('heading', { name: /Manage Bond #bond-1/i })).toBeInTheDocument()
+
+    const statusRegion = screen
+      .getAllByRole('status')
+      .find((el) => el.classList.contains('sr-only'))!
+    expect(statusRegion).toHaveAttribute('aria-live', 'polite')
+
+    fireEvent.click(screen.getByRole('button', { name: /\+30 Days/i }))
+
+    expect(statusRegion).toHaveTextContent(/New estimated unlock date:/i)
+  })
+
+  it('links the withdraw button to the slash-penalty disclaimer via aria-describedby', async () => {
+    render(
+      <MemoryRouter>
+        <BondDetail />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByRole('heading', { name: /Manage Bond #bond-1/i })).toBeInTheDocument()
+
+    const withdrawBtn = screen.getByRole('button', { name: /^Withdraw$/i })
+    const describedBy = withdrawBtn.getAttribute('aria-describedby')
+    expect(describedBy).toBeTruthy()
+    const disclaimer = document.getElementById(describedBy!.split(' ')[0])
+    expect(disclaimer).toBeInTheDocument()
+    expect(disclaimer).toHaveTextContent(/slashing rules/i)
+  })
 })

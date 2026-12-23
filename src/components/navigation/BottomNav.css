@@ -2,8 +2,7 @@
 /*
  * Visibility is controlled by the @media query below.
  * The breakpoint value (768px) matches BREAKPOINTS.MD from src/config/breakpoints.ts.
- * The CSS custom property --credence-bottom-nav-breakpoint (injected by BottomNav.tsx)
- * documents this dependency; plain CSS @media cannot interpolate JS constants.
+ * Plain CSS @media cannot interpolate JS constants.
  */
 
 .bottomNav {

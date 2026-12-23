@@ -137,6 +137,10 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'src/api/client.ts',
+        'src/api/amount.ts',
+        'src/api/rateLimit.ts',
+        'src/api/validators.ts',
+        'src/api/operations.ts',
         'src/components/AddressInput.tsx',
         'src/components/AmountInput.tsx',
         'src/components/Badge.tsx',
@@ -156,6 +160,14 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       thresholds: {
         'src/api/client.ts': { lines: 100, branches: 100, functions: 100, statements: 100 },
+        // Exact USDC parsing and int64 bounds must retain full coverage.
+        'src/api/amount.ts': { lines: 100, branches: 100, functions: 100, statements: 100 },
+        // Rate limiting and Retry-After parsing protect API request behavior.
+        'src/api/rateLimit.ts': { lines: 95, branches: 95 },
+        // Runtime validation protects trust scores and transaction payloads at the API boundary.
+        'src/api/validators.ts': { lines: 95, branches: 95 },
+        // Every typed API operation and its query/path construction must stay exercised.
+        'src/api/operations.ts': { lines: 100, branches: 100, functions: 100, statements: 100 },
         'src/components/AddressInput.tsx': { lines: 90, branches: 90 },
         // AmountInput owns the money-entry failure surface (loading / error /
         // stale / permission + retry) and its concurrency guard, so it is held at

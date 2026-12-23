@@ -243,10 +243,24 @@ export default function Transactions() {
 
   const shouldVirtualizeRows = filtered.length >= VIRTUALIZED_LIST_DEFAULT_THRESHOLD
   const [rowsScrollTop, setRowsScrollTop] = useState(0)
+  const rowsContainerRef = useRef<HTMLDivElement>(null)
 
+  // Reset the virtual window and the real scroll position whenever the URL
+  // filters change, so a new filter never opens part-way down the old list.
   useEffect(() => {
     setRowsScrollTop(0)
-  }, [filtered.length, shouldVirtualizeRows])
+    if (rowsContainerRef.current) {
+      rowsContainerRef.current.scrollTop = 0
+    }
+  }, [
+    filtered.length,
+    shouldVirtualizeRows,
+    filters.status,
+    filters.type,
+    filters.from,
+    filters.to,
+    debouncedQuery,
+  ])
 
   const visibleRowRange = useMemo(() => {
     if (!shouldVirtualizeRows) {
@@ -689,6 +703,7 @@ export default function Transactions() {
             <p className="transactions__noResults">{t('transactions.filters.noResults')}</p>
           ) : (
             <div
+              ref={rowsContainerRef}
               style={
                 shouldVirtualizeRows
                   ? { maxHeight: `${TRANSACTIONS_VIRTUAL_VIEWPORT_HEIGHT}px`, overflowY: 'auto' }

@@ -1,5 +1,6 @@
 import { ApiError } from '../api/client'
-import type { TrustScoreHistory, TrustScoreHistoryPoint } from '../api/types'
+import { getTrustScoreHistory } from '../api/operations'
+import type { TrustScoreHistoryPoint } from '../api/types'
 import { useSettings } from '../context/SettingsContext'
 import { isValidStellarAddress } from '@/lib/stellar'
 import { useApiQuery } from './useApiQuery'
@@ -12,38 +13,6 @@ export interface UseTrustHistoryResult {
 }
 
 const EMPTY: TrustScoreHistoryPoint[] = []
-
-export function normalizeHistory(input: unknown): TrustScoreHistoryPoint[] | null {
-  if (!input || typeof input !== 'object') return null
-  const candidate = input as Partial<TrustScoreHistory>
-  if (!Array.isArray(candidate.points)) return null
-
-  const points: TrustScoreHistoryPoint[] = []
-  for (const point of candidate.points) {
-    if (
-      !point ||
-      typeof point !== 'object' ||
-      typeof point.score !== 'number' ||
-      !Number.isFinite(point.score) ||
-      typeof point.recordedAt !== 'string'
-    ) {
-      return null
-    }
-    points.push({
-      score: Math.min(1000, Math.max(0, point.score)),
-      recordedAt: point.recordedAt,
-    })
-  }
-  return points.sort((left, right) =>
-    new Date(left.recordedAt).getTime() - new Date(right.recordedAt).getTime()
-  )
-}
-
-function toHistory(value: unknown): TrustScoreHistoryPoint[] {
-  const normalized = normalizeHistory(value)
-  if (!normalized) throw new ApiError(0, 'Malformed trust score history response')
-  return normalized
-}
 
 function toHistoryError(): ApiError {
   return new ApiError(0, 'Unexpected error while fetching trust score history')
@@ -63,7 +32,10 @@ export function useTrustHistory(address: string, enabled = true): UseTrustHistor
     {
       enabled: active,
       identityKey: network,
-      transform: toHistory,
+      fetcher: async (clientOptions) => {
+        const response = await getTrustScoreHistory({ address: target }, clientOptions)
+        return response.points
+      },
       mapError: toHistoryError,
     }
   )

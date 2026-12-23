@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BondList } from '../api/types'
-import { ApiError } from '../api/client'
+import { ApiError, ApiResponseShapeError } from '../api/client'
 import { MAX_AUTO_PAGES, MAX_PAGES, useBonds } from './useBonds'
 
 const apiFetchMock = vi.fn<typeof import('../api/client').apiFetch>()
@@ -159,35 +159,29 @@ describe('useBonds', () => {
     expect(apiFetchMock).toHaveBeenCalledTimes(MAX_AUTO_PAGES)
   })
 
-  it('drops only the malformed rows and counts them across pages', async () => {
+  it('surfaces a malformed bond page as an ApiResponseShapeError', async () => {
     const [valid] = bondList('valid').items
-    apiFetchMock
-      .mockResolvedValueOnce({
-        items: [
-          { ...valid, id: 'not-a-number', amount: 'abc' },
-          valid,
-          { ...valid, id: 'negative', amount: '-1' },
-          { ...valid, id: 'blank', amount: ' ' },
-          { ...valid, id: 'missing', amount: undefined },
-          null,
-        ],
-        nextCursor: 'c2',
-      })
-      .mockResolvedValueOnce({
-        items: [
-          { ...valid, id: 'valid-2' },
-          { ...valid, id: 'infinite', amount: 'Infinity' },
-        ],
-      })
+    const malformed = {
+      items: [
+        { ...valid, id: 'not-a-number', amount: 'abc' },
+        valid,
+        { ...valid, id: 'negative', amount: '-1' },
+        null,
+      ],
+    }
+    apiFetchMock.mockImplementationOnce(async (_path, options) => {
+      const validated = options?.validate ? options.validate(malformed) : malformed
+      return validated as BondList
+    })
 
     const { result } = renderHook(() => useBonds())
-    await waitFor(() => expect(result.current.droppedCount).toBe(5))
-    expect(result.current.data.map((bond) => bond.id)).toEqual(['valid'])
-    expect(result.current.error).toBeNull()
+    await waitFor(() => expect(result.current.error).not.toBeNull())
 
-    await act(() => result.current.loadMore())
-    expect(result.current.data.map((bond) => bond.id)).toEqual(['valid', 'valid-2'])
-    expect(result.current.droppedCount).toBe(6)
+    expect(result.current.error).toBeInstanceOf(ApiResponseShapeError)
+    expect(result.current.error?.status).toBe(502)
+    expect(result.current.error?.code).toBe('invalid_response_shape')
+    expect(result.current.data).toEqual([])
+    expect(result.current.droppedCount).toBe(0)
   })
 
   it('keeps loaded bonds when a later page fails and can retry it', async () => {

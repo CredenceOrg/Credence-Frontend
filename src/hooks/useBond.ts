@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client'
+import { getBond } from '../api/operations'
 import type { Bond } from '../api/types'
 import { useSettings } from '../context/SettingsContext'
 import { useApiQuery } from './useApiQuery'
@@ -31,6 +32,7 @@ export function useBond(id: string | undefined): UseBondResult {
   const query = useApiQuery<Bond>(`/bonds/${encodeURIComponent(trimmedId)}`, {
     enabled: trimmedId !== '',
     identityKey: network,
+    fetcher: (clientOptions) => getBond({ id: trimmedId }, clientOptions),
     mapError: toBondError,
   })
 

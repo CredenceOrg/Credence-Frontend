@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client'
+import { getActivity } from '../api/operations'
 import type { ActivityItem } from '../components/ActivityTimeline'
 import { useSettings } from '../context/SettingsContext'
 import { useApiLookup } from './useApiLookup'
@@ -30,12 +31,6 @@ export interface UseActivityResult {
 
 const EMPTY: ActivityItem[] = []
 
-function toActivityItems(value: unknown): ActivityItem[] {
-  const items = (value as { items?: unknown } | null)?.items
-  if (!Array.isArray(items)) throw new ApiError(0, 'Malformed activity response')
-  return items as ActivityItem[]
-}
-
 function toActivityError(): ApiError {
   return new ApiError(0, 'Unexpected error loading activity')
 }
@@ -51,9 +46,12 @@ export function useActivity(address: string): UseActivityResult {
   const trimmed = address.trim()
   const result = useApiLookup<ActivityItem[]>(address, {
     buildPath: (target) => `/activity/${encodeURIComponent(target)}`,
+    fetcher: async (target, clientOptions) => {
+      const response = await getActivity({ address: target }, clientOptions)
+      return response.items as ActivityItem[]
+    },
     isValidTarget: (target) => target.length > 0,
     identityKey: `${network}:${trimmed}`,
-    transform: toActivityItems,
     mapError: toActivityError,
   })
   return { ...result, data: result.data ?? EMPTY }

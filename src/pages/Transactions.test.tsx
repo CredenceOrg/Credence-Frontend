@@ -106,6 +106,7 @@ function mockLoaded(transactions: any = [TX1, TX2, TX3]) {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 1,
     hasNextPage: false,
@@ -123,6 +124,7 @@ function mockLoading() {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 0,
     hasNextPage: true,
@@ -140,6 +142,7 @@ function mockError() {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 0,
     hasNextPage: false,
@@ -157,6 +160,7 @@ function mockEmpty() {
     refetch: vi.fn(),
     addPendingTransaction: vi.fn(),
     removePendingTransaction: vi.fn(),
+    pendingTimeouts: [],
     page: 1,
     totalPages: 0,
     hasNextPage: false,
@@ -238,6 +242,20 @@ describe('Transactions page', () => {
       // Bulk bar renders but stays visually hidden while selection is empty.
       expect(getBulkBar().hasAttribute('hidden')).toBe(true)
       expect(within(getBulkBar()).getByText('0 selected')).toBeInTheDocument()
+    })
+
+    it('uses lifecycle badges and announces failed transaction status in context', () => {
+      mockLoaded()
+      render(<Transactions />)
+
+      const failedRow = rowCheckboxFor('tx-2').closest('tr')
+      const failedBadge = failedRow?.querySelector('.status-badge')
+
+      expect(failedBadge).toHaveClass('status-badge--failed')
+      expect(failedBadge).toHaveAttribute('aria-label', 'Transaction status: Failed')
+      expect(failedBadge?.textContent).toContain('Failed')
+      expect(document.querySelector('.status-badge--completed')).toBeInTheDocument()
+      expect(document.querySelector('.status-badge--pending')).toBeInTheDocument()
     })
 
     it('renders the table when the filter is "all" by default', () => {

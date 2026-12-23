@@ -1,4 +1,5 @@
 import './StatusBadge.css'
+import { useTranslation } from 'react-i18next'
 import TooltipOnOverflow from './TooltipOnOverflow'
 
 /** The four lifecycle states a bond or operation can occupy. */
@@ -7,7 +8,7 @@ export type StatusBadgeVariant = 'pending' | 'active' | 'completed' | 'failed'
 export interface StatusBadgeProps {
   /** Lifecycle status variant. */
   variant: StatusBadgeVariant
-  /** Optional display label override. Defaults to the capitalised variant name. */
+  /** Optional display label override. Defaults to the translated variant name. */
   label?: string
   /** Additional class names appended to the badge root. */
   className?: string
@@ -20,17 +21,9 @@ export interface StatusBadgeProps {
   srPrefix?: string
   /**
    * Accessible label for the badge element. Defaults to the display label.
-   * Provide this prop when the badge appears in a context where screen readers
-   * need a more descriptive label than the visible text alone.
+   * When omitted, the screen-reader prefix is included when one is provided.
    */
   ariaLabel?: string
-}
-
-const DEFAULT_LABELS: Record<StatusBadgeVariant, string> = {
-  pending: 'Pending',
-  active: 'Active',
-  completed: 'Completed',
-  failed: 'Failed',
 }
 
 export default function StatusBadge({
@@ -40,8 +33,9 @@ export default function StatusBadge({
   srPrefix,
   ariaLabel,
 }: StatusBadgeProps) {
-  const displayLabel = label ?? DEFAULT_LABELS[variant]
-  const accessibleLabel = ariaLabel ?? displayLabel
+  const { t } = useTranslation()
+  const displayLabel = label ?? t(`status.${variant}`)
+  const accessibleLabel = ariaLabel ?? (srPrefix ? `${srPrefix} ${displayLabel}` : displayLabel)
 
   return (
     <TooltipOnOverflow content={displayLabel}>

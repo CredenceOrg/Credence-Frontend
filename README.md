@@ -131,33 +131,23 @@ const autoSave = useDebouncedAutoSave({
 
 The existing manual Save button on Settings stays — it commits the draft to `localStorage` while the new auto-save flows `PATCH` to the backend. The two flows are intentionally independent.
 
-## Dashboard widget refresh _(closes #561)_
+## Dashboard widget refresh
 
-Dashboard pages render their data widgets through a shared in-app cache so the user can refresh a single card without disturbing the rest of the page. See [`docs/widget-cache.md`](./docs/widget-cache.md) for the API, accessibility, and token-driven styling notes.
+Dashboard widgets and pages read data through the shared, bounded `useApiQuery`
+cache (`src/hooks/useApiQuery.ts`), so the user can refresh a single card
+without disturbing the rest of the page, and moving between pages for the same
+address reuses cached data. See [`docs/widget-cache.md`](./docs/widget-cache.md).
 
 ```tsx
-import { useWidgetCache } from '../widgetCache'
-import { WidgetRefreshButton } from '../components/widget'
-
-const bondsWidget = useWidgetCache<BondRow[]>('bond:active-bonds', fetchActiveBonds)
+const trust = useTrustScore(address)
 
 return (
   <header>
-    <h2>Active Bonds</h2>
-    <WidgetRefreshButton
-      onRefresh={bondsWidget.refresh}
-      isLoading={bondsWidget.isLoading}
-      lastUpdated={bondsWidget.lastUpdated}
-      label="active bonds"
-    />
+    <h2>Trust score</h2>
+    <WidgetRefreshButton onRefresh={trust.refetch} isLoading={trust.isLoading} label="trust score" />
   </header>
 )
 ```
-
-Upstream's dashboard page structure has been refactored since this feature
-landed, so the per-page wiring ships in follow-up PRs. The cache primitives
-(`useWidgetCache`, `<WidgetRefreshButton>`, `<WidgetCacheProvider>`) are
-**library-only additions** available immediately.
 
 ## Documentation
 
@@ -185,9 +175,8 @@ See the [docs/](docs/) directory for detailed project documentation, including:
 - `src/pages/` — Home, Bond, Trust Score
 - `src/components/` — Layout, shared UI (including the in-app Changelog drawer sourced from `/changelog.json`); see the [shared components catalog](docs/COMPONENTS.md) for props, Storybook stories, accessibility notes, styling ownership, and token usage
 - Long lists now use the shared virtualization threshold in [src/config/virtualizedList.ts](src/config/virtualizedList.ts), keeping large update lists responsive without changing the public component API
-- `src/widgetCache/` — Shared widget cache (`WidgetCacheProvider`, `useWidgetCache`)
 - `src/components/widget/` — Per-widget UI primitives (`WidgetRefreshButton`)
-- `src/config/widgetCache.ts` — Central widget-cache constants
+- `src/config/queryCache.ts` — Query-cache TTLs and LRU bound
 - `src/App.tsx` — Router and routes
 
 ## Smart Back Navigation

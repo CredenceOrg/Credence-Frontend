@@ -17,6 +17,7 @@
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react'
 import AmountInput from './AmountInput'
 import { FormField } from './forms/FormField'
+import { FormError } from './forms/FormError'
 import Button from './Button'
 import Banner from './Banner'
 import Disclaimer from './Disclaimer'
@@ -28,6 +29,8 @@ import {
   BOND_FLOW_MIN_STEP,
   BOND_FLOW_MAX_STEP,
   BOND_FLOW_STEP_COUNT,
+  BOND_FLOW_STEPS,
+  BOND_FLOW_STEP_LABELS,
   BOND_FLOW_STEP_AMOUNT,
   BOND_FLOW_STEP_DURATION,
   BOND_FLOW_STEP_REVIEW,
@@ -218,6 +221,8 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const step2Ref = useRef<HTMLHeadingElement>(null)
   const step3Ref = useRef<HTMLHeadingElement>(null)
   const step4Ref = useRef<HTMLHeadingElement>(null)
+  const errorSummaryRef = useRef<HTMLDivElement>(null)
+  const [errorSummarySeq, setErrorSummarySeq] = useState(0)
 
   /**
    * Appends a versioned audit record. Ordering is guaranteed by the monotonic
@@ -338,6 +343,16 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     return ''
   }
 
+  useEffect(() => {
+    if (errorSummarySeq > 0 && (error || confirmError)) {
+      errorSummaryRef.current?.focus()
+    }
+  }, [errorSummarySeq, error, confirmError])
+
+  const triggerErrorSummaryFocus = () => {
+    setErrorSummarySeq((seq) => seq + 1)
+  }
+
   const handleNext = () => {
     const currentStep = stepRef.current
     if (submittingRef.current) return
@@ -345,12 +360,14 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       const message = validateFunding()
       if (message) {
         setError(message)
+        triggerErrorSummaryFocus()
         return
       }
     }
     if (currentStep === BOND_FLOW_STEP_DURATION) {
       if (!duration) {
         setError('Please select a lock duration.')
+        triggerErrorSummaryFocus()
         return
       }
     }
@@ -445,6 +462,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       setConfirmError(
         'Please acknowledge the slashing terms and lock conditions before creating a bond.'
       )
+      triggerErrorSummaryFocus()
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'ACKNOWLEDGEMENT_REQUIRED')
       return
@@ -453,6 +471,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     const fundingError = validateFunding()
     if (fundingError) {
       setConfirmError(fundingError)
+      triggerErrorSummaryFocus()
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'FUNDING_UNAVAILABLE')
       return
@@ -460,11 +479,13 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
     if (stepRef.current !== BOND_FLOW_STEP_CONFIRM || ![30, 90, 180].includes(duration ?? 0)) {
       setConfirmError('Review a valid amount and lock duration before creating a bond.')
+      triggerErrorSummaryFocus()
       return
     }
     if (consentIdentityRef.current !== walletIdentity) {
       setAcknowledged(false)
       setConfirmError('Wallet or network changed. Review and acknowledge the terms again.')
+      triggerErrorSummaryFocus()
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'WALLET_CHANGED')
       return
@@ -472,6 +493,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setConfirmError('Network offline. Reconnect your network and try again.')
+      triggerErrorSummaryFocus()
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_FAILED', 'NETWORK_OFFLINE')
       return
@@ -493,7 +515,10 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       }
       if (mountedRef.current) safeReset()
     } catch {
-      if (mountedRef.current) setConfirmError('Bond creation failed. Please try again.')
+      if (mountedRef.current) {
+        setConfirmError('Bond creation failed. Please try again.')
+        triggerErrorSummaryFocus()
+      }
       recordAudit('BOND_CREATE_FAILED', 'MUTATION_FAILED')
     } finally {
       submittingRef.current = false
@@ -533,24 +558,35 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const durationButtonTransition = prefersReducedMotion ? 'none' : 'all 0.2s ease'
 
   const StepIndicator = () => (
-    <div
+    <ol
       className="createBondFlow__stepIndicator"
-      role="group"
       aria-label={`Step ${step} of ${BOND_FLOW_STEP_COUNT}`}
     >
-      {Array.from({ length: BOND_FLOW_STEP_COUNT }, (_, index) => index + BOND_FLOW_MIN_STEP).map(
-        (i) => (
-          <div
-            key={i}
-            className={`createBondFlow__stepBar${i <= step ? ' createBondFlow__stepBar--active' : ''}`}
-            style={{
-              transition: prefersReducedMotion ? 'none' : 'background 0.2s ease',
-            }}
-          />
-        )
-      )}
-    </div>
+      {BOND_FLOW_STEPS.map((i) => (
+        <li
+          key={i}
+          aria-current={i === step ? 'step' : undefined}
+          className={`createBondFlow__stepBar${i <= step ? ' createBondFlow__stepBar--active' : ''}`}
+          style={{
+            transition: prefersReducedMotion ? 'none' : 'background 0.2s ease',
+          }}
+        >
+          <span className="sr-only">
+            Step {i}: {BOND_FLOW_STEP_LABELS[i]}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
+
+  const summaryErrors: Array<{ fieldId: string; message: string; inlineAlert: boolean }> = []
+  if (step === BOND_FLOW_STEP_AMOUNT && error) {
+    summaryErrors.push({ fieldId: 'bond-amount', message: error, inlineAlert: false })
+  } else if (step === BOND_FLOW_STEP_DURATION && error) {
+    summaryErrors.push({ fieldId: 'bond-duration-30', message: error, inlineAlert: true })
+  } else if (step === BOND_FLOW_STEP_CONFIRM && confirmError) {
+    summaryErrors.push({ fieldId: 'bond-ack-checkbox', message: confirmError, inlineAlert: true })
+  }
 
   // ---------------------------------------------------------------------------
   // Render
@@ -559,6 +595,37 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   return (
     <div className="createBondFlow">
       <StepIndicator />
+
+      {summaryErrors.length > 0 && (
+        <div
+          ref={errorSummaryRef}
+          tabIndex={-1}
+          className="createBondFlow__errorSummary"
+          role="region"
+          aria-labelledby="create-bond-error-summary-title"
+          data-testid="create-bond-error-summary"
+        >
+          <h3 id="create-bond-error-summary-title" className="createBondFlow__errorSummaryTitle">
+            Please fix the following before continuing
+          </h3>
+          <ul className="createBondFlow__errorSummaryList">
+            {summaryErrors.map((item) => (
+              <li key={item.fieldId}>
+                <a
+                  href={`#${item.fieldId}`}
+                  className="createBondFlow__errorSummaryLink"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    document.getElementById(item.fieldId)?.focus()
+                  }}
+                >
+                  {item.inlineAlert ? <FormError>{item.message}</FormError> : item.message}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {resetError && (
         <div className="createBondFlow__error" role="alert" data-testid="reset-error">
@@ -636,19 +703,15 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             Select how long you want to lock your USDC:
           </p>
 
-          {error && (
-            <div className="createBondFlow__error" role="alert">
-              ⚠ {error}
-            </div>
-          )}
-
-          <div className="createBondFlow__durationRow">
+          <div className="createBondFlow__durationRow" role="group" aria-label="Lock duration options">
             {[30, 90, 180].map((d) => {
               const isActive = duration === d
               return (
                 <Button
                   key={d}
+                  id={`bond-duration-${d}`}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
                     setDuration(d)
                     if (error) setError('')
@@ -768,13 +831,9 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             context="Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply."
             termsHref="#"
           />
-          {confirmError && (
-            <div className="createBondFlow__error" role="alert">
-              ⚠ {confirmError}
-            </div>
-          )}
-          <label className="createBondFlow__ackLabel">
+          <label className="createBondFlow__ackLabel" htmlFor="bond-ack-checkbox">
             <input
+              id="bond-ack-checkbox"
               type="checkbox"
               checked={acknowledged}
               disabled={submitting}

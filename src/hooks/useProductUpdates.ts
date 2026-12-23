@@ -1,9 +1,73 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocalStorage } from './useLocalStorage'
 import { PRODUCT_UPDATES, type ProductUpdate } from '../data/productUpdates'
 import { CHANGELOG_FEED_URL, CHANGELOG_STORAGE_KEY } from '../config/changelog'
 
 export { CHANGELOG_STORAGE_KEY as PRODUCT_UPDATES_STORAGE_KEY, CHANGELOG_FEED_URL }
+
+const VALID_TAGS: ReadonlySet<string> = new Set(['feature', 'improvement', 'fix'])
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+function isValidIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || value.trim().length === 0) return false
+  if (!/^\d{4}-\d{2}-\d{2}(?:[T\s].*)?$/.test(value)) return false
+  return !Number.isNaN(Date.parse(value))
+}
+
+/**
+ * Validates, de-duplicates and sorts product updates from an untrusted feed.
+ *
+ * Accepts either a raw array or an object of the form `{ updates: [...] }`.
+ * Invalid entries are dropped; the first entry for a duplicate `id` wins.
+ * The result is ordered newest-first, preserving input order for equal dates.
+ */
+export function normalizeProductUpdates(raw: unknown): ProductUpdate[] {
+  let entries: unknown[] = []
+  if (Array.isArray(raw)) {
+    entries = raw
+  } else if (raw !== null && typeof raw === 'object') {
+    const maybeUpdates = (raw as { updates?: unknown }).updates
+    if (Array.isArray(maybeUpdates)) {
+      entries = maybeUpdates
+    }
+  }
+
+  const seenIds = new Set<string>()
+  const candidates: Array<{ update: ProductUpdate; index: number; time: number }> = []
+
+  entries.forEach((entry, index) => {
+    if (entry === null || typeof entry !== 'object') return
+    const record = entry as Record<string, unknown>
+    const { id, date, title, description, tag } = record
+
+    if (!isNonEmptyString(id) || !isNonEmptyString(title) || !isNonEmptyString(description)) {
+      return
+    }
+    if (!isValidIsoDate(date)) return
+    if (typeof tag !== 'string' || !VALID_TAGS.has(tag)) return
+    if (seenIds.has(id)) return
+
+    seenIds.add(id)
+    candidates.push({
+      update: {
+        id,
+        date,
+        title,
+        description,
+        tag: tag as ProductUpdate['tag'],
+      },
+      index,
+      time: Date.parse(date),
+    })
+  })
+
+  candidates.sort((a, b) => b.time - a.time || a.index - b.index)
+
+  return candidates.map((candidate) => candidate.update)
+}
 
 export interface UseProductUpdatesResult {
   updates: readonly ProductUpdate[]
@@ -32,33 +96,52 @@ export function useProductUpdates(): UseProductUpdatesResult {
   const [updates, setUpdates] = useState<readonly ProductUpdate[]>(PRODUCT_UPDATES)
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
+  const controllerRef = useRef<AbortController | null>(null)
 
   const fetchUpdates = useCallback(async () => {
+    controllerRef.current?.abort()
+    const controller = new AbortController()
+    controllerRef.current = controller
+
     setIsLoading(true)
     setError(null)
     try {
-      const response = await fetch(CHANGELOG_FEED_URL)
+      const response = await fetch(CHANGELOG_FEED_URL, { signal: controller.signal })
       if (!response.ok) {
         throw new Error(`HTTP error ${response.status}: ${response.statusText}`)
       }
-      const data = await response.json()
-      const list: ProductUpdate[] = Array.isArray(data) ? data : (data.updates ?? [])
-      if (Array.isArray(list) && list.length > 0) {
-        setUpdates(list)
-      } else {
-        setUpdates(PRODUCT_UPDATES)
+      let data: unknown
+      try {
+        data = await response.json()
+      } catch (parseError) {
+        if (controller.signal.aborted) return
+        throw new Error(
+          parseError instanceof Error
+            ? `Failed to parse changelog feed: ${parseError.message}`
+            : 'Failed to parse changelog feed'
+        )
       }
+      if (controller.signal.aborted) return
+      const normalized = normalizeProductUpdates(data)
+      setUpdates(normalized.length > 0 ? normalized : PRODUCT_UPDATES)
     } catch (err) {
+      if (controller.signal.aborted) return
+      if (err instanceof Error && err.name === 'AbortError') return
       const message = err instanceof Error ? err.message : 'Failed to fetch changelog feed'
       setError(message)
       setUpdates(PRODUCT_UPDATES)
     } finally {
-      setIsLoading(false)
+      if (!controller.signal.aborted) {
+        setIsLoading(false)
+      }
     }
   }, [])
 
   useEffect(() => {
     fetchUpdates()
+    return () => {
+      controllerRef.current?.abort()
+    }
   }, [fetchUpdates])
 
   const lastSeenIndex = lastSeenId !== null ? updates.findIndex((u) => u.id === lastSeenId) : -1

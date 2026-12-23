@@ -17,6 +17,7 @@ import { describe, it, expect } from 'vitest'
 import {
   NON_TEXT,
   TEXT_AA,
+  compositeColor,
   getRuleDeclarations,
   getThemeTokens,
   ratio,
@@ -26,6 +27,7 @@ import {
 
 const indexCss = readCss('src/index.css')
 const buttonCss = readCss('src/components/Button.css')
+const statusBadgeCss = readCss('src/components/StatusBadge.css')
 
 const THEMES = [
   { name: 'light', selector: undefined },
@@ -65,6 +67,29 @@ function declaration(css: string, selector: string, property: string, themeSelec
 
 describe.each(THEMES)('interactive contrast — $name theme', ({ selector }) => {
   const t = tokensFor(selector)
+
+  describe('status badges', () => {
+    it.each(['pending', 'active', 'completed', 'failed'])(
+      '%s label meets AA against its rendered fill',
+      (variant) => {
+        const background = declaration(
+          statusBadgeCss,
+          `.status-badge--${variant}`,
+          '--status-badge-bg',
+          selector
+        )
+        const color = declaration(
+          statusBadgeCss,
+          `.status-badge--${variant}`,
+          '--status-badge-color',
+          selector
+        )
+        const renderedBackground = compositeColor(background, t.card)
+
+        expect(ratio(color, renderedBackground)).toBeGreaterThanOrEqual(TEXT_AA)
+      }
+    )
+  })
 
   describe('links', () => {
     it('body link meets AA on the page and on cards', () => {

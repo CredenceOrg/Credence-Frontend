@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useId, useRef } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useProductUpdates } from '../hooks/useProductUpdates'
-import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import i18n from '../i18n/config'
 import { resolveIntlLocale, useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { formatDate as formatIntlDate } from '../lib/format'
-import { useProductUpdates } from '../hooks/useProductUpdates'
 import type { ProductUpdate } from '../data/productUpdates'
 import Button from './Button'
 import Modal from './Modal'
 import VirtualizedList from './VirtualizedList'
 import './WhatsNewDialog.css'
 
-export interface WhatsNewDialogProps {
+/** Feed state may be passed in by the parent; otherwise the dialog loads its own. */
+export interface WhatsNewDialogProps extends Partial<ReturnType<typeof useProductUpdates>> {
   open: boolean
   onClose: () => void
   /**
@@ -72,7 +69,6 @@ export default function WhatsNewDialog({
   const { t } = useTranslation()
   const titleId = useId()
   const closeButtonRef = useRef<HTMLButtonElement>(null)
-  const { updates, unreadCount, isLoading, error, markAllRead, refetch } = useProductUpdates()
   const { locale } = useLocaleFormatters()
   const local = useProductUpdates()
   const updates = updatesProp ?? local.updates

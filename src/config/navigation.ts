@@ -38,7 +38,7 @@ export interface ActionLauncherItem {
   label: string
   description: string
   to?: string
-  action?: 'open-keyboard-shortcuts'
+  action?: 'open-keyboard-shortcuts' | 'open-whats-new'
 }
 
 export const ACTION_LAUNCHER_ITEMS: ActionLauncherItem[] = [
@@ -98,7 +98,7 @@ export const ACTION_LAUNCHER_ITEMS: ActionLauncherItem[] = [
   },
   {
     id: 'whats-new',
-    label: ""What's new"",
+    label: "What's new",
     description: 'Open the product changelog drawer',
     action: 'open-whats-new',
   },

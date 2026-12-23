@@ -501,5 +501,22 @@ describe('Bond Page', () => {
       expect(btn).not.toHaveAttribute('aria-busy', 'true')
       expect(btn).not.toBeDisabled()
     })
+
+    it('ties action buttons to the live status region and slash-penalty descriptions', () => {
+      render(<Bond />)
+
+      const statusRegion = screen
+        .getAllByRole('status')
+        .find((el) => el.classList.contains('sr-only'))!
+      const createBtn = screen.getByRole('button', { name: /^Create bond$/i })
+      expect(createBtn).toHaveAttribute('aria-controls', statusRegion.id)
+
+      const withdrawBtns = screen.getAllByRole('button', { name: /^Withdraw$/i })
+      for (const btn of withdrawBtns) {
+        const describedBy = btn.getAttribute('aria-describedby')
+        expect(describedBy).toBeTruthy()
+        expect(document.getElementById(describedBy!)).toBeInTheDocument()
+      }
+    })
   })
 })

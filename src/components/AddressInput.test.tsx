@@ -3,6 +3,8 @@ import { render, screen, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import AddressInput from './AddressInput'
+import i18n from '../i18n/config'
+import es from '../i18n/locales/es.json'
 
 // A valid 56-character Stellar public key (passes CRC-16 XMODEM checksum)
 const VALID_KEY = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H' // 56 chars
@@ -189,6 +191,20 @@ describe('conditional rendering', () => {
     expect(alert).toHaveTextContent('checksum')
   })
 
+  it('renders the format error in Spanish when the locale is es', async () => {
+    i18n.addResourceBundle('es', 'translation', es, true, true)
+    await i18n.changeLanguage('es')
+    try {
+      const user = userEvent.setup()
+      render(<AddressInput id="addr" value="bad" onChange={vi.fn()} />)
+      await user.click(screen.getByRole('textbox'))
+      await user.tab()
+      expect(screen.getByRole('alert')).toHaveTextContent('Dirección no válida')
+    } finally {
+      await i18n.changeLanguage('en')
+    }
+  })
+
   it('does not show error when value is empty after blur', async () => {
     const user = userEvent.setup()
     render(<AddressInput id="addr" value="" onChange={vi.fn()} />)
@@ -319,6 +335,52 @@ describe('paste button', () => {
     const alert = screen.getByRole('alert')
     expect(alert).toBeInTheDocument()
     expect(alert).toHaveTextContent(/suspicious characters/i)
+  })
+})
+
+// --- Scan button and QR scanner dialog ---
+describe('scan button', () => {
+  it('renders a labelled scan trigger that opens the QR scanner dialog', async () => {
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value="" onChange={vi.fn()} />)
+
+    expect(screen.queryByTestId('qr-scanner-modal')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /scan qr code/i }))
+
+    expect(screen.getByTestId('qr-scanner-modal')).toBeInTheDocument()
+  })
+
+  it('applies a scanned address, closes the dialog, and returns focus to the input', async () => {
+    const user = userEvent.setup()
+
+    function TestComponent() {
+      const [val, setVal] = useState('')
+      return <AddressInput id="addr" value={val} onChange={setVal} />
+    }
+
+    render(<TestComponent />)
+    const input = screen.getByRole('textbox')
+
+    await user.click(screen.getByRole('button', { name: /scan qr code/i }))
+    await user.click(screen.getByTestId('mock-scan'))
+
+    expect(input).toHaveValue(VALID_KEY)
+    expect(screen.queryByTestId('qr-scanner-modal')).toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('closes the dialog and returns focus to the input without changing the value', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<AddressInput id="addr" value="" onChange={onChange} />)
+    const input = screen.getByRole('textbox')
+
+    await user.click(screen.getByRole('button', { name: /scan qr code/i }))
+    await user.click(screen.getByTestId('mock-close'))
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('qr-scanner-modal')).toBeNull()
+    expect(document.activeElement).toBe(input)
   })
 })
 

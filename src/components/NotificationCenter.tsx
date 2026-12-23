@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useWallet } from '../context/WalletContext'
+import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import {
   clearNotificationHistory,
   getUnreadCount,
@@ -15,19 +16,9 @@ import './NotificationCenter.css'
 const FOCUSABLE_SELECTOR =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
-function formatNotificationTime(timestamp: number): string {
-  try {
-    return new Date(timestamp).toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return ''
-  }
-}
-
 export default function NotificationCenter() {
   const { t } = useTranslation()
+  const { time: formatLocaleTime } = useLocaleFormatters()
   const { address, isConnected } = useWallet()
   const walletScope = isConnected && address ? address : null
 
@@ -248,7 +239,7 @@ export default function NotificationCenter() {
                         className="notification-center__time"
                         dateTime={new Date(item.timestamp).toISOString()}
                       >
-                        {formatNotificationTime(item.timestamp)}
+                        {formatLocaleTime(item.timestamp)}
                       </time>
                       {item.suppressed && (
                         <span className="notification-center__tag">

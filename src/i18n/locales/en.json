@@ -19,7 +19,8 @@
     "trustScore": "Trust Score",
     "attestations": "Attestations",
     "transactions": "Transactions",
-    "settings": "Settings"
+    "settings": "Settings",
+    "bottomNavigation": "Bottom navigation"
   },
   "signIn": {
     "title": "Sign In",
@@ -49,6 +50,8 @@
     "title": "Dashboard",
     "description": "Monitor trust score, active bonds, and recent protocol activity from one place.",
     "wallet": "Wallet",
+    "connectedWallet": "Connected wallet",
+    "loadingDashboard": "Loading dashboard",
     "connectWalletToView": "Connect wallet to view dashboard",
     "walletRequired": "Wallet required",
     "connectFreighter": "Connect Freighter to load your trust score, active bonds, and recent activity.",
@@ -60,6 +63,10 @@
     "activeBondsCount": "{{count}} active bonds",
     "unlocks": "Unlocks {{date}}",
     "recentActivity": "Recent Activity",
+    "widgets": {
+      "crashed": "This widget couldn't load. Try again.",
+      "retry": "Retry"
+    },
     "onboarding": {
       "welcome": {
         "title": "Welcome to your dashboard",
@@ -100,6 +107,43 @@
       "grace-period": "Grace Period",
       "unknown": "Unknown"
     },
+    "widgets": {
+      "controlsLabel": "{{title}} widget controls",
+      "moveEarlierLabel": "Move {{title}} earlier",
+      "moveLaterLabel": "Move {{title}} later",
+      "earlier": "Earlier",
+      "later": "Later",
+      "movedAnnouncement": "{{title}} moved to position {{position}} of {{total}}.",
+      "trustScore": {
+        "title": "Trust Score",
+        "currentScore": "Current score",
+        "tierBadge": "{{tier}} Tier",
+        "errorTitle": "Unable to load trust score",
+        "errorMessage": "We couldn't fetch your trust score. Please try again.",
+        "refreshLabel": "Refresh trust score"
+      },
+      "activeBonds": {
+        "title": "Active Bonds",
+        "errorTitle": "Unable to load bonds",
+        "errorMessage": "We couldn't fetch your active bonds. Please try again.",
+        "emptyTitle": "No active bonds",
+        "emptyDescription": "You don't have any active bonds yet.",
+        "summaryLabel": "Active bond summary",
+        "refreshLabel": "Refresh active bonds"
+      },
+      "recentActivity": {
+        "title": "Recent Activity",
+        "errorTitle": "Unable to load activity",
+        "errorMessage": "We couldn't fetch your recent activity. Please try again.",
+        "refreshLabel": "Refresh recent activity"
+      }
+    },
+    "tour": {
+      "eyebrow": "Quick tour",
+      "ariaLabel": "Dashboard tour",
+      "skip": "Skip tour",
+      "finish": "Finish tour"
+    },
     "createBond": "Create bond",
     "createBondDescription": "Lock more USDC into reputation bonds.",
     "viewTrustScore": "View trust score",
@@ -109,7 +153,8 @@
     "backToSummary": "Back to summary",
     "mockDataBanner": "Dashboard figures are mock protocol data until live account indexing is connected.",
     "copyLink": "Copy link to this card",
-    "linkCopied": "Link copied to clipboard"
+    "linkCopied": "Link copied to clipboard",
+    "closeCard": "Close card"
   },
   "settings": {
     "title": "Settings",
@@ -306,8 +351,11 @@
       "withdrawalSubtitle": "You are withdrawing bond #{{id}} ({{amount}}).",
       "withdrawnWithPenalty": "Bond withdrawn. {{penalty}} was slashed per early withdrawal policy.",
       "withdrawnSuccess": "Bond withdrawn successfully.",
-      "lockExtended": "Lock duration extended by +{{days}} days."
+      "lockExtended": "Lock duration extended by +{{days}} days.",
+      "unlockDateUpdated": "Lock duration extended by {{days}} days. New estimated unlock date: {{date}}."
     },
+    "txSubmitting": "Submitting transaction\u2026",
+    "txWithdrawn": "Bond withdrawal submitted.",
     "infoBanner": "Bonds are locked for a minimum of 30 days. Early withdrawal incurs a slash penalty.",
     "connectRequired": "Connect wallet required",
     "connectRequiredDescription": "Create bond and withdraw actions require a connected Stellar wallet.",
@@ -323,6 +371,8 @@
     "minimumAmount": "Minimum: {{amount}} USDC",
     "createBond": "Create bond",
     "connectToContinue": "Connect wallet to continue",
+    "withdraw": "Withdraw",
+    "connectToWithdraw": "Connect wallet to withdraw",
     "activeBonds": "Active Bonds",
     "manageBonds": "Manage bonds",
     "connectToManageBonds": "Connect your wallet to view and manage your active bonds.",
@@ -368,6 +418,24 @@
     "submitForm": "Submit Attestation Form",
     "timeline": "Activity Timeline",
     "filterLabel": "Filter attestations by status",
+    "filterEmpty": {
+      "title": "No attestations match this status",
+      "description": "Try viewing all attestations to see recent activity.",
+      "action": "View all attestations"
+    },
+    "noData": {
+      "title": "No attestations yet",
+      "description": "Submit your first attestation to start building your trust history."
+    },
+    "submitError": "We couldn't submit your attestation. Try again.",
+    "status": {
+      "accepted": "Accepted",
+      "inReview": "In review",
+      "needsUpdate": "Needs update"
+    },
+    "loadOlder": "Load older",
+    "loadingOlder": "Loading older\u2026",
+    "unknownId": "Attestation \"{{id}}\" could not be found.",
     "emptyTitle": "No attestations yet",
     "emptyDescription": "Submit your first attestation to start building verifiable trust. Attestations from peers strengthen your on-chain reputation.",
     "noFilterResults": "No matching attestations",
@@ -386,14 +454,18 @@
     "filterSummary": "Showing {{filtered}} of {{total}} attestations",
     "drawer": {
       "close": "Close attestation details",
+      "closeAria": "Close attestation details",
+      "closeText": "Close",
       "validator": "Validator",
       "transaction": "Transaction hash",
       "rule": "Rule",
       "note": "Note",
       "evidence": "Evidence",
+      "windowOrNote": "Window / Note",
       "timestamp": "Timestamp",
       "viewOnExplorer": "View on Stellar Explorer",
-      "title": "Attestation details"
+      "title": "Attestation details",
+      "emptyTitle": "No attestation selected"
     },
     "empty": {
       "title": "No attestation selected",
@@ -432,12 +504,6 @@
       "pending": "Pending",
       "confirmed": "Confirmed",
       "failed": "Failed"
-    },
-    "relativeTime": {
-      "justNow": "just now",
-      "minutesAgo": "{{count}}m ago",
-      "hoursAgo": "{{count}}h ago",
-      "daysAgo": "{{count}}d ago"
     },
     "pagination": {
       "label": "Transaction pages",
@@ -512,6 +578,7 @@
     "close": "Close",
     "dismiss": "Dismiss",
     "tryAgain": "Try again",
+    "retry": "Retry",
     "back": "Back",
     "next": "Next",
     "previous": "Previous",
@@ -536,6 +603,10 @@
     "defaultConfirmHint": "This action cannot be undone. Funds will be sent to your connected wallet.",
     "typeToConfirm": "Type <strong>{{phrase}}</strong> to enable {{action}}",
     "confirmHint": "This will overwrite your current settings with the imported values.",
+    "retry": "Retry",
+    "errors": {
+      "submitFailed": "We couldn't complete the action. Try again."
+    },
     "breakdown": {
       "bondAmount": "Bond amount",
       "slashPenalty": "Slash penalty ({{percent}}%)",
@@ -543,7 +614,9 @@
     },
     "announcements": {
       "actionEnabled": "Action enabled. Type {{phrase}} to confirm.",
-      "actionDisabled": "Action disabled. Type {{phrase}} to enable."
+      "actionDisabled": "Action disabled. Type {{phrase}} to enable.",
+      "retrying": "Retrying the action.",
+      "submitFailed": "The action could not be completed. You can try again."
     }
   },
   "activityTimeline": {
@@ -596,5 +669,24 @@
     "backToHome": "Back to Home",
     "goBack": "Go Back",
     "quickNavigation": "Quick Navigation"
+  },
+  "actionLauncher": {
+    "lookup": {
+      "sectionLookup": "Lookup",
+      "sectionRecentLookups": "Recent lookups",
+      "sectionPages": "Pages",
+      "trustScoreLabel": "View trust score for {{address}}",
+      "trustScoreDescription": "Open trust profile",
+      "transactionLabel": "Open transaction {{hash}} in explorer",
+      "transactionDescription": "Inspect on Stellar Expert ({{network}})",
+      "bondLabel": "Open bond #{{id}}",
+      "bondDescription": "View bond details",
+      "recentTrustDescription": "Recent trust lookup"
+    }
+  },
+  "networkIndicator": {
+    "active": "Active network: {{network}}",
+    "mismatch": "Wallet on {{actual}}, app on {{expected}}",
+    "fix": "Change network in Settings"
   }
 }

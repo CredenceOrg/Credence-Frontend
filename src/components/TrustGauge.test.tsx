@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import TrustGauge, { pointsToNextTier, getProgressPercentage } from './TrustGauge'
 import type { TrustTier } from '../lib/tier'
@@ -143,26 +144,56 @@ describe('getProgressPercentage', () => {
 describe('TrustGauge ARIA attributes', () => {
   it('sets aria-valuenow to the provided score', () => {
     render(<TrustGauge score={500} tier="gold" />)
-    const progressbar = screen.getByRole('progressbar')
-    expect(progressbar).toHaveAttribute('aria-valuenow', '500')
+    const meter = screen.getByRole('meter')
+    expect(meter).toHaveAttribute('aria-valuenow', '500')
   })
 
   it('sets aria-valuemin to 0', () => {
     render(<TrustGauge score={0} tier="bronze" />)
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemin', '0')
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuemin', '0')
   })
 
   it('sets aria-valuemax to 1000', () => {
     render(<TrustGauge score={0} tier="bronze" />)
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '1000')
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuemax', '1000')
   })
 
-  it('aria-label reflects score and tier', () => {
+  it('provides descriptive value text for the score and tier', () => {
     render(<TrustGauge score={300} tier="silver" />)
-    expect(screen.getByRole('progressbar')).toHaveAttribute(
-      'aria-label',
-      'Trust score: 300 out of 1000, silver tier'
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', '300 of 1000, silver tier')
+  })
+
+  it('is not in the tab order', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <button type="button">Before gauge</button>
+        <TrustGauge score={300} tier="silver" />
+        <button type="button">After gauge</button>
+      </>
     )
+
+    const meter = screen.getByRole('meter')
+    expect(meter).not.toHaveAttribute('tabindex')
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Before gauge' })).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'After gauge' })).toHaveFocus()
+  })
+
+  it('announces score changes without updating the status on unrelated rerenders', () => {
+    const { rerender } = render(<TrustGauge score={500} tier="gold" />)
+    const status = screen.getByRole('status')
+
+    expect(status).toBeEmptyDOMElement()
+
+    rerender(<TrustGauge score={600} tier="gold" />)
+    expect(status).toHaveTextContent('Trust score changed to 600 of 1000, gold tier')
+
+    rerender(<TrustGauge score={600} tier="gold" isStale />)
+    expect(status).toHaveTextContent('Trust score changed to 600 of 1000, gold tier')
   })
 })
 
@@ -318,7 +349,7 @@ describe('TrustGauge – prefers-reduced-motion gating', () => {
     // leaves 100 points to gold (500 - 400).
     vi.mocked(useReducedMotion).mockReturnValue(true)
     render(<TrustGauge score={400} tier="silver" />)
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '400')
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '400')
     expect(screen.getByText('400')).toBeInTheDocument()
     expect(screen.getByText('100 points to gold')).toBeInTheDocument()
   })
@@ -341,10 +372,10 @@ describe('TrustGauge failure boundaries', () => {
     invalidScores.forEach((score) => {
       const { container, unmount } = render(<TrustGauge score={score} tier="bronze" />)
 
-      const progressbar = screen.getByRole('progressbar')
-      expect(progressbar).toHaveAttribute('aria-valuenow', '0')
-      expect(progressbar).toHaveAttribute('aria-valuemin', '0')
-      expect(progressbar).toHaveAttribute('aria-valuemax', '1000')
+      const meter = screen.getByRole('meter')
+      expect(meter).toHaveAttribute('aria-valuenow', '0')
+      expect(meter).toHaveAttribute('aria-valuemin', '0')
+      expect(meter).toHaveAttribute('aria-valuemax', '1000')
       expect(screen.getByText('0')).toBeInTheDocument()
 
       const progress = container.querySelector('.trust-gauge__progress') as HTMLElement | null
@@ -358,9 +389,9 @@ describe('TrustGauge failure boundaries', () => {
   it('clamps overflow above the maximum to 1000 / 100%', () => {
     const { container } = render(<TrustGauge score={1001} tier="platinum" />)
 
-    const progressbar = screen.getByRole('progressbar')
-    expect(progressbar).toHaveAttribute('aria-valuenow', '1000')
-    expect(progressbar).toHaveAttribute('aria-valuemax', '1000')
+    const meter = screen.getByRole('meter')
+    expect(meter).toHaveAttribute('aria-valuenow', '1000')
+    expect(meter).toHaveAttribute('aria-valuemax', '1000')
 
     const progress = container.querySelector('.trust-gauge__progress') as HTMLElement | null
     expect(progress!.style.getPropertyValue('--progress-width')).toBe('100%')
@@ -372,7 +403,7 @@ describe('TrustGauge failure boundaries', () => {
 
     // Untrusted scores must never enter the audit stream.
     expect(onCommit).not.toHaveBeenCalled()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '0')
 
     // Diagnostics remain truthful: the rendered root reports the committed
     // (clamped) score, never the raw invalid prop.
@@ -386,7 +417,7 @@ describe('TrustGauge failure boundaries', () => {
       <TrustGauge score={NaN} tier="bronze" onCommit={onCommit} />
     )
 
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '0')
     expect(onCommit).not.toHaveBeenCalled()
 
     // Recovery: the clamped-invalid mount never seeds the audit baseline, so
@@ -394,7 +425,7 @@ describe('TrustGauge failure boundaries', () => {
     // with sequence 1 and NO previousScore/previousTier inheritance.
     rerender(<TrustGauge score={300} tier="silver" onCommit={onCommit} />)
 
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '300')
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '300')
     expect(screen.getByText('200 points to gold')).toBeInTheDocument()
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onCommit).toHaveBeenCalledWith(
@@ -419,7 +450,7 @@ describe('TrustGauge failure boundaries', () => {
     // Invalid interlude: rendered output clamps to 0, and the audit stream
     // sees nothing.
     rerender(<TrustGauge score={Infinity} tier="bronze" onCommit={onCommit} />)
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '0')
     expect(onCommit).not.toHaveBeenCalled()
 
     // The next valid score returns to the seeded baseline values, which the
@@ -437,7 +468,7 @@ describe('TrustGauge failure boundaries', () => {
   it('is deterministic: identical invalid props always render identical output', () => {
     const results = [NaN, -100, Infinity, NaN, -100, Infinity].map((score) => {
       const { container, unmount } = render(<TrustGauge score={score} tier="bronze" />)
-      const value = screen.getByRole('progressbar').getAttribute('aria-valuenow')
+      const value = screen.getByRole('meter').getAttribute('aria-valuenow')
       const width = (
         container.querySelector('.trust-gauge__progress') as HTMLElement | null
       )?.style.getPropertyValue('--progress-width')
@@ -507,7 +538,7 @@ describe('pointsToNextTier - failure boundaries', () => {
 describe('TrustGauge failure boundary states', () => {
   it('renders loading skeleton and aria-busy when isLoading is true', () => {
     const { container } = render(<TrustGauge score={500} tier="gold" isLoading={true} />)
-    expect(screen.getByRole('progressbar')).toBeInTheDocument()
+    expect(screen.getByRole('meter')).toBeInTheDocument()
     expect(container.querySelector('.trust-gauge__loading-overlay')).toBeInTheDocument()
     expect(container.firstChild).toHaveAttribute('aria-busy', 'true')
   })
@@ -543,7 +574,7 @@ describe('TrustGauge failure boundary states', () => {
   it('hides gauge and shows permission denied message when isPermitted is false', () => {
     render(<TrustGauge score={500} tier="gold" isPermitted={false} />)
     expect(screen.getByText(/permission to view this trust score/i)).toBeInTheDocument()
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument()
   })
 })
 })

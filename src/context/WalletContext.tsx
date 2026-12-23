@@ -16,7 +16,8 @@ import { useToast } from '../components/ToastProvider'
 import SessionTimeoutDialog from '../components/SessionTimeoutDialog'
 import ReauthPrompt from '../components/ReauthPrompt'
 import { emitWalletSessionEvent, generateCorrelationId } from '../lib/walletAudit'
-import { clearAppLocalStorage } from '../lib/clearAppLocalStorage'
+import { purgeSessionStorage, requestServiceWorkerApiCachePurge } from '../lib/storageRegistry'
+import { clearApiQueryCache } from '../hooks/useApiQuery'
 import { getWalletAdapter } from '../lib/wallet/registry'
 import { createCrossTabBus, type CrossTabMessage, type CrossTabMessageType } from '../lib/crossTab'
 import { } from '../lib/freighterClient'
@@ -270,6 +271,15 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const prevNetwork = currentWallet.network
       advanceIdentityEpoch()
       currentWallet.disconnect()
+      // Session boundary in every tab: purge only session-scoped storage (device
+      // preferences and wallet-namespaced data survive, see storageRegistry),
+      // drop the in-memory API query cache, and ask the service worker to drop
+      // its cached API responses.
+      purgeSessionStorage()
+      clearApiQueryCache()
+      requestServiceWorkerApiCachePurge()
+      setShowWarning(false)
+
       // Clear app-local settings and cached data in every tab at a session boundary.
       clearAppLocalStorage()
       dialogControlsRef.current.dismissWarning()

@@ -7,8 +7,10 @@ import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import i18n from '../i18n/config'
 import { resolveIntlLocale, useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { formatDate as formatIntlDate } from '../lib/format'
+import { useProductUpdates } from '../hooks/useProductUpdates'
 import type { ProductUpdate } from '../data/productUpdates'
 import Button from './Button'
+import Modal from './Modal'
 import VirtualizedList from './VirtualizedList'
 import './WhatsNewDialog.css'
 
@@ -69,7 +71,6 @@ export default function WhatsNewDialog({
 }: WhatsNewDialogProps) {
   const { t } = useTranslation()
   const titleId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const { updates, unreadCount, isLoading, error, markAllRead, refetch } = useProductUpdates()
   const { locale } = useLocaleFormatters()
@@ -83,54 +84,22 @@ export default function WhatsNewDialog({
 
   const handleClose = useCallback(() => onClose(), [onClose])
 
-  useScrollPreserver({ isActive: open })
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: closeButtonRef,
-    returnFocusRef,
-    onEscape: handleClose,
-  })
-
   useEffect(() => {
     if (!open) return
     markAllRead()
   }, [open, markAllRead])
 
-  // Tracks whether the current interaction began on the backdrop itself. A
-  // click event's target is the nearest common ancestor of where the press and
-  // release happened, so without this a press that starts inside the dialog and
-  // ends on the backdrop is reported as a backdrop click and closes the drawer
-  // mid-interaction (e.g. while selecting text or dragging the scrollbar).
-  const backdropPressRef = useRef(false)
-
-  const handleBackdropMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
-    backdropPressRef.current = event.target === event.currentTarget
-  }
-
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    const pressedOnBackdrop = backdropPressRef.current
-    backdropPressRef.current = false
-    if (pressedOnBackdrop && event.target === event.currentTarget) handleClose()
-  }
-
-  if (!open) return null
-
-  return createPortal(
-    <div
-      className="whats-new-dialog__backdrop"
-      onMouseDown={handleBackdropMouseDown}
-      onClick={handleBackdropClick}
-      aria-hidden={true}
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      labelledBy={titleId}
+      className="whats-new-dialog"
+      backdropClassName="whats-new-dialog__backdrop"
+      placement="end"
+      initialFocusRef={closeButtonRef}
+      returnFocusRef={returnFocusRef}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="whats-new-dialog"
-      >
         <header className="whats-new-dialog__header">
           <div className="whats-new-dialog__title-container">
             <h2 id={titleId} className="whats-new-dialog__title">
@@ -198,9 +167,7 @@ export default function WhatsNewDialog({
             {t('common.close')}
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }
 

@@ -539,7 +539,13 @@
       "hint": "Formato de clave pública de Stellar (56 caracteres, empieza por G)",
       "valid": "Dirección de Stellar válida",
       "recognized": "Reconocida:",
-      "count": "{{count}} / {{max}} caracteres"
+      "count": "{{count}} / {{max}} caracteres",
+      "saveLabel": "Guardar en la libreta de direcciones",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "cancel": "Cancelar",
+      "labelRequired": "Se requiere una etiqueta",
+      "labelPlaceholder": "Dale un nombre a esta dirección"
     },
     "amount": {
       "overBalance": "El importe supera el saldo disponible.",

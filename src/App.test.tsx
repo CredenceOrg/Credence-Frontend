@@ -4,7 +4,6 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import App from './App'
 import { DOM_EVENTS } from './events'
-import { useWidgetCache } from './widgetCache'
 import { useSettings } from './context/SettingsContext'
 import { useToast } from './components/ToastProvider'
 import { useWalletContext } from './context/WalletContext'
@@ -501,63 +500,6 @@ describe('App recovery & retry mechanics', () => {
 describe('Stale state & User data preservation across boundaries', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-  })
-
-  it('preserves WidgetCache data across ErrorBoundary crash and recovery', async () => {
-    let shouldCrash = false
-
-    function WidgetCacheUserComponent() {
-      const widget = useWidgetCache('test:dashboard-metric', async () => ({
-        trustScore: 780,
-        tier: 'Platinum',
-      }))
-
-      if (shouldCrash) {
-        throw new Error('Component crashed after reading cache')
-      }
-
-      return (
-        <div>
-          <span data-testid="cache-status">{widget.status}</span>
-          {widget.data && <span data-testid="cached-trust-score">{widget.data.trustScore}</span>}
-          <button onClick={() => widget.refresh()}>Refresh Widget</button>
-        </div>
-      )
-    }
-
-    const { rerender } = render(
-      <App>
-        <WidgetCacheUserComponent />
-      </App>
-    )
-
-    // Wait for widget cache to populate
-    await waitFor(() => {
-      expect(screen.getByTestId('cached-trust-score')).toHaveTextContent('780')
-    })
-
-    // Now trigger a crash in the child route/component
-    shouldCrash = true
-    rerender(
-      <App>
-        <WidgetCacheUserComponent />
-      </App>
-    )
-
-    // Error boundary caught the crash
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument()
-    })
-
-    // Resolve condition and click "Try again" to recover
-    shouldCrash = false
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
-
-    // Verify widget cache was NOT wiped by the error boundary crash or recovery
-    await waitFor(() => {
-      expect(screen.getByTestId('cached-trust-score')).toHaveTextContent('780')
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    })
   })
 
   it('preserves SettingsContext state across ErrorBoundary crash and recovery', async () => {

@@ -1,7 +1,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { useApiQuery, invalidateApiQuery, clearApiQueryCache } from './useApiQuery'
+import {
+  useApiQuery,
+  invalidateApiQuery,
+  clearApiQueryCache,
+  getApiQueryCacheSize,
+  hasApiQueryCacheEntry,
+  setApiQueryCacheMaxEntries,
+} from './useApiQuery'
+import { QUERY_CACHE_TTLS } from '../config/queryCache'
 
 const apiFetchMock = vi.fn<typeof import('../api/client').apiFetch>()
 
@@ -38,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  setApiQueryCacheMaxEntries(QUERY_CACHE_TTLS.MAX_ENTRIES)
 })
 
 describe('useApiQuery', () => {
@@ -414,6 +423,7 @@ describe('useApiQuery', () => {
   it('isolates cache and aborts in-flight requests when identityKey changes (network switch)', async () => {
     const publicDeferred = deferred<MockData>()
     const testData: MockData = { score: 410, tier: 'bronze' }
+    let capturedSignal: AbortSignal | null | undefined
     let capturedSignal: AbortSignal | undefined
 
     apiFetchMock.mockImplementationOnce((_path, init) => {
@@ -506,5 +516,134 @@ describe('useApiQuery', () => {
     rerender({ id: 'public:GADDR1' })
     await waitFor(() => expect(result.current.data).toEqual(addr1Data))
     expect(apiFetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('useApiQuery — bounded LRU cache', () => {
+  async function load(path: string) {
+    apiFetchMock.mockResolvedValueOnce({ path })
+    const hook = renderHook(() => useApiQuery<{ path: string }>(path))
+    await waitFor(() => expect(hook.result.current.data).toEqual({ path }))
+    hook.unmount()
+  }
+
+  it('evicts the least recently used entry once the bound is exceeded', async () => {
+    setApiQueryCacheMaxEntries(2)
+
+    await load('/a')
+    await load('/b')
+    await load('/c')
+
+    expect(getApiQueryCacheSize()).toBe(2)
+    expect(hasApiQueryCacheEntry('/a')).toBe(false)
+    expect(hasApiQueryCacheEntry('/b')).toBe(true)
+    expect(hasApiQueryCacheEntry('/c')).toBe(true)
+  })
+
+  it('a fresh cache hit marks the entry as recently used', async () => {
+    setApiQueryCacheMaxEntries(2)
+
+    await load('/a')
+    await load('/b')
+
+    // Reading /a from cache (no request) makes /b the eviction candidate.
+    const hit = renderHook(() => useApiQuery<{ path: string }>('/a'))
+    expect(hit.result.current.data).toEqual({ path: '/a' })
+    hit.unmount()
+    expect(apiFetchMock).toHaveBeenCalledTimes(2)
+
+    await load('/c')
+
+    expect(hasApiQueryCacheEntry('/a')).toBe(true)
+    expect(hasApiQueryCacheEntry('/b')).toBe(false)
+    expect(hasApiQueryCacheEntry('/c')).toBe(true)
+  })
+
+  it('shrinking the bound evicts immediately', async () => {
+    await load('/a')
+    await load('/b')
+    await load('/c')
+    expect(getApiQueryCacheSize()).toBe(3)
+
+    setApiQueryCacheMaxEntries(1)
+
+    expect(getApiQueryCacheSize()).toBe(1)
+    expect(hasApiQueryCacheEntry('/c')).toBe(true)
+  })
+
+  it('defaults to a finite bound', () => {
+    expect(Number.isFinite(QUERY_CACHE_TTLS.MAX_ENTRIES)).toBe(true)
+    expect(QUERY_CACHE_TTLS.MAX_ENTRIES).toBeGreaterThan(0)
+  })
+})
+
+describe('useApiQuery — validate / transform / mapError', () => {
+  it('passes validate through to apiFetch', async () => {
+    apiFetchMock.mockResolvedValueOnce(mockData)
+    const validate = (value: unknown): value is MockData =>
+      typeof value === 'object' && value !== null && 'score' in value
+
+    const { result } = renderHook(() => useApiQuery<MockData>('/v', { validate }))
+    await waitFor(() => expect(result.current.data).toEqual(mockData))
+
+    expect(apiFetchMock).toHaveBeenCalledWith('/v', expect.objectContaining({ validate }))
+  })
+
+  it('caches the transformed value', async () => {
+    apiFetchMock.mockResolvedValueOnce({ score: '720', tier: 'gold' })
+    const transform = (raw: unknown) => {
+      const r = raw as { score: string; tier: string }
+      return { score: Number(r.score), tier: r.tier.toUpperCase() }
+    }
+
+    const first = renderHook(() => useApiQuery('/t', { transform }))
+    await waitFor(() => expect(first.result.current.data).toEqual({ score: 720, tier: 'GOLD' }))
+    first.unmount()
+
+    const second = renderHook(() => useApiQuery('/t', { transform }))
+    expect(second.result.current.data).toEqual({ score: 720, tier: 'GOLD' })
+    expect(apiFetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('a throwing transform surfaces an error and caches nothing', async () => {
+    apiFetchMock.mockResolvedValueOnce({ junk: true })
+    const transform = () => {
+      throw new ApiError(0, 'Malformed response')
+    }
+
+    const { result } = renderHook(() => useApiQuery('/bad', { transform }))
+    await waitFor(() => expect(result.current.error?.message).toBe('Malformed response'))
+
+    expect(result.current.data).toBeUndefined()
+    expect(hasApiQueryCacheEntry('/bad')).toBe(false)
+  })
+
+  it('maps non-ApiError failures through mapError', async () => {
+    apiFetchMock.mockRejectedValueOnce(new TypeError('boom'))
+    const mapError = () => new ApiError(0, 'Friendly message')
+
+    const { result } = renderHook(() => useApiQuery('/m', { mapError }))
+    await waitFor(() => expect(result.current.error?.message).toBe('Friendly message'))
+  })
+
+  it('keeps ApiError failures as they are', async () => {
+    apiFetchMock.mockRejectedValueOnce(new ApiError(404, 'Not found'))
+    const mapError = vi.fn(() => new ApiError(0, 'should not be used'))
+
+    const { result } = renderHook(() => useApiQuery('/nf', { mapError }))
+    await waitFor(() => expect(result.current.error?.status).toBe(404))
+    expect(mapError).not.toHaveBeenCalled()
+  })
+
+  it('never surfaces an abort as an error', async () => {
+    const abortError = new Error('The operation was aborted')
+    abortError.name = 'AbortError'
+    apiFetchMock.mockRejectedValueOnce(abortError)
+
+    const { result } = renderHook(() => useApiQuery('/ab'))
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(result.current.error).toBeNull()
+    expect(hasApiQueryCacheEntry('/ab')).toBe(false)
   })
 })

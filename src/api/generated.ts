@@ -40,6 +40,18 @@ export interface paths {
      */
     get: operations["getBond"];
   };
+  "/attestations": {
+    /**
+     * List attestations
+     * @description Returns a cursor-paginated list of attestations, ordered newest-first.
+     */
+    get: operations["listAttestations"];
+    /**
+     * Submit a new attestation
+     * @description Creates an attestation record for the given subject. Callers may send an Idempotency-Key header so retries of the same submission are deduplicated.
+     */
+    post: operations["submitAttestation"];
+  };
   "/settings": {
     /** Update authenticated wallet settings */
     patch: operations["updateSettings"];
@@ -70,6 +82,16 @@ export interface components {
      * @enum {string}
      */
     TransactionStatus: "pending" | "confirmed" | "failed";
+    /**
+     * @description Category of evidence carried by an attestation.
+     * @enum {string}
+     */
+    AttestationType: "identity" | "peer-vouch" | "credential";
+    /**
+     * @description User-facing review state of an attestation.
+     * @enum {string}
+     */
+    AttestationStatus: "accepted" | "needs-update" | "in-review";
     /** @description Trust-score snapshot for a single Stellar address. */
     TrustScore: {
       /**
@@ -172,9 +194,43 @@ export interface components {
        */
       hash: string;
     };
+    /** @description A single attestation record. */
+    Attestation: {
+      /** @description Stable unique identifier for this attestation record. */
+      id: string;
+      /** @description Stellar public key the attestation is about. */
+      subject: string;
+      type: components["schemas"]["AttestationType"];
+      /** @description Human-readable description or reference to the evidence. */
+      evidence: string;
+      /** @description Wallet or validator that submitted the attestation. */
+      actor: string;
+      status: components["schemas"]["AttestationStatus"];
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp when the attestation was created.
+       */
+      createdAt: string;
+      /** @description Optional short label or transaction reference shown in the UI. */
+      meta?: string;
+    };
+    /** @description Request body for submitting a new attestation. */
+    SubmitAttestationRequest: {
+      /** @description Stellar public key the attestation is about. */
+      subject: string;
+      type: components["schemas"]["AttestationType"];
+      /** @description Human-readable description or reference to the evidence. */
+      evidence: string;
+    };
     /** @description Cursor-paginated list of Transaction records. */
     TransactionList: {
       items: components["schemas"]["Transaction"][];
+      /** @description Opaque pagination cursor. Include as the `cursor` query parameter in the next request to retrieve the following page. Absent when there are no more results. */
+      nextCursor?: string;
+    };
+    /** @description Cursor-paginated list of Attestation records. */
+    AttestationList: {
+      items: components["schemas"]["Attestation"][];
       /** @description Opaque pagination cursor. Include as the `cursor` query parameter in the next request to retrieve the following page. Absent when there are no more results. */
       nextCursor?: string;
     };
@@ -388,6 +444,59 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
+    };
+  };
+  /**
+   * List attestations
+   * @description Returns a cursor-paginated list of attestations, ordered newest-first.
+   */
+  listAttestations: {
+    parameters: {
+      query?: {
+        cursor?: components["parameters"]["CursorParam"];
+        limit?: components["parameters"]["LimitParam"];
+      };
+    };
+    responses: {
+      /** @description Paginated attestation list returned successfully. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AttestationList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
+    };
+  };
+  /**
+   * Submit a new attestation
+   * @description Creates an attestation record for the given subject. Callers may send an Idempotency-Key header so retries of the same submission are deduplicated.
+   */
+  submitAttestation: {
+    parameters: {
+      header?: {
+        /** @description Client-generated key that uniquely identifies this submission so retries do not create duplicate attestations. */
+        "Idempotency-Key"?: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitAttestationRequest"];
+      };
+    };
+    responses: {
+      /** @description Attestation submitted successfully. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Attestation"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
       429: components["responses"]["TooManyRequests"];
       "5XX": components["responses"]["ServerError"];
     };

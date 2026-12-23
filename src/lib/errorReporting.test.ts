@@ -9,12 +9,21 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 const sentry = vi.hoisted(() => ({
   init: vi.fn(),
   captureException: vi.fn(),
+  setMeasurement: vi.fn(),
+  addBreadcrumb: vi.fn(),
+  startSpan: vi.fn((_opts: unknown, cb: () => void) => cb()),
   factoryCalls: 0,
 }))
 
 vi.mock('@sentry/browser', () => {
   sentry.factoryCalls += 1
-  return { init: sentry.init, captureException: sentry.captureException }
+  return {
+    init: sentry.init,
+    captureException: sentry.captureException,
+    setMeasurement: sentry.setMeasurement,
+    addBreadcrumb: sentry.addBreadcrumb,
+    startSpan: sentry.startSpan,
+  }
 })
 
 // 56-character StrKey-shaped identifiers: type prefix + 55 base-32 chars.
@@ -43,6 +52,9 @@ const DSN = 'https://publicKey@o1.ingest.sentry.io/42'
 beforeEach(() => {
   sentry.init.mockClear()
   sentry.captureException.mockClear()
+  sentry.setMeasurement.mockClear()
+  sentry.addBreadcrumb.mockClear()
+  sentry.startSpan.mockClear()
   sentry.factoryCalls = 0
 })
 
@@ -193,5 +205,120 @@ describe('captureException', () => {
     await Promise.resolve()
 
     expect(sentry.captureException).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('reportPerformanceMeasurements', () => {
+  it('never imports the SDK or sends measurements when Sentry is disabled', async () => {
+    const { reportPerformanceMeasurements } = await loadErrorReporting({
+      VITE_SENTRY_DSN: '',
+      VITE_SENTRY_TRACES_SAMPLE_RATE: '1',
+    })
+
+    const sent = await reportPerformanceMeasurements('web-vitals', {
+      lcp: { value: 1200, unit: 'millisecond' },
+    })
+
+    expect(sent).toBe(false)
+    expect(sentry.factoryCalls).toBe(0)
+    expect(sentry.setMeasurement).not.toHaveBeenCalled()
+  })
+
+  it('does not send measurements when tracesSampleRate is 0 (sampling off)', async () => {
+    const { reportPerformanceMeasurements, shouldSamplePerformance } = await loadErrorReporting({
+      VITE_SENTRY_DSN: DSN,
+      VITE_SENTRY_TRACES_SAMPLE_RATE: '0',
+    })
+
+    expect(shouldSamplePerformance()).toBe(false)
+    const sent = await reportPerformanceMeasurements('web-vitals', {
+      lcp: { value: 1200, unit: 'millisecond' },
+    })
+
+    expect(sent).toBe(false)
+    expect(sentry.factoryCalls).toBe(0)
+    expect(sentry.setMeasurement).not.toHaveBeenCalled()
+  })
+
+  it('respects fractional tracesSampleRate', async () => {
+    const { reportPerformanceMeasurements } = await loadErrorReporting({
+      VITE_SENTRY_DSN: DSN,
+      VITE_SENTRY_TRACES_SAMPLE_RATE: '0.25',
+    })
+
+    const skipped = await reportPerformanceMeasurements(
+      'web-vitals',
+      { lcp: { value: 1200, unit: 'millisecond' } },
+      {},
+      { random: () => 0.8 }
+    )
+    expect(skipped).toBe(false)
+    expect(sentry.setMeasurement).not.toHaveBeenCalled()
+
+    const sampled = await reportPerformanceMeasurements(
+      'web-vitals',
+      { lcp: { value: 1200, unit: 'millisecond' } },
+      { route: '/dashboard' },
+      { random: () => 0.1 }
+    )
+    expect(sampled).toBe(true)
+    expect(sentry.setMeasurement).toHaveBeenCalledWith('lcp', 1200, 'millisecond')
+  })
+
+  it('forwards measurements and scrubs PII from attributes', async () => {
+    const { reportPerformanceMeasurements } = await loadErrorReporting({
+      VITE_SENTRY_DSN: DSN,
+      VITE_SENTRY_TRACES_SAMPLE_RATE: '1',
+    })
+
+    const sent = await reportPerformanceMeasurements(
+      'web-vitals',
+      {
+        lcp: { value: 1500, unit: 'millisecond' },
+        cls: { value: 0.02, unit: 'none' },
+      },
+      { route: '/dashboard', wallet: WALLET }
+    )
+
+    expect(sent).toBe(true)
+    expect(sentry.startSpan).toHaveBeenCalledTimes(1)
+    const [spanOptions] = sentry.startSpan.mock.calls[0] as [
+      { name: string; op: string; attributes: Record<string, unknown> },
+    ]
+    expect(spanOptions.name).toBe('web-vitals')
+    expect(spanOptions.op).toBe('measure')
+    expect(spanOptions.attributes.route).toBe('/dashboard')
+    expect(spanOptions.attributes.wallet).toBe('[REDACTED]')
+    expect(sentry.setMeasurement).toHaveBeenCalledWith('lcp', 1500, 'millisecond')
+    expect(sentry.setMeasurement).toHaveBeenCalledWith('cls', 0.02, 'none')
+  })
+})
+
+describe('warnPerformanceBudget', () => {
+  it('logs a dev warning breadcrumb when a budget is exceeded', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { initErrorReporting, warnPerformanceBudget } = await loadErrorReporting({
+      VITE_SENTRY_DSN: DSN,
+      VITE_SENTRY_TRACES_SAMPLE_RATE: '1',
+    })
+
+    await initErrorReporting()
+    warnPerformanceBudget('LCP', 3100, 2500, { route: '/dashboard', wallet: WALLET })
+
+    expect(sentry.addBreadcrumb).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'performance.budget',
+        level: 'warning',
+        data: expect.objectContaining({
+          metric: 'LCP',
+          value: 3100,
+          budget: 2500,
+          route: '/dashboard',
+          wallet: '[REDACTED]',
+        }),
+      })
+    )
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    warnSpy.mockRestore()
   })
 })

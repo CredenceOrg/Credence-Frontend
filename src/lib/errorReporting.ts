@@ -20,12 +20,19 @@
  *     are reported exactly once, through our explicit listeners.
  */
 import { SENTRY_CONFIG } from '../config/sentry'
+import type { PerformanceMetricName, PerformanceMetricUnit } from '../config/performanceBudgets'
 import { scrubTelemetryPII } from './piiScrub'
 
 type SentrySdk = typeof import('@sentry/browser')
 
 /** Extra, non-sensitive context attached to a reported failure. */
 export type ErrorReportingContext = Record<string, unknown>
+
+/** A single numeric performance measurement forwarded to Sentry. */
+export interface PerformanceMeasurement {
+  value: number
+  unit: PerformanceMetricUnit
+}
 
 let sdk: SentrySdk | null = null
 let initPromise: Promise<SentrySdk | null> | null = null
@@ -135,4 +142,98 @@ export async function captureException(
   } catch {
     // Telemetry must never surface an error to the user.
   }
+}
+
+/**
+ * Decide whether a performance measurement should be sampled and sent to
+ * Sentry, respecting `SENTRY_CONFIG.enabled` and `SENTRY_CONFIG.tracesSampleRate`.
+ */
+export function shouldSamplePerformance(random: () => number = Math.random): boolean {
+  if (!SENTRY_CONFIG.enabled) return false
+  const rate = SENTRY_CONFIG.tracesSampleRate
+  if (rate <= 0) return false
+  if (rate >= 1) return true
+  return random() < rate
+}
+
+/**
+ * Forward performance measurements (Core Web Vitals or route-change timings)
+ * through the lazily-loaded Sentry client, respecting `SENTRY_CONFIG.enabled`
+ * and `SENTRY_CONFIG.tracesSampleRate` and scrubbing all attributes for PII.
+ *
+ * Returns `true` when the payload was forwarded to the SDK, `false` otherwise.
+ */
+export async function reportPerformanceMeasurements(
+  name: string,
+  measurements: Record<string, PerformanceMeasurement>,
+  attributes: ErrorReportingContext = {},
+  options: { random?: () => number } = {}
+): Promise<boolean> {
+  if (!shouldSamplePerformance(options.random)) return false
+
+  const validEntries = Object.entries(measurements).filter(
+    ([, m]) => m && typeof m.value === 'number' && Number.isFinite(m.value)
+  )
+  if (validEntries.length === 0) return false
+
+  await initErrorReporting()
+  if (!sdk) return false
+
+  const scrubbedAttributes = scrubReportedEvent({ ...attributes })
+
+  try {
+    const emitMeasurements = () => {
+      for (const [metric, entry] of validEntries) {
+        sdk?.setMeasurement?.(metric, entry.value, entry.unit)
+      }
+    }
+
+    if (typeof sdk.startSpan === 'function') {
+      sdk.startSpan(
+        {
+          name,
+          op: 'measure',
+          attributes: scrubbedAttributes as Record<string, string | number | boolean>,
+        },
+        emitMeasurements
+      )
+    } else {
+      emitMeasurements()
+    }
+    return true
+  } catch {
+    // Telemetry must never surface an error to the user.
+    return false
+  }
+}
+
+/**
+ * Record a development-only warning breadcrumb when a metric exceeds its
+ * configured budget in `src/config/performanceBudgets.ts`.
+ */
+export function warnPerformanceBudget(
+  metric: PerformanceMetricName,
+  value: number,
+  budget: number,
+  context: ErrorReportingContext = {}
+): void {
+  if (!import.meta.env.DEV) return
+
+  const scrubbedContext = scrubReportedEvent({ ...context })
+  const message = `[perf-budget] ${metric} exceeded budget (${value} > ${budget})`
+
+  try {
+    if (sdk && typeof sdk.addBreadcrumb === 'function') {
+      sdk.addBreadcrumb({
+        category: 'performance.budget',
+        level: 'warning',
+        message,
+        data: { metric, value, budget, ...scrubbedContext },
+      })
+    }
+  } catch {
+    // Telemetry must never surface an error to the user.
+  }
+
+  console.warn(message, scrubbedContext)
 }

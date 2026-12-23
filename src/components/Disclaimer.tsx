@@ -1,4 +1,5 @@
 import './Disclaimer.css'
+import { useTranslation } from 'react-i18next'
 import LINKS from '../config/links'
 
 interface DisclaimerProps {
@@ -50,26 +51,26 @@ export default function Disclaimer({
   termsHref = LINKS.terms,
   learnMoreHref,
 }: DisclaimerProps) {
+  const { t } = useTranslation()
   const isPlaceholder = !termsHref || termsHref === '#' || !isSafeHref(termsHref)
 
   return (
-    <aside className="disclaimer" aria-label="Risk disclaimer">
+    <aside className="disclaimer" aria-label={t('disclaimer.ariaLabel')}>
       {context && <p>{context}</p>}
       <p>
-        This is not financial advice. Credence protocol interactions involve smart contract risk and
-        potential loss of funds. Participate only with amounts you can afford to lose.{' '}
+        {t('disclaimer.body')}{' '}
         {isPlaceholder ? (
           <span
             aria-disabled="true"
             className="disclaimer-terms-disabled"
-            title="Coming soon"
+            title={t('disclaimer.comingSoon')}
             tabIndex={-1}
           >
-            Full terms &amp; conditions
+            {t('disclaimer.fullTerms')}
           </span>
         ) : (
-          <a href={termsHref} aria-label="Read Full terms & conditions">
-            Full terms &amp; conditions
+          <a href={termsHref}>
+            {t('disclaimer.fullTerms')}
           </a>
         )}
         {learnMoreHref && (
@@ -80,14 +81,14 @@ export default function Disclaimer({
               <span
                 aria-disabled="true"
                 className="disclaimer-terms-disabled"
-                title="Coming soon"
+                title={t('disclaimer.comingSoon')}
                 tabIndex={-1}
               >
-                Learn more
+                {t('disclaimer.learnMore')}
               </span>
             ) : (
-              <a href={learnMoreHref} aria-label="Learn more about the terms">
-                Learn more
+              <a href={learnMoreHref} aria-label={t('disclaimer.learnMoreAriaLabel')}>
+                {t('disclaimer.learnMore')}
               </a>
             )}
           </>

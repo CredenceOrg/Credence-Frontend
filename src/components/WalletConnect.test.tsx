@@ -1,3 +1,4 @@
+import { createRef } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import WalletConnect, { WALLET_CONNECT_DEMO_ADDRESS } from './WalletConnect'
@@ -17,6 +18,24 @@ describe('WalletConnect (controlled mode)', () => {
     const btn = screen.getByRole('button', { name: /connect wallet/i })
     expect(btn).toBeInTheDocument()
     expect(btn).toHaveAccessibleName(/connect wallet/i)
+  })
+
+  it('forwards triggerRef to the Connect button when disconnected', () => {
+    const ref = createRef<HTMLButtonElement>()
+    render(<WalletConnect status="disconnected" triggerRef={ref} />)
+    expect(ref.current).toBe(screen.getByRole('button', { name: /connect wallet/i }))
+  })
+
+  it('forwards a callback triggerRef to the connected menu trigger', () => {
+    const triggerRef = vi.fn()
+    render(
+      <WalletConnect
+        status="connected"
+        address={WALLET_CONNECT_DEMO_ADDRESS}
+        triggerRef={triggerRef}
+      />
+    )
+    expect(triggerRef).toHaveBeenCalledWith(screen.getByTestId('wallet-connected-trigger'))
   })
 
   it('shows connecting state (Button isLoading) when status=connecting (controlled)', () => {

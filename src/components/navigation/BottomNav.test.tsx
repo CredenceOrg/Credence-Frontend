@@ -1,6 +1,8 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import i18n from '../../i18n'
+import { PRELOADS_BY_PATH } from '../../config/routes'
 import BottomNav from './BottomNav'
 
 beforeAll(() => {
@@ -127,5 +129,45 @@ describe('BottomNav', () => {
       'aria-current',
       'page'
     )
+  })
+
+  // --- i18n, prefetch, and no runtime style injection ---
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await i18n.changeLanguage('en')
+  })
+
+  it('uses translated visible labels as accessible names and translates the nav landmark', async () => {
+    await i18n.changeLanguage('es')
+    renderBottomNav('/dashboard')
+
+    expect(screen.getByRole('navigation', { name: 'Navegación inferior' })).toBeInTheDocument()
+    const dashboardLink = screen.getByRole('link', { name: 'Panel' })
+    expect(dashboardLink).toBeInTheDocument()
+    expect(dashboardLink).not.toHaveAttribute('aria-label')
+    expect(screen.getByRole('link', { name: 'Bono' })).toBeInTheDocument()
+  })
+
+  it('preloads route chunks on touch and hover', () => {
+    const bondPreloadSpy = vi.spyOn(PRELOADS_BY_PATH, '/bond').mockResolvedValue({
+      default: () => null,
+    })
+    const trustPreloadSpy = vi.spyOn(PRELOADS_BY_PATH, '/trust').mockResolvedValue({
+      default: () => null,
+    })
+
+    renderBottomNav('/dashboard')
+
+    fireEvent.touchStart(screen.getByRole('link', { name: /bond/i }))
+    expect(bondPreloadSpy).toHaveBeenCalledTimes(1)
+
+    fireEvent.mouseEnter(screen.getByRole('link', { name: /trust score/i }))
+    expect(trustPreloadSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not inject a #bottomNav-breakpoint style element', () => {
+    renderBottomNav('/dashboard')
+    expect(document.getElementById('bottomNav-breakpoint')).toBeNull()
   })
 })

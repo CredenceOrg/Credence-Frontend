@@ -1,0 +1,26 @@
+.session-timeout-dialog__warning-box {
+  padding: var(--credence-space-4);
+  background: var(--credence-color-warning-surface);
+  border: 1px solid var(--credence-color-warning-border);
+  border-radius: var(--credence-radius-md);
+  color: var(--credence-color-warning-text);
+  font-size: var(--credence-font-size-sm);
+  line-height: var(--credence-line-height-base);
+  margin-bottom: var(--credence-space-4);
+}
+
+.session-timeout-dialog__countdown {
+  display: block;
+}
+
+.session-timeout-dialog__sr-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

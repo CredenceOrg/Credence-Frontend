@@ -109,7 +109,8 @@
     "backToSummary": "Back to summary",
     "mockDataBanner": "Dashboard figures are mock protocol data until live account indexing is connected.",
     "copyLink": "Copy link to this card",
-    "linkCopied": "Link copied to clipboard"
+    "linkCopied": "Link copied to clipboard",
+    "closeCard": "Close card"
   },
   "settings": {
     "title": "Settings",
@@ -323,6 +324,8 @@
     "minimumAmount": "Minimum: {{amount}} USDC",
     "createBond": "Create bond",
     "connectToContinue": "Connect wallet to continue",
+    "withdraw": "Withdraw",
+    "connectToWithdraw": "Connect wallet to withdraw",
     "activeBonds": "Active Bonds",
     "manageBonds": "Manage bonds",
     "connectToManageBonds": "Connect your wallet to view and manage your active bonds.",
@@ -368,6 +371,24 @@
     "submitForm": "Submit Attestation Form",
     "timeline": "Activity Timeline",
     "filterLabel": "Filter attestations by status",
+    "filterEmpty": {
+      "title": "No attestations match this status",
+      "description": "Try viewing all attestations to see recent activity.",
+      "action": "View all attestations"
+    },
+    "noData": {
+      "title": "No attestations yet",
+      "description": "Submit your first attestation to start building your trust history."
+    },
+    "submitError": "We couldn't submit your attestation. Try again.",
+    "status": {
+      "accepted": "Accepted",
+      "inReview": "In review",
+      "needsUpdate": "Needs update"
+    },
+    "loadOlder": "Load older",
+    "loadingOlder": "Loading older\u2026",
+    "unknownId": "Attestation \"{{id}}\" could not be found.",
     "emptyTitle": "No attestations yet",
     "emptyDescription": "Submit your first attestation to start building verifiable trust. Attestations from peers strengthen your on-chain reputation.",
     "noFilterResults": "No matching attestations",
@@ -386,14 +407,18 @@
     "filterSummary": "Showing {{filtered}} of {{total}} attestations",
     "drawer": {
       "close": "Close attestation details",
+      "closeAria": "Close attestation details",
+      "closeText": "Close",
       "validator": "Validator",
       "transaction": "Transaction hash",
       "rule": "Rule",
       "note": "Note",
       "evidence": "Evidence",
+      "windowOrNote": "Window / Note",
       "timestamp": "Timestamp",
       "viewOnExplorer": "View on Stellar Explorer",
-      "title": "Attestation details"
+      "title": "Attestation details",
+      "emptyTitle": "No attestation selected"
     },
     "empty": {
       "title": "No attestation selected",
@@ -512,6 +537,7 @@
     "close": "Close",
     "dismiss": "Dismiss",
     "tryAgain": "Try again",
+    "retry": "Retry",
     "back": "Back",
     "next": "Next",
     "previous": "Previous",
@@ -536,6 +562,10 @@
     "defaultConfirmHint": "This action cannot be undone. Funds will be sent to your connected wallet.",
     "typeToConfirm": "Type <strong>{{phrase}}</strong> to enable {{action}}",
     "confirmHint": "This will overwrite your current settings with the imported values.",
+    "retry": "Retry",
+    "errors": {
+      "submitFailed": "We couldn't complete the action. Try again."
+    },
     "breakdown": {
       "bondAmount": "Bond amount",
       "slashPenalty": "Slash penalty ({{percent}}%)",
@@ -543,7 +573,9 @@
     },
     "announcements": {
       "actionEnabled": "Action enabled. Type {{phrase}} to confirm.",
-      "actionDisabled": "Action disabled. Type {{phrase}} to enable."
+      "actionDisabled": "Action disabled. Type {{phrase}} to enable.",
+      "retrying": "Retrying the action.",
+      "submitFailed": "The action could not be completed. You can try again."
     }
   },
   "activityTimeline": {

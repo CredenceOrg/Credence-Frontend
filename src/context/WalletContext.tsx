@@ -31,6 +31,7 @@ const defaultWalletState: WalletContextValue = {
   connect: async () => {},
   disconnect: () => {},
   network: null,
+  signTransaction: undefined,
   lastReauthTime: null,
   reauth: async () => false,
   requestReauth: async () => false,

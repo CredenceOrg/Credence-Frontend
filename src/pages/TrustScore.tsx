@@ -29,6 +29,7 @@ import { isValidStellarAddress, truncateAddress } from '@/lib/stellar'
 import { useRecentLookups } from '../hooks/useRecentLookups'
 import TrustHistoryChart from '../components/TrustHistoryChart'
 import { useTrustHistory } from '../hooks/useTrustHistory'
+import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { addRecentLookup, removeRecentLookup, sanitizeRecentLookups } from '../lib/recentLookupsStorage'
 
 export interface RecentLookupItem {
@@ -82,6 +83,7 @@ export default function TrustScore() {
       : 'Look up on-chain Credence trust scores for any Stellar address. View tier, bond history, and attestation evidence.',
   })
   const { t } = useTranslation()
+  const { date: formatLocaleDate } = useLocaleFormatters()
   const isMobile = useIsMobile()
   const { isConnected, address: walletAddress, connect, network: walletNetwork } = useWallet()
   const { setNetwork, addressDisplay } = useSettings()
@@ -337,12 +339,7 @@ export default function TrustScore() {
                   &middot;
                 </span>
                 <span className="trustScore__heroFooterItem">
-                  Updated{' '}
-                  {new Date(data.updatedAt).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
+                  Updated {formatLocaleDate(data.updatedAt, 'medium')}
                 </span>
                 <Button
                   type="button"

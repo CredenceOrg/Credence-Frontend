@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useProductUpdates } from '../hooks/useProductUpdates'
 import { useScrollPreserver } from '../hooks/useScrollPreserver'
@@ -55,12 +56,30 @@ export function formatDate(isoDate: string, locale?: string): string {
  * - Escape and backdrop click close the drawer.
  * - Marks all updates as read on open, clearing the notification badge and persisting state.
  */
-export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsNewDialogProps) {
+export default function WhatsNewDialog({
+  open,
+  onClose,
+  returnFocusRef,
+  updates: updatesProp,
+  unreadCount: unreadCountProp,
+  isLoading: isLoadingProp,
+  error: errorProp,
+  markAllRead: markAllReadProp,
+  refetch: refetchProp,
+}: WhatsNewDialogProps) {
+  const { t } = useTranslation()
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const { updates, unreadCount, isLoading, error, markAllRead, refetch } = useProductUpdates()
   const { locale } = useLocaleFormatters()
+  const local = useProductUpdates()
+  const updates = updatesProp ?? local.updates
+  const unreadCount = unreadCountProp ?? local.unreadCount
+  const isLoading = isLoadingProp ?? local.isLoading
+  const error = errorProp ?? local.error
+  const markAllRead = markAllReadProp ?? local.markAllRead
+  const refetch = refetchProp ?? local.refetch
 
   const handleClose = useCallback(() => onClose(), [onClose])
 
@@ -136,13 +155,13 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
         {isLoading && updates.length === 0 ? (
           <div className="whats-new-dialog__loading" role="status" aria-live="polite">
             <div className="whats-new-dialog__spinner" />
-            <p>Loading changelog...</p>
+            <p>{t('whatsNew.loading')}</p>
           </div>
         ) : error && updates.length === 0 ? (
           <div className="whats-new-dialog__error" role="alert">
-            <p>Unable to load product updates.</p>
+            <p>{t('whatsNew.loadError')}</p>
             <Button type="button" variant="secondary" onClick={refetch}>
-              Retry
+              {t('whatsNew.retry')}
             </Button>
           </div>
         ) : (
@@ -176,7 +195,7 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
 
         <footer className="whats-new-dialog__footer">
           <Button type="button" variant="secondary" onClick={handleClose}>
-            Close
+            {t('common.close')}
           </Button>
         </footer>
       </div>
@@ -187,3 +206,9 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
 
 /** Alias export for ChangelogDrawer to provide descriptive component name. */
 export const ChangelogDrawer = WhatsNewDialog
+
+
+
+
+
+

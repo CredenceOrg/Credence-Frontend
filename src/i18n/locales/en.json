@@ -10,7 +10,9 @@
       "documentation": "Documentation",
       "termsOfService": "Terms of Service",
       "privacyPolicy": "Privacy Policy"
-    }
+    },
+    "whatsNew": "What's new ({{count}} unread)",
+    "whatsNewTitle": "What's new"
   },
   "nav": {
     "home": "Home",
@@ -857,5 +859,13 @@
     "fullTerms": "Full terms & conditions",
     "learnMore": "Learn more",
     "learnMoreAriaLabel": "Learn more about the terms"
+  },
+  "whatsNew": {
+    "title": "What's New",
+    "unread": "{{count}} unread",
+    "close": "Close What's New",
+    "loading": "Loading changelog...",
+    "loadError": "Unable to load product updates.",
+    "retry": "Retry"
   }
 }

@@ -1,18 +1,3 @@
-# Telemetry & Analytics
-
-This document describes the telemetry and analytics practices for the Credence Frontend application.
-
-## Overview
-
-**No telemetry or analytics data is collected by this application.**
-
-The Credence Frontend is designed with privacy as a core principle. We do not:
-
-- Track user behavior
-- Collect personal identifiable information (PII)
-- Use third-party analytics services (e.g., Google Analytics, Segment, Amplitude, Mixpanel)
-- Send any usage data to external servers
-
 # Telemetry & Event Schema Registry
 
 This document describes the telemetry principles and centralized event schema architecture for the Credence Frontend application.
@@ -28,13 +13,15 @@ The Credence Frontend is designed with privacy as a core principle. We do not:
 - Use third-party analytics services (e.g., Google Analytics, Segment, Amplitude, Mixpanel)
 - Send usage telemetry data to remote endpoints
 
+The lightweight `useTelemetry` hook in `src/hooks/useTelemetry.ts` keeps emitted events strictly in memory for local inspection and testing and never sends them anywhere.
+
 ---
 
 ## Centralized Event Schema Registry
 
 All internal domain events, application protocol states, and system DOM event constants are maintained in a centralized event schema registry located at:
 
-```
+```text
 src/events/schema.ts (re-exported via src/events/index.ts)
 ```
 
@@ -57,7 +44,7 @@ Centralization provides:
 
 - `BEFORE_INSTALL_PROMPT`: PWA installation trigger
 - `VISIBILITY_CHANGE`: Document tab visibility monitoring
-- `MOUSE_MOVE`, `KEY_DOWN`, `MOUSE_DOWN`, `TOUCH_START`, `SCROLL`, `WHEEL`: User activity events for idle timeout management
+- `MOUSE_MOVE`, `KEY_DOWN`, `MOUSE_DOWN`, `TOUCH_START`, `SCROLL`, `WHEEL`, `POINTER_DOWN`: User activity and pointer events for idle timeout and interaction handling
 - `ONLINE`, `OFFLINE`: Connectivity state updates
 - `BEFORE_UNLOAD`: Navigation warning for unsaved form state
 - `FOCUS`: Window re-focus listener for wallet network re-syncing
@@ -67,9 +54,9 @@ Centralization provides:
 ### 2. Domain Events & Payloads
 
 - **Attestation Events (`ATTESTATION_EVENTS`)**: `AttestationPayload` (`identity`, `peer-vouch`, `credential`)
+- **Activity Feed (`ACTIVITY_EVENTS`)**: `ActivityEventPayload` with tones (`success`, `warning`, `info`)
 - **Transaction Events (`TRANSACTION_EVENTS`)**: `TransactionEventPayload` (`bond`, `withdraw`, `attestation`) with status (`pending`, `confirmed`, `failed`)
 - **Bond Lifecycle (`BOND_EVENTS`)**: `BondEventPayload` with status (`active`, `pending`, `settled`, `slashed`, `cancelled`)
-- **Activity Feed (`ACTIVITY_EVENTS`)**: `ActivityEventPayload` with tones (`success`, `warning`, `info`)
 - **Toast Notifications (`TOAST_EVENTS`)**: `ToastEventPayload` with severities (`info`, `success`, `warning`, `danger`)
 - **Wallet Connection (`WALLET_EVENTS`)**: `WalletEventPayload` with status (`connected`, `disconnected`, `connecting`, `network_mismatch`)
 - **Settings State (`SETTINGS_EVENTS`)**: `SettingsEventPayload`
@@ -80,10 +67,10 @@ Centralization provides:
 
 ### Adding a New Event
 
-1. Open [src/events/schema.ts](file:///c:/Users/ICT%20LASIEC/Credence-Frontend/src/events/schema.ts).
+1. Open `src/events/schema.ts`.
 2. Define the new event name constant under the appropriate domain object (or add a new domain object).
 3. Export the payload interface `export interface MyNewEventPayload { ... }`.
-4. Add unit test coverage in [src/events/schema.test.ts](file:///c:/Users/ICT%20LASIEC/Credence-Frontend/src/events/schema.test.ts).
+4. Add unit test coverage in `src/events/schema.test.ts`.
 
 ### Modifying Existing Events Safely
 

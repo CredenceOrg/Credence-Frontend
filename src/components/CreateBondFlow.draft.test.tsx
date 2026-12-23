@@ -6,6 +6,7 @@ import en from '../i18n/locales/en.json'
 import es from '../i18n/locales/es.json'
 import CreateBondFlow from './CreateBondFlow'
 import { clearDraft, readDraft, writeDraft } from './createBondDraft'
+import { classifyStorageKey } from '../lib/storageRegistry'
 import { useWallet } from '../context/WalletContext'
 import { useUsdcBalance } from '../hooks/useUsdcBalance'
 
@@ -63,6 +64,10 @@ afterEach(() => {
 })
 
 describe('wallet-scoped bond drafts', () => {
+  it('registers the draft prefix as wallet-scoped storage', () => {
+    expect(classifyStorageKey(key)).toBe('wallet-scoped')
+  })
+
   it('debounces the latest amount, duration and step into a minimal draft', () => {
     render(view())
     input('10')

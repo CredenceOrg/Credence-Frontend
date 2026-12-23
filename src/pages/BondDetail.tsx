@@ -9,6 +9,7 @@ import { useToast } from '../components/ToastProvider'
 import { useWallet } from '../context/WalletContext'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useBond } from '../hooks/useBond'
+import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { formatUsdc } from '../lib/format'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ConnectWalletDialog from '../components/ConnectWalletDialog'
@@ -23,10 +24,6 @@ import type { Bond } from '../api/types'
 import './BondDetail.css'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-}
 
 function getBadgeVariant(status: Bond['status']): BadgeVariant {
   switch (status) {
@@ -55,6 +52,7 @@ function getPenaltyStatus(bond: Bond, unlockMs: number | null): PenaltyBondStatu
 
 export default function BondDetail() {
   const { t } = useTranslation()
+  const { date: formatLocaleDate } = useLocaleFormatters()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { addToast } = useToast()
@@ -88,7 +86,7 @@ export default function BondDetail() {
 
     const createdAtMs = Date.parse(bond.createdAt)
     const hasValidCreatedAt = Number.isFinite(createdAtMs)
-    const lockStartDate = hasValidCreatedAt ? formatDate(new Date(createdAtMs)) : calcLockStartDate()
+    const lockStartDate = hasValidCreatedAt ? formatLocaleDate(createdAtMs, 'medium') : calcLockStartDate()
 
     const maturesAtMs = bond.maturesAt ? Date.parse(bond.maturesAt) : NaN
     const hasValidMaturesAt = Number.isFinite(maturesAtMs)
@@ -112,7 +110,7 @@ export default function BondDetail() {
 
     const unlockDate =
       effectiveUnlockMs !== null
-        ? formatDate(new Date(effectiveUnlockMs))
+        ? formatLocaleDate(effectiveUnlockMs, 'medium')
         : extendedDays > 0
           ? calcUnlockDate(extendedDays)
           : lockStartDate
@@ -134,7 +132,7 @@ export default function BondDetail() {
       penaltyStatus,
       breakdown,
     }
-  }, [bond, extendedDays])
+  }, [bond, extendedDays, formatLocaleDate])
 
   if (isLoading && !bond) {
     return (

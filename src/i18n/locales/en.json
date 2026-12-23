@@ -638,6 +638,20 @@
     "goBack": "Go Back",
     "quickNavigation": "Quick Navigation"
   },
+  "actionLauncher": {
+    "lookup": {
+      "sectionLookup": "Lookup",
+      "sectionRecentLookups": "Recent lookups",
+      "sectionPages": "Pages",
+      "trustScoreLabel": "View trust score for {{address}}",
+      "trustScoreDescription": "Open trust profile",
+      "transactionLabel": "Open transaction {{hash}} in explorer",
+      "transactionDescription": "Inspect on Stellar Expert ({{network}})",
+      "bondLabel": "Open bond #{{id}}",
+      "bondDescription": "View bond details",
+      "recentTrustDescription": "Recent trust lookup"
+    }
+  },
   "networkIndicator": {
     "active": "Active network: {{network}}",
     "mismatch": "Wallet on {{actual}}, app on {{expected}}",

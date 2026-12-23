@@ -417,6 +417,20 @@
     "goBack": "Volver",
     "quickNavigation": "Navegación rápida"
   },
+  "actionLauncher": {
+    "lookup": {
+      "sectionLookup": "Búsqueda",
+      "sectionRecentLookups": "Búsquedas recientes",
+      "sectionPages": "Páginas",
+      "trustScoreLabel": "Ver puntaje de confianza de {{address}}",
+      "trustScoreDescription": "Abrir perfil de confianza",
+      "transactionLabel": "Abrir transacción {{hash}} en el explorador",
+      "transactionDescription": "Inspeccionar en Stellar Expert ({{network}})",
+      "bondLabel": "Abrir bono #{{id}}",
+      "bondDescription": "Ver detalles del bono",
+      "recentTrustDescription": "Búsqueda de confianza reciente"
+    }
+  },
   "networkIndicator": {
     "active": "Red activa: {{network}}",
     "mismatch": "Cartera en {{actual}}, aplicación en {{expected}}",

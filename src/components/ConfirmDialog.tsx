@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
+import { useTranslation, Trans } from 'react-i18next'
 import Button from './Button'
+import Modal from './Modal'
 import './ConfirmDialog.css'
 
 const DEFAULT_CONFIRM_PHRASE = 'CONFIRM'
@@ -36,8 +36,10 @@ export interface ConfirmDialogProps {
   onCancel: () => void
   returnFocusRef?: RefObject<HTMLElement | null>
   confirmLabel?: string
+  cancelLabel?: string
   confirmInputLabel?: React.ReactNode
   confirmInputHint?: React.ReactNode
+  requireTypedConfirmation?: boolean
   variant?: 'danger' | 'info'
   /**
    * Word the user must type exactly to unlock the confirm button.
@@ -49,6 +51,12 @@ export interface ConfirmDialogProps {
    * Defaults to the wallet/funds hint used for bond withdrawals.
    */
   confirmHint?: string
+  /**
+   * When `true`, the dialog is mid-submission: the confirm button enters its
+   * loading state, the cancel button is disabled, and backdrop-click is ignored.
+   * Reset to `false` once the async operation settles (success or error).
+   */
+  isSubmitting?: boolean
 }
 
 export default function ConfirmDialog({
@@ -62,97 +70,147 @@ export default function ConfirmDialog({
   onCancel,
   returnFocusRef,
   confirmLabel = 'Withdraw bond',
+  cancelLabel = 'Cancel',
   confirmInputLabel,
   confirmInputHint,
+  requireTypedConfirmation = true,
   variant = 'danger',
   confirmPhrase = DEFAULT_CONFIRM_PHRASE,
   confirmHint = DEFAULT_CONFIRM_HINT,
+  isSubmitting = false,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation()
   const titleId = useId()
   const descId = useId()
   const announcementId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
   const [confirmText, setConfirmText] = useState('')
   const [announcement, setAnnouncement] = useState('')
   const [prevConfirmEnabled, setPrevConfirmEnabled] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isRetrying, setIsRetrying] = useState(false)
+  const isSubmittingRef = useRef(isSubmitting)
+  const isMountedRef = useRef(true)
 
   const handleCancel = useCallback(() => {
     onCancel()
   }, [onCancel])
 
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: cancelRef,
-    returnFocusRef,
-    onEscape: handleCancel,
-  })
+  useEffect(() => {
+    isSubmittingRef.current = isSubmitting
+  }, [isSubmitting])
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!open) {
       setConfirmText('')
       setAnnouncement('')
       setPrevConfirmEnabled(false)
+      setSubmitError(null)
+      setIsRetrying(false)
       return
     }
 
     const message = subtitle ? `${title}. ${subtitle}` : title
     setAnnouncement(message)
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
   }, [open, title, subtitle])
 
-  const isConfirmEnabled = confirmText === confirmPhrase
+  const isConfirmEnabled = !requireTypedConfirmation || confirmText === confirmPhrase
 
   useEffect(() => {
+    if (!requireTypedConfirmation) return
+
     if (isConfirmEnabled !== prevConfirmEnabled) {
       if (isConfirmEnabled) {
-        setAnnouncement(`Action enabled. Type ${confirmPhrase} to confirm.`)
+        setAnnouncement(t('confirmDialog.announcements.actionEnabled', { phrase: confirmPhrase }))
         requestAnimationFrame(() => {
           confirmRef.current?.focus()
         })
       } else {
-        setAnnouncement(`Action disabled. Type ${confirmPhrase} to enable.`)
+        setAnnouncement(t('confirmDialog.announcements.actionDisabled', { phrase: confirmPhrase }))
         requestAnimationFrame(() => cancelRef.current?.focus())
       }
       setPrevConfirmEnabled(isConfirmEnabled)
     }
-  }, [isConfirmEnabled, prevConfirmEnabled, confirmPhrase])
+  }, [isConfirmEnabled, prevConfirmEnabled, confirmPhrase, requireTypedConfirmation, t])
+
+  useEffect(() => {
+    if (!open) return
+    if (isSubmitting) {
+      setSubmitError(null)
+      setIsRetrying(false)
+    }
+  }, [isSubmitting, open])
 
   const handleConfirm = () => {
     if (!isConfirmEnabled) return
-    onConfirm()
-  }
-
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      handleCancel()
+    if (isSubmitting) return
+    if (isSubmittingRef.current) return
+    setSubmitError(null)
+    try {
+      const result = onConfirm() as unknown
+      if (result && typeof (result as Promise<unknown>).then === 'function') {
+        ;(result as Promise<unknown>).catch((err: unknown) => {
+          if (!isMountedRef.current) return
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : t('confirmDialog.errors.submitFailed')
+          setSubmitError(message)
+          setAnnouncement(t('confirmDialog.announcements.submitFailed'))
+        })
+      }
+    } catch (err) {
+      if (!isMountedRef.current) return
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : t('confirmDialog.errors.submitFailed')
+      setSubmitError(message)
+      setAnnouncement(t('confirmDialog.announcements.submitFailed'))
     }
   }
 
-  if (!open) return null
+  const handleRetry = () => {
+    if (isSubmitting) return
+    if (isSubmittingRef.current) return
+    setIsRetrying(true)
+    setSubmitError(null)
+    setAnnouncement(t('confirmDialog.announcements.retrying'))
+    handleConfirm()
+  }
 
-  return createPortal(
-    <div className="confirm-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={false}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className={`confirm-dialog confirm-dialog--${variant}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+  return (
+    <Modal
+      open={open}
+      onClose={handleCancel}
+      labelledBy={titleId}
+      describedBy={descId}
+      className={`confirm-dialog confirm-dialog--${variant}`}
+      backdropClassName="confirm-dialog__backdrop"
+      initialFocusRef={cancelRef}
+      returnFocusRef={returnFocusRef}
+      busy={isSubmitting}
+    >
         <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
           {announcement}
         </div>
+
+        {submitError && (
+          <div role="alert" className="confirm-dialog__error">
+            <p>{submitError}</p>
+            <Button type="button" variant="secondary" onClick={handleRetry} disabled={isSubmitting}>
+              {t('confirmDialog.retry')}
+            </Button>
+          </div>
+        )}
 
         <header className="confirm-dialog__header">
           <h2 id={titleId} className="confirm-dialog__title">
@@ -165,15 +223,17 @@ export default function ConfirmDialog({
           {breakdown ? (
             <dl className="confirm-dialog__breakdown">
               <div className="confirm-dialog__breakdown-row">
-                <dt>Bond amount</dt>
+                <dt>{t('confirmDialog.breakdown.bondAmount')}</dt>
                 <dd>{breakdown.bondAmount}</dd>
               </div>
               <div className="confirm-dialog__breakdown-row confirm-dialog__breakdown-row--penalty">
-                <dt>Slash penalty ({breakdown.penaltyPercent}%)</dt>
+                <dt>
+                  {t('confirmDialog.breakdown.slashPenalty', { percent: breakdown.penaltyPercent })}
+                </dt>
                 <dd>−{breakdown.penaltyAmount}</dd>
               </div>
               <div className="confirm-dialog__breakdown-row confirm-dialog__breakdown-row--total">
-                <dt>You receive</dt>
+                <dt>{t('confirmDialog.breakdown.youReceive')}</dt>
                 <dd>{breakdown.resultingBalance}</dd>
               </div>
             </dl>
@@ -183,48 +243,58 @@ export default function ConfirmDialog({
 
           {children}
 
-          <div className="confirm-dialog__confirm-field">
-            <label htmlFor={`${titleId}-confirm-input`}>
-              {confirmInputLabel || (
-                <>
-                  Type <strong>{confirmPhrase}</strong> to enable{' '}
-                  {confirmLabel !== 'Withdraw bond' ? confirmLabel.toLowerCase() : 'withdrawal'}
-                </>
-              )}
-            </label>
-            <input
-              id={`${titleId}-confirm-input`}
-              type="text"
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-required="true"
-              placeholder={confirmPhrase}
-            />
-            <p className="confirm-dialog__confirm-hint">
-              {confirmInputHint || confirmHint}
-            </p>
-          </div>
+          {requireTypedConfirmation && (
+            <div className="confirm-dialog__confirm-field">
+              <label htmlFor={`${titleId}-confirm-input`}>
+                {confirmInputLabel || (
+                  <Trans
+                    i18nKey="confirmDialog.typeToConfirm"
+                    values={{
+                      phrase: confirmPhrase,
+                      action:
+                        confirmLabel !== 'Withdraw bond' ? confirmLabel.toLowerCase() : 'withdrawal',
+                    }}
+                    components={{ strong: <strong /> }}
+                  />
+                )}
+              </label>
+              <input
+                id={`${titleId}-confirm-input`}
+                type="text"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                aria-required="true"
+                placeholder={confirmPhrase}
+              />
+              <p className="confirm-dialog__confirm-hint">{confirmInputHint || confirmHint}</p>
+            </div>
+          )}
         </div>
 
         <footer className="confirm-dialog__footer">
-          <Button ref={cancelRef} type="button" variant="secondary" onClick={handleCancel}>
-            Cancel
+          <Button
+            ref={cancelRef}
+            type="button"
+            variant="secondary"
+            onClick={handleCancel}
+            disabled={isSubmitting}
+          >
+            {cancelLabel}
           </Button>
           <Button
             ref={confirmRef}
             type="button"
             variant={variant === 'danger' ? 'danger' : 'primary'}
-            disabled={!isConfirmEnabled}
+            disabled={!isConfirmEnabled || isSubmitting}
+            isLoading={isSubmitting || isRetrying}
             onClick={handleConfirm}
-            aria-disabled={!isConfirmEnabled}
+            aria-disabled={!isConfirmEnabled || isSubmitting}
           >
             {confirmLabel}
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

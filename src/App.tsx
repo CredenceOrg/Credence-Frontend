@@ -1,70 +1,148 @@
-import { Suspense } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { SettingsProvider } from './context/SettingsContext'
-import { WalletProvider } from './context/WalletContext'
-import ToastProvider from './components/ToastProvider'
-import ErrorBoundary from './components/ErrorBoundary'
+import { createContext, Suspense, useContext, useState, type ReactNode } from 'react'
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom'
+import AppRoot from './components/AppRoot'
 import Layout from './components/Layout'
-import { lazyWithRetry as lazy } from './lib/lazyWithRetry'
+import RequireWallet from './components/RequireWallet'
+import RouteErrorPage from './pages/RouteErrorPage'
+import { lazyWithRetry } from './lib/lazyWithRetry'
+import {
+  Home,
+  Dashboard,
+  Bond,
+  CreateBondPage,
+  BondDetail,
+  TrustScore,
+  TrustSummary,
+  TrustCompare,
+  Attestations,
+  Transactions,
+  TransactionDetail,
+  Settings,
+  SignIn,
+  NotFound,
+} from './config/routes'
 
-const Home = lazy(() => import('./pages/Home'))
-const Dashboard = lazy(() => import('./pages/Dashboard'))
-const Bond = lazy(() => import('./pages/Bond'))
-const CreateBondPage = lazy(() => import('./pages/CreateBondPage'))
-const BondDetail = lazy(() => import('./pages/BondDetail'))
-const TrustScore = lazy(() => import('./pages/TrustScore'))
-const Attestations = lazy(() => import('./pages/Attestations'))
-const Transactions = lazy(() => import('./pages/Transactions'))
-const Settings = lazy(() => import('./pages/Settings'))
-const AmountInputTestPage = lazy(() => import('./pages/AmountInputTestPage'))
-const SignIn = lazy(() => import('./pages/SignIn'))
-const NotFound = lazy(() => import('./pages/NotFound'))
+const ToastTest = import.meta.env.DEV ? lazyWithRetry(() => import('./pages/ToastTest')) : null
+const AmountInputTest = import.meta.env.DEV
+  ? lazyWithRetry(() => import('./pages/AmountInputTestPage'))
+  : null
+const AppChildrenContext = createContext<ReactNode>(null)
 
-// import.meta.env.DEV is replaced with `false` at build time by Vite/Rollup,
-// so the dynamic import('./pages/ToastTest') reference is dead-code eliminated
-// from the production bundle.
-const ToastTest = import.meta.env.DEV ? lazy(() => import('./pages/ToastTest')) : null
-
-/**
- * Provider order is load-bearing: SettingsProvider must be the outer ancestor
- * because ToastProvider reads toastsEnabled and autoDismiss via useSettings().
- * ToastProvider sits above WalletProvider so WalletProvider can use useToast()
- * for idle-disconnect notifications.
- */
-function App() {
+function getLoadingFallback(loadingFallback?: ReactNode) {
   return (
-    <BrowserRouter>
-      <SettingsProvider>
-        <ToastProvider>
-          <WalletProvider>
-            <ErrorBoundary>
-              <Suspense fallback={<div>Loading...</div>}>
-                <Routes>
-                  <Route path="/" element={<Layout />} errorElement={<RouteErrorPage />}>
-                    <Route index element={<Home />} />
-                    <Route path="dashboard" element={<Dashboard />} />
-                    <Route path="bond" element={<Bond />} />
-                    <Route path="bond/new" element={<CreateBondPage />} />
-                    <Route path="bond/:id" element={<BondDetail />} />
-                    <Route path="trust" element={<TrustScore />} />
-                    <Route path="attestations" element={<Attestations />} />
-                    <Route path="transactions" element={<Transactions />} />
-                    <Route path="settings" element={<Settings />} />
-                    <Route path="test-amount-input" element={<AmountInputTestPage />} />
-                    <Route path="signin" element={<SignIn />} />
-                    {import.meta.env.DEV && ToastTest && (
-                      <Route path="dev/toasts" element={<ToastTest />} />
-                    )}
-                    <Route path="*" element={<NotFound />} />
-                  </Route>
-                </Routes>
-              </Suspense>
-            </ErrorBoundary>
-          </WalletProvider>
-        </ToastProvider>
-      </SettingsProvider>
-    </BrowserRouter>
+    loadingFallback ?? (
+      <div role="status" aria-live="polite">
+        Loading...
+      </div>
+    )
   )
 }
 
-export default App
+function AppChildrenRoute({ loadingFallback }: { loadingFallback?: ReactNode }) {
+  const children = useContext(AppChildrenContext)
+
+  return (
+    <Suspense fallback={getLoadingFallback(loadingFallback)}>
+      {children}
+    </Suspense>
+  )
+}
+
+export interface AppProps {
+  /** Optional custom subtree to render instead of the default routes for tests and boundaries. */
+  children?: ReactNode
+  /** Optional custom error fallback for the app ErrorBoundary. */
+  errorFallback?: (error: Error, reset: () => void) => ReactNode
+  /** Optional custom loading fallback for the route Suspense boundary. */
+  loadingFallback?: ReactNode
+}
+
+/**
+ * Router providers and routes are kept in this order:
+ *  - `RouterProvider` supplies data-router context to `AppRoot`; `FeatureFlagProvider`
+ *    reads `useLocation()` and must be inside that context.
+ *  - Widget and page data live in the module-level `useApiQuery` cache
+ *    (`src/hooks/useApiQuery.ts`), so it needs no provider and survives
+ *    route-level crashes, settings reloads, and wallet-connect cycles.
+ *  - `SettingsProvider` remains above `ToastProvider`, which reads settings.
+ *  - `ToastProvider` remains above `WalletProvider` for idle-disconnect notices.
+ *  - `ErrorBoundary` wraps the `Suspense` route outlet so render and chunk-load
+ *    failures keep the branded recovery UI.
+ */
+export function createAppRoutes({
+  children,
+  errorFallback,
+  loadingFallback,
+}: AppProps = {}): RouteObject[] {
+  const appChildrenRoute = (
+    <Suspense fallback={getLoadingFallback(loadingFallback)}>{children}</Suspense>
+  )
+  const contentRoutes: RouteObject[] =
+    children == null
+      ? [
+          {
+            element: <Layout />,
+            errorElement: <RouteErrorPage />,
+            children: [
+              { index: true, element: <Home /> },
+              { path: 'trust', element: <TrustScore /> },
+              { path: 'trust/compare', element: <TrustCompare /> },
+              { path: 'trust/summary', element: <TrustSummary /> },
+              { path: 'trust/:address', element: <TrustScore /> },
+              { path: 'signin', element: <SignIn /> },
+              {
+                element: <RequireWallet />,
+                children: [
+                  { path: 'dashboard', element: <Dashboard /> },
+                  { path: 'bond', element: <Bond /> },
+                  { path: 'bond/new', element: <CreateBondPage /> },
+                  { path: 'bond/:id', element: <BondDetail /> },
+                  { path: 'attestations', element: <Attestations /> },
+                  { path: 'transactions', element: <Transactions /> },
+                  { path: 'transactions/:hash', element: <TransactionDetail /> },
+                  { path: 'settings', element: <Settings /> },
+                ],
+              },
+              ...(import.meta.env.DEV && AmountInputTest
+                ? [{ path: 'test-amount-input', element: <AmountInputTest /> }]
+                : []),
+              ...(import.meta.env.DEV && ToastTest
+                ? [{ path: 'dev/toasts', element: <ToastTest /> }]
+                : []),
+              { path: '*', element: <NotFound /> },
+            ],
+          },
+        ]
+      : [
+          { index: true, element: appChildrenRoute },
+          { path: '*', element: appChildrenRoute },
+        ]
+
+  return [
+    {
+      path: '/',
+      element: <AppRoot errorFallback={errorFallback} loadingFallback={loadingFallback} />,
+      children: contentRoutes,
+    },
+  ]
+}
+
+export default function App(props: AppProps = {}) {
+  const [router] = useState(() =>
+    createBrowserRouter(
+      createAppRoutes({
+        ...props,
+        children:
+          props.children == null ? undefined : (
+            <AppChildrenRoute loadingFallback={props.loadingFallback} />
+          ),
+      })
+    )
+  )
+
+  return (
+    <AppChildrenContext.Provider value={props.children}>
+      <RouterProvider router={router} />
+    </AppChildrenContext.Provider>
+  )
+}

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -16,6 +17,10 @@ function StateDump() {
         addressDisplay: s.addressDisplay,
         toastsEnabled: s.toastsEnabled,
         autoDismiss: s.autoDismiss,
+        quietHoursEnabled: s.quietHoursEnabled,
+        quietHoursStart: s.quietHoursStart,
+        quietHoursEnd: s.quietHoursEnd,
+        unlockRemindersEnabled: s.unlockRemindersEnabled,
       })}
     </pre>
   )
@@ -84,6 +89,10 @@ describe('SettingsContext persistence & theme application', () => {
       addressDisplay: 'short',
       toastsEnabled: true,
       autoDismiss: '5s',
+      quietHoursEnabled: false,
+      quietHoursStart: '22:00',
+      quietHoursEnd: '07:00',
+      unlockRemindersEnabled: false,
     })
 
     // system + prefers-color-scheme false => light
@@ -98,6 +107,10 @@ describe('SettingsContext persistence & theme application', () => {
       addressDisplay: 'full',
       toastsEnabled: false,
       autoDismiss: '3s',
+      quietHoursEnabled: true,
+      quietHoursStart: '20:00',
+      quietHoursEnd: '06:30',
+      unlockRemindersEnabled: true,
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
     setupMatchMedia(false)
@@ -175,6 +188,10 @@ describe('SettingsContext persistence & theme application', () => {
       addressDisplay: 'short',
       toastsEnabled: true,
       autoDismiss: '5s',
+      quietHoursEnabled: false,
+      quietHoursStart: '22:00',
+      quietHoursEnd: '07:00',
+      unlockRemindersEnabled: false,
     })
   })
 
@@ -225,11 +242,14 @@ function SettingsConsumer() {
       <span data-testid="address">{s.addressDisplay}</span>
       <span data-testid="toasts">{String(s.toastsEnabled)}</span>
       <span data-testid="dismiss">{s.autoDismiss}</span>
+      <span data-testid="reminders">{String(s.unlockRemindersEnabled)}</span>
       <button onClick={() => s.setThemeMode('dark')}>set dark</button>
       <button onClick={() => s.setNetwork('test')}>set testnet</button>
       <button onClick={() => s.setAddressDisplay('full')}>set full</button>
       <button onClick={() => s.setToastsEnabled(false)}>disable toasts</button>
       <button onClick={() => s.setAutoDismiss('3s')}>set 3s</button>
+      <button onClick={() => s.setUnlockRemindersEnabled(true)}>enable reminders</button>
+      <button onClick={() => s.resetToDefaults()}>reset defaults</button>
       <button onClick={() => s.saveSettings()}>save</button>
     </div>
   )
@@ -351,6 +371,9 @@ describe('SettingsProvider', () => {
       expect(stored.themeMode).toBe('dark')
       expect(stored.network).toBe('public')
       expect(stored.toastsEnabled).toBe(true)
+      expect(stored.quietHoursEnabled).toBe(false)
+      expect(stored.quietHoursStart).toBe('22:00')
+      expect(stored.quietHoursEnd).toBe('07:00')
     })
 
     it('persists full payload when saveSettings is called after changes', async () => {
@@ -366,6 +389,10 @@ describe('SettingsProvider', () => {
         addressDisplay: 'short',
         toastsEnabled: true,
         autoDismiss: '5s',
+        quietHoursEnabled: false,
+        quietHoursStart: '22:00',
+        quietHoursEnd: '07:00',
+        unlockRemindersEnabled: false,
       })
     })
 
@@ -387,6 +414,51 @@ describe('SettingsProvider', () => {
 
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
       expect(stored.autoDismiss).toBe('3s')
+    })
+
+    it('persists unlockRemindersEnabled', async () => {
+      const user = userEvent.setup()
+      renderWithProvider()
+
+      expect(screen.getByTestId('reminders').textContent).toBe('false')
+
+      await user.click(screen.getByRole('button', { name: 'enable reminders' }))
+      await user.click(screen.getByRole('button', { name: 'save' }))
+
+      expect(screen.getByTestId('reminders').textContent).toBe('true')
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').unlockRemindersEnabled).toBe(
+        true
+      )
+    })
+
+    it('resetToDefaults restores all settings and persists the defaults', async () => {
+      const user = userEvent.setup()
+      renderWithProvider()
+      await user.click(screen.getByRole('button', { name: 'set dark' }))
+      await user.click(screen.getByRole('button', { name: 'set testnet' }))
+      await user.click(screen.getByRole('button', { name: 'set full' }))
+      await user.click(screen.getByRole('button', { name: 'disable toasts' }))
+      await user.click(screen.getByRole('button', { name: 'set 3s' }))
+      await user.click(screen.getByRole('button', { name: 'reset defaults' }))
+
+      expect(screen.getByTestId('theme').textContent).toBe('system')
+      expect(screen.getByTestId('network').textContent).toBe('public')
+      expect(screen.getByTestId('address').textContent).toBe('short')
+      expect(screen.getByTestId('toasts').textContent).toBe('true')
+      expect(screen.getByTestId('dismiss').textContent).toBe('5s')
+
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+      expect(stored).toEqual({
+        themeMode: 'system',
+        network: 'public',
+        addressDisplay: 'short',
+        toastsEnabled: true,
+        autoDismiss: '5s',
+        quietHoursEnabled: false,
+        quietHoursStart: '22:00',
+        quietHoursEnd: '07:00',
+        unlockRemindersEnabled: false,
+      })
     })
   })
 

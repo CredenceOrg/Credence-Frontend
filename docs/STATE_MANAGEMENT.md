@@ -195,6 +195,42 @@ If there is a mismatch, `error.code === 'network_mismatch'` and the user must ei
 
 ---
 
+### Session Teardown and Storage Scopes
+
+Every session boundary (manual disconnect, idle lock, network change, or a
+teardown received from another tab) runs `teardownSession` in
+`src/context/WalletContext.tsx`, which:
+
+1. advances the identity epoch and disconnects the wallet;
+2. calls `purgeSessionStorage()` (`src/lib/storageRegistry.ts`), which removes
+   only `session`-scoped localStorage keys;
+3. calls `clearApiQueryCache()` (`src/hooks/useApiQuery.ts`) to drop the
+   in-memory query cache;
+4. posts `{ type: 'PURGE_API_CACHE' }` to the controlling service worker,
+   which deletes its `api-cache` (`src/sw.ts`);
+5. emits exactly one session event (`session_expired` for an idle lock,
+   `session_disconnected` otherwise).
+
+`localStorage.clear()` is no longer used. Every key the app persists is
+registered in `src/lib/storageRegistry.ts` with one of three scopes:
+
+| Scope | At teardown | Keys |
+| --- | --- | --- |
+| `device` | kept | `credence:settings`, `theme` (legacy), `credence:locale`, `i18nextLng`, `credence:onboarding:onboardedAt`, `credence:onboarding:step`, `credence:last-seen-update-id`, `credence:pinned_widgets`, `credence:dev:breakpoints`, `credence:recent-actions`, `credence:wallet-adapter` |
+| `wallet-scoped` | kept; namespaced by network and wallet, so another identity never reads it, and it returns when the same wallet reconnects | `credence:address-book:*`, `credence:notification-history*`, `credence:pendingTransactions:v2*` |
+| `session` | purged | `credence:wallet-session` (+ legacy wallet keys), `credence:wallet-session:event`, `credence-offline-outbox`, `credence:idempotent-operation:*`, `credence:unlock-reminders:notified`, `credence:recent-lookups(:v1)`, `credence:pendingTransactions(:v1)` (unscoped), `credence:mutations:v2`, `credence:bond-actions:v1`, `credence:trust-actions:v1`, `credence.bond.audit.v1` |
+
+Exact keys win over prefixes, and the longest prefix wins, so the unscoped
+legacy `credence:pendingTransactions` is `session` while the scoped
+`credence:pendingTransactions:v2::<network>::<address>` keys are
+`wallet-scoped`.
+
+**Adding a persisted key:** register it with `registerStorageKey({ key | prefix, scope })`
+in `storageRegistry.ts`. `src/lib/storageRegistry.test.ts` scans `src/` for
+string literals beginning with `credence:`, `credence.` or `credence_` and
+fails on any that is not registered (DOM event names and sessionStorage keys
+are listed there as non-storage identifiers).
+
 ## 3. ToastProvider — Notification Queue
 
 **File:** [`src/components/ToastProvider.tsx`](../src/components/ToastProvider.tsx)
@@ -333,9 +369,26 @@ Use this checklist to decide where new state should live:
 
 **✅ Use useToast() for:**
 
-- Confirmation messages after an action
-- Error messages that should not block the UI
-- Non-critical alerts
+- Transient success/failure confirmations
+- Irreversible action feedback (use `useActionToast()` for `sign`, `send`, `approve`, and `delete` actions)
+- Non-critical background events
+
+**🚀 Standardized Action Toasts:**
+
+For irreversible actions, we standardise messages using the `useActionToast()` hook instead of `useToast()`. This hook takes an action type (`'sign'`, `'send'`, `'approve'`, `'delete'`) and a promise, and handles the success/failure toasts for you:
+
+```tsx
+import { useActionToast } from '../hooks/useActionToast'
+
+function ActionComponent() {
+  const { withToast } = useActionToast()
+
+  const handleDelete = async () => {
+    // Automatically shows a success toast if resolved, or a danger toast if rejected (and rethrows)
+    await withToast('delete', apiFetch('/resource/123', { method: 'DELETE' }))
+  }
+}
+```
 
 **❌ Don't add to SettingsContext:**
 

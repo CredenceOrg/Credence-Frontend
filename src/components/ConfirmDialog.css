@@ -1,20 +1,3 @@
-.confirm-dialog__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--credence-space-4);
-  background: rgba(15, 23, 42, 0.55);
-  animation: confirm-dialog-fade-in var(--credence-motion-duration-fast)
-    var(--credence-motion-easing-decelerate);
-}
-
-[data-theme='dark'] .confirm-dialog__backdrop {
-  background: rgba(0, 0, 0, 0.65);
-}
-
 .confirm-dialog {
   display: flex;
   flex-direction: column;
@@ -119,6 +102,17 @@
   color: var(--credence-text-primary);
 }
 
+.confirm-dialog__error {
+  padding: var(--credence-space-3);
+  margin-bottom: var(--credence-space-2);
+  border-radius: var(--credence-radius-md);
+  background: var(--credence-color-danger-surface);
+  border: 1px solid var(--credence-color-danger-border);
+  color: var(--credence-color-danger-action);
+  font-size: var(--credence-font-size-sm);
+  font-weight: var(--credence-font-weight-medium);
+}
+
 .confirm-dialog__confirm-field label {
   display: block;
   margin-bottom: var(--credence-space-2);
@@ -139,7 +133,7 @@
 }
 
 .confirm-dialog__confirm-field input:focus-visible {
-  outline: 2px solid var(--credence-color-danger-border);
+  outline: var(--credence-focus-ring);
   outline-offset: 2px;
 }
 
@@ -203,22 +197,7 @@
   background: var(--credence-surface-page);
 }
 
-@keyframes confirm-dialog-fade-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (max-width: 767px) {
-  .confirm-dialog__backdrop {
-    align-items: flex-end;
-    padding: 0;
-  }
-
+@media (max-width: 768px) {
   .confirm-dialog {
     max-width: none;
     max-height: 92vh;
@@ -232,6 +211,26 @@
   .confirm-dialog__footer .credence-button {
     width: 100%;
     min-width: 0;
+  }
+}
+
+/* Very small screens (360px): ensure dialog fits without overflow */
+@media (max-width: 360px) {
+  .confirm-dialog {
+    max-height: 95vh;
+    border-radius: var(--credence-radius-lg) var(--credence-radius-lg) 0 0;
+  }
+
+  .confirm-dialog__header {
+    padding: var(--credence-space-4) var(--credence-space-4) var(--credence-space-3);
+  }
+
+  .confirm-dialog__body {
+    padding: var(--credence-space-4);
+  }
+
+  .confirm-dialog__footer {
+    padding: var(--credence-space-3) var(--credence-space-4) var(--credence-space-4);
   }
 }
 

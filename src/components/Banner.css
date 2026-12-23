@@ -5,7 +5,7 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.875rem 1rem;
-  border-left: 4px solid;
+  border-inline-start: 4px solid;
   border-radius: 6px;
   font-size: 0.875rem;
   line-height: 1.5;
@@ -22,32 +22,26 @@
   color: var(--text-info);
 }
 
-.banner--success {
-  background: var(--bg-success);
-  border-color: var(--border-success);
-  color: var(--text-success);
-}
-
-.banner--warning {
+.banner--warn {
   background: var(--bg-warning);
   border-color: var(--border-warning);
   color: var(--text-warning);
 }
 
-.banner--danger {
-  background: var(--bg-danger);
-  border-color: var(--border-danger);
-  color: var(--text-danger);
+.banner--incident {
+  background: var(--bg-incident);
+  border-color: var(--border-incident);
+  color: var(--text-incident);
 }
 
 /* ─── Dismissible vs persistent visual distinction ────────────────────────── */
 
 /*
- * Persistent banners have a slightly stronger left border and no close affordance.
+ * Persistent banners have a slightly stronger leading border and no close affordance.
  * They signal "this requires your attention and won't go away on its own."
  */
 .banner--persistent {
-  border-left-width: 6px;
+  border-inline-start-width: 6px;
 }
 
 /*
@@ -55,8 +49,8 @@
  * signalling the user can acknowledge and move on.
  */
 .banner--dismissible {
-  border-left-width: 4px;
-  padding-right: 0.75rem;
+  border-inline-start-width: 4px;
+  padding-inline-end: 0.75rem;
 }
 
 /* ─── Icon ────────────────────────────────────────────────────────────────── */
@@ -104,7 +98,7 @@
   cursor: pointer;
   max-width: 100%;
   white-space: normal;
-  text-align: left;
+  text-align: start;
   word-break: break-word;
 }
 
@@ -132,6 +126,10 @@
   flex-shrink: 0;
 }
 
+:dir(rtl) .banner__link-arrow {
+  transform: scaleX(-1);
+}
+
 @media (max-width: 480px) {
   .banner {
     flex-wrap: wrap;
@@ -146,7 +144,19 @@
   }
 
   .banner__dismiss {
-    margin-left: auto;
+    margin-inline-start: auto;
+  }
+}
+
+/* Very small screens (360px): ensure banner content fits without overflow */
+@media (max-width: 360px) {
+  .banner {
+    padding: var(--credence-space-2) var(--credence-space-3);
+    font-size: var(--credence-font-size-xs);
+  }
+
+  .banner__link {
+    font-size: var(--credence-font-size-xs);
   }
 }
 

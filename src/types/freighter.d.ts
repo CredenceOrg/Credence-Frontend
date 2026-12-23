@@ -26,13 +26,21 @@ declare module '@stellar/freighter-api' {
 
   interface NetworkResult {
     network: string
+    networkPassphrase?: string
     error?: Error | null
   }
 
   interface WalletChangeParams {
     address: string
     network: string
+    networkPassphrase?: string
     error?: Error | null
+  }
+
+  interface SignTransactionResult {
+    signedTxXdr: string
+    signerAddress?: string
+    error?: string | null
   }
 
   export function isConnected(): Promise<ConnectedResult>
@@ -40,6 +48,11 @@ declare module '@stellar/freighter-api' {
   export function requestAccess(): Promise<AccessResult>
   export function getAddress(): Promise<AddressResult>
   export function getNetwork(): Promise<NetworkResult>
+
+  export function signTransaction(
+    xdr: string,
+    opts?: { network?: string; networkPassphrase?: string; address?: string }
+  ): Promise<SignTransactionResult>
 
   export class WatchWalletChanges {
     watch(callback: (params: WalletChangeParams) => void): void

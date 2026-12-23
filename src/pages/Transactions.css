@@ -21,7 +21,8 @@
 
 .transactions__filterRow {
   display: flex;
-  align-items: center;
+  align-items: end;
+  flex-wrap: wrap;
   gap: var(--credence-space-3);
   margin-bottom: var(--credence-space-4);
 }
@@ -39,12 +40,49 @@
 }
 
 .transactions__table th {
-  text-align: left;
+  text-align: start;
   padding: var(--credence-space-3) var(--credence-space-4);
   color: var(--credence-text-secondary);
   font-weight: var(--credence-font-weight-semibold);
   border-bottom: 1px solid var(--credence-border-default);
   white-space: nowrap;
+}
+
+/* Sortable header: a plain-looking button that inherits the th typography so
+   the header row keeps its visual rhythm while becoming keyboard-operable. */
+.transactions__sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--credence-space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--credence-font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.transactions__sortButton:hover {
+  color: var(--credence-text-primary);
+}
+
+.transactions__sortButton:focus-visible {
+  outline: var(--credence-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--credence-radius-sm);
+}
+
+/* The idle ⇅ is subdued so only an active direction reads as state. */
+.transactions__sortIcon {
+  font-size: 0.75em;
+  color: var(--credence-text-secondary);
+}
+
+[aria-sort='ascending'] .transactions__sortIcon,
+[aria-sort='descending'] .transactions__sortIcon {
+  color: var(--credence-color-primary);
 }
 
 .transactions__table td {
@@ -95,7 +133,100 @@
   font-size: var(--credence-font-size-sm);
 }
 
-@media (max-width: 639px) {
+/* ── Selection column ─────────────────────────────────────────── */
+
+.transactions__selectHeader,
+.transactions__selectCell {
+  padding-inline: var(--credence-space-3);
+  width: 2.75rem;
+}
+
+.transactions__selectHeader input[type='checkbox'],
+.transactions__selectCell input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+  accent-color: var(--credence-color-primary);
+  margin: 0;
+}
+
+.transactions__selectHeader input[type='checkbox']:focus-visible,
+.transactions__selectCell input[type='checkbox']:focus-visible {
+  outline: var(--credence-focus-ring);
+  outline-offset: 2px;
+}
+
+.transactions__row--selected {
+  background: var(--credence-color-info-surface);
+}
+
+[data-theme='dark'] .transactions__row--selected {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+/* ── Bulk Actions row ──────────────────────────────────────────── */
+
+.transactions__bulkActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--credence-space-3);
+  padding: var(--credence-space-3) var(--credence-space-4);
+  margin-bottom: var(--credence-space-3);
+  background: var(--credence-color-info-surface);
+  border: 1px solid var(--credence-color-primary);
+  border-radius: var(--credence-radius-lg);
+}
+
+.transactions__bulkActions[hidden] {
+  display: none;
+}
+
+[data-theme='dark'] .transactions__bulkActions {
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.transactions__bulkActions-count {
+  margin: 0;
+  color: var(--credence-text-primary);
+  font-size: var(--credence-font-size-sm);
+  font-weight: var(--credence-font-weight-semibold);
+}
+
+.transactions__bulkActions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--credence-space-2);
+}
+
+/* ── Export all progress region ────────────────────────────────── */
+
+.transactions__exportStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--credence-space-3);
+  padding: var(--credence-space-3) var(--credence-space-4);
+  margin-bottom: var(--credence-space-4);
+  background: var(--credence-color-info-surface);
+  border: 1px solid var(--credence-border-default);
+  border-radius: var(--credence-radius-lg);
+}
+
+[data-theme='dark'] .transactions__exportStatus {
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.transactions__exportStatus-text {
+  margin: 0;
+  color: var(--credence-text-primary);
+  font-size: var(--credence-font-size-sm);
+  font-weight: var(--credence-font-weight-medium);
+}
+
+@media (max-width: 640px) {
   .transactions__table,
   .transactions__table thead,
   .transactions__table tbody,
@@ -135,6 +266,23 @@
     gap: var(--credence-space-2);
   }
 
+  /* Checkbox column acts as a compact row-affordance on mobile,
+     so suppress the data-label and shrink its visual weight. */
+  .transactions__table td.transactions__selectCell {
+    padding: var(--credence-space-1) 0 var(--credence-space-2);
+    justify-content: flex-end;
+  }
+
+  .transactions__table td.transactions__selectCell::before {
+    content: none;
+  }
+
+  /* The header's select-all checkbox should not render an empty header
+     label on mobile — collapse the column visually. */
+  .transactions__selectHeader {
+    width: auto;
+  }
+
   .transactions__table td::before {
     content: attr(data-label);
     font-weight: var(--credence-font-weight-semibold);
@@ -143,4 +291,66 @@
     min-width: 6rem;
     flex-shrink: 0;
   }
+}
+
+/* Very small screens (360px): ensure table content fits without overflow */
+@media (max-width: 360px) {
+  .transactions__table td::before {
+    min-width: 5rem;
+    font-size: 0.7rem;
+  }
+
+  .transactions__hash {
+    max-width: 10ch;
+    font-size: 0.65rem;
+  }
+
+  .transactions__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ── Pagination ────────────────────────────────────────────────── */
+
+.transactions__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--credence-space-3);
+  margin-top: var(--credence-space-6);
+  padding: var(--credence-space-3) 0;
+}
+
+.transactions__pagination-info {
+  font-size: var(--credence-font-size-sm);
+  color: var(--credence-text-secondary);
+  white-space: nowrap;
+}
+
+.transactions__filterField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--credence-space-2);
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.transactions__filterField--search {
+  flex-grow: 2;
+}
+
+.transactions__filterSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--credence-space-3);
+  margin-bottom: var(--credence-space-4);
+  color: var(--credence-text-secondary);
+  font-size: var(--credence-font-size-sm);
+}
+
+.transactions__filterSummary p {
+  margin: 0;
 }

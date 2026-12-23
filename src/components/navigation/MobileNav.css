@@ -17,6 +17,10 @@
   background: var(--credence-color-slate-100);
 }
 
+[data-theme='dark'] .mobileNav-hamburger:hover {
+  background: var(--credence-color-slate-700);
+}
+
 .mobileNav-hamburger:active {
   transform: scale(0.95);
 }
@@ -30,7 +34,7 @@
 .mobileNav-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--credence-backdrop-mobile);
   z-index: 999;
   animation: mobileNav-fadeIn var(--credence-motion-duration-base)
     var(--credence-motion-easing-standard);
@@ -40,12 +44,12 @@
 .mobileNav-drawer {
   position: fixed;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 280px;
   max-width: 70vw;
   height: 100vh;
   background: var(--credence-surface-card);
-  border-right: 1px solid var(--credence-border-default);
+  border-inline-end: 1px solid var(--credence-border-default);
   box-shadow: 4px 0 12px rgba(0, 0, 0, 0.15);
   z-index: 1000;
   overflow-y: auto;
@@ -57,6 +61,16 @@
 .mobileNav-drawer--open {
   transform: translateX(0);
   visibility: visible;
+}
+
+/* RTL: the drawer enters from the inline-end side (right → left). */
+:dir(rtl) .mobileNav-drawer {
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
+  transform: translateX(100%);
+}
+
+:dir(rtl) .mobileNav-drawer--open {
+  transform: translateX(0);
 }
 
 .mobileNav-drawerHeader {
@@ -82,6 +96,10 @@
 
 .mobileNav-close:hover {
   background: var(--credence-color-slate-100);
+}
+
+[data-theme='dark'] .mobileNav-close:hover {
+  background: var(--credence-color-slate-700);
 }
 
 .mobileNav-close:focus-visible {
@@ -113,12 +131,28 @@
   background: var(--credence-color-slate-100);
 }
 
+[data-theme='dark'] .mobileNav-link:hover {
+  background: var(--credence-color-slate-700);
+}
+
 .mobileNav-link--active {
   background: var(--credence-color-primary);
-  color: var(--credence-color-white);
+  color: var(--credence-color-on-primary);
+}
+
+/* Keep the active indication visible when the active link is also hovered
+   or focused — .mobileNav-link:hover otherwise wins on specificity and hides it. */
+.mobileNav-link--active:hover {
+  background: var(--credence-color-primary);
+  color: var(--credence-color-on-primary);
 }
 
 .mobileNav-link:focus-visible {
+  outline: 2px solid var(--credence-color-primary);
+  outline-offset: 2px;
+}
+
+.mobileNav-link--active:focus-visible {
   outline: 2px solid var(--credence-color-primary);
   outline-offset: 2px;
 }
@@ -133,13 +167,13 @@
 }
 
 /* Show hamburger + drawer only on mobile */
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .mobileNav-hamburger {
     display: flex;
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 641px) {
   .mobileNav-drawer,
   .mobileNav-backdrop {
     display: none;

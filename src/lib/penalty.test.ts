@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { getPenaltyRate, computeWithdrawBreakdown } from './penalty'
-import type { BondStatus, MockBond } from './penalty'
+import type { BondStatus } from './penalty'
+import type { Bond } from './bondPenalty'
 
 describe('getPenaltyRate', () => {
   it('returns 0 for active bonds', () => {
@@ -17,7 +18,7 @@ describe('getPenaltyRate', () => {
 })
 
 describe('computeWithdrawBreakdown', () => {
-  const makeBond = (amountUsdc: number, status: BondStatus): MockBond => ({
+  const makeBond = (amountUsdc: number, status: BondStatus): Bond => ({
     id: 1,
     amountUsdc,
     status,

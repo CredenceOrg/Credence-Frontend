@@ -1,0 +1,54 @@
+.networkIndicator {
+  display: flex;
+  align-items: center;
+  margin-right: 1rem;
+}
+
+.networkIndicator__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem var(--credence-space-2);
+  border-radius: var(--credence-radius-full);
+  font-size: var(--credence-font-size-xs);
+  font-weight: var(--credence-font-weight-semibold);
+  line-height: 1.25;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.networkIndicator--mainnet .networkIndicator__pill {
+  background: var(--bg-success);
+  color: var(--text-success);
+  border-color: var(--border-success);
+}
+
+.networkIndicator--testnet .networkIndicator__pill {
+  background: var(--credence-color-warning-surface);
+  color: var(--credence-color-warning-text);
+  border-color: var(--credence-color-warning-border);
+}
+
+.networkIndicator--mismatch .networkIndicator__pill {
+  background: var(--credence-color-warning-surface);
+  color: var(--credence-color-warning-text);
+  border-color: var(--credence-color-warning-border);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.networkIndicator--mismatch .networkIndicator__pill:hover {
+  text-decoration: underline;
+}
+
+.networkIndicator--mismatch .networkIndicator__pill:focus-visible {
+  outline: 2px solid var(--credence-color-warning-border);
+  outline-offset: 2px;
+}
+
+/* Ensure it doesn't overflow or crowd other elements at small viewports */
+@media (max-width: 360px) {
+  .networkIndicator {
+    margin-right: 0.5rem;
+  }
+}

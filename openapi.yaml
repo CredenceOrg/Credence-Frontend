@@ -1,0 +1,500 @@
+openapi: "3.1.0"
+info:
+  title: Credence API
+  version: "0.1.0"
+  description: >
+    Backend REST API for the Credence economic trust protocol (Stellar / USDC).
+    The frontend proxies all requests under /api to this service via the Vite
+    dev server; in production VITE_API_BASE_URL points directly at the backend
+    origin.
+
+servers:
+  - url: /api
+    description: Vite dev proxy (see vite.config.ts)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Reusable components
+# ─────────────────────────────────────────────────────────────────────────────
+
+components:
+  schemas:
+
+    # ── Enumerations ──────────────────────────────────────────────────────────
+
+    BondStatus:
+      type: string
+      enum: [active, pending, settled, slashed, cancelled]
+      description: Lifecycle state of a USDC bond.
+
+    TrustTier:
+      type: string
+      enum: [bronze, silver, gold, platinum]
+      description: Credence trust tier derived from the on-chain score.
+
+    TransactionType:
+      type: string
+      enum: [bond, withdraw, attestation]
+      description: Protocol action that produced a transaction record.
+
+    TransactionStatus:
+      type: string
+      enum: [pending, confirmed, failed]
+      description: Settlement state of the on-chain operation.
+
+    # ── Domain objects ────────────────────────────────────────────────────────
+
+    TrustScore:
+      type: object
+      description: Trust-score snapshot for a single Stellar address.
+      required: [address, score, tier, attestations, updatedAt]
+      properties:
+        address:
+          type: string
+          description: Stellar public key (G...) of the scored account.
+          example: GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        score:
+          type: integer
+          description: Numeric trust score (higher is better).
+          minimum: 0
+          example: 840
+        tier:
+          $ref: "#/components/schemas/TrustTier"
+        attestations:
+          type: integer
+          description: Count of verified attestations backing this score.
+          minimum: 0
+          example: 12
+        updatedAt:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp of the last score update.
+          example: "2026-06-29T10:00:00Z"
+
+    TrustScoreHistoryPoint:
+      type: object
+      description: A historical trust-score observation.
+      required: [score, recordedAt]
+      properties:
+          score:
+            type: integer
+            description: Numeric trust score at the observation time.
+            minimum: 0
+            maximum: 1000
+            example: 720
+          recordedAt:
+            type: string
+            format: date-time
+            description: ISO 8601 timestamp of the score observation.
+            example: "2026-06-29T10:00:00Z"
+
+    TrustScoreHistory:
+      type: object
+      description: Historical trust-score observations for a Stellar address.
+      required: [address, points]
+      properties:
+          address:
+            type: string
+            description: Stellar public key (G...) for this history.
+            example: GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+          points:
+            type: array
+            description: Trust-score observations ordered oldest first.
+            items:
+              $ref: "#/components/schemas/TrustScoreHistoryPoint"
+
+    Bond:
+      type: object
+      description: A USDC bond registered in the Credence protocol.
+      required: [id, borrower, amount, asset, status, createdAt]
+      properties:
+        id:
+          type: string
+          description: Stable unique identifier for this bond record.
+        borrower:
+          type: string
+          description: Stellar public key of the bond creator.
+        lender:
+          type: string
+          description: Stellar public key of the counter-party, if assigned.
+        amount:
+          type: string
+          description: >
+            Bond amount as a decimal string (avoids float precision issues),
+            denominated in the asset field.
+          example: "1000.00"
+        asset:
+          type: string
+          description: Asset code locked in the bond (e.g. USDC).
+          example: USDC
+        status:
+          $ref: "#/components/schemas/BondStatus"
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the bond was created.
+        maturesAt:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the bond lock expires, if set.
+
+    Transaction:
+      type: object
+      description: A single protocol transaction event visible in the history feed.
+      required: [id, type, timestamp, status, hash]
+      properties:
+        id:
+          type: string
+          description: Unique stable identifier for this record.
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amountUsdc:
+          type: number
+          description: USDC amount involved in the transaction, if applicable.
+          example: 500.00
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp of the event.
+        status:
+          $ref: "#/components/schemas/TransactionStatus"
+        hash:
+          type: string
+          description: On-chain transaction hash for the Stellar explorer.
+          example: b6d396a84d41bf162d05f32a51f8a846b0a6fb2abccedb441f71f11e9f1a2380
+
+    # ── Paginated list wrappers ───────────────────────────────────────────────
+
+    TransactionList:
+      type: object
+      description: Cursor-paginated list of Transaction records.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        nextCursor:
+          type: string
+          description: >
+            Opaque pagination cursor. Include as the `cursor` query parameter
+            in the next request to retrieve the following page. Absent when
+            there are no more results.
+
+    BondList:
+      type: object
+      description: Cursor-paginated list of bonds for the authenticated wallet.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bond"
+        nextCursor:
+          type: string
+          description: >
+            Opaque pagination cursor. Include as the `cursor` query parameter
+            in the next request to retrieve the following page. Absent when
+            there are no more results.
+
+    Settings:
+      type: object
+      description: Complete persisted settings for the authenticated wallet.
+      required: [themeMode, network, addressDisplay, toastsEnabled, autoDismiss, quietHoursEnabled, quietHoursStart, quietHoursEnd]
+      properties:
+        themeMode:
+          type: string
+          enum: [light, dark, system]
+        network:
+          type: string
+        addressDisplay:
+          type: string
+        toastsEnabled:
+          type: boolean
+        autoDismiss:
+          type: string
+        quietHoursEnabled:
+          type: boolean
+        quietHoursStart:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        quietHoursEnd:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+
+    # ── Generic helpers ───────────────────────────────────────────────────────
+
+    ApiMessageResponse:
+      type: object
+      description: Simple message envelope returned for errors and confirmations.
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: Human-readable message describing the outcome.
+          example: Address not found.
+
+    Tenant:
+      type: object
+      description: The authenticated tenant context.
+      required: [tenantId]
+      properties:
+        tenantId:
+          type: string
+          description: Stable public identifier for the active tenant (Stellar public key).
+          example: GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+
+  # ── Reusable parameters ────────────────────────────────────────────────────
+
+  parameters:
+
+    StellarAddress:
+      name: address
+      in: path
+      required: true
+      description: Stellar public key (56-character base32 G... string).
+      schema:
+        type: string
+      example: GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+    CursorParam:
+      name: cursor
+      in: query
+      required: false
+      description: Pagination cursor returned by a previous list response.
+      schema:
+        type: string
+
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of items per page (1–100, default 20).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  # ── Reusable headers ───────────────────────────────────────────────────────
+
+  headers:
+
+    RetryAfter:
+      description: >-
+        Delay before retrying, as delta-seconds or an HTTP-date. The client
+        (`apiFetch` via `retryAfterMsFromResponse`) turns this into
+        `ApiRateLimitError.retryAfterMs` on 429 responses.
+      schema:
+        type: string
+        example: "30"
+
+  # ── Reusable responses ─────────────────────────────────────────────────────
+
+  responses:
+
+    BadRequest:
+      description: The request was malformed or contained invalid parameters.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
+    Unauthorized:
+      description: The request lacks valid wallet authorization.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
+    NotFound:
+      description: The requested resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
+    TooManyRequests:
+      description: Rate limit exceeded. Retry after the delay in the Retry-After header.
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
+    ServerError:
+      description: Server error (500/503). Retry with backoff; the response carries no retry directive.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Endpoints
+# ─────────────────────────────────────────────────────────────────────────────
+
+paths:
+
+  /trust-score/{address}:
+    get:
+      operationId: getTrustScore
+      summary: Retrieve trust score for a Stellar address
+      description: >
+        Returns the current Credence trust score and tier for the given Stellar
+        public key. The score is recomputed on-chain whenever a new attestation
+        is submitted or a bond matures.
+      tags: [Trust]
+      parameters:
+        - $ref: "#/components/parameters/StellarAddress"
+      responses:
+        "200":
+          description: Trust score returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustScore"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /trust-score/{address}/history:
+    get:
+      operationId: getTrustScoreHistory
+      summary: Retrieve trust score history for a Stellar address
+      description: >
+        Returns chronological trust-score observations for the given Stellar
+        public key. The list is oldest-first and may be empty.
+      tags: [Trust]
+      parameters:
+        - $ref: "#/components/parameters/StellarAddress"
+      responses:
+        "200":
+          description: Trust score history returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustScoreHistory"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      summary: List recent protocol transactions
+      description: >
+        Returns a cursor-paginated list of transaction events across all
+        protocol actions (bond creation, withdrawal, attestation) visible to
+        the authenticated wallet. Results are ordered newest-first.
+      tags: [Transactions]
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Paginated transaction list returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /bonds:
+    get:
+      operationId: listBonds
+      summary: List bonds for the authenticated wallet
+      description: >
+        Returns a cursor-paginated list of bonds visible to the authenticated
+        wallet. Results are ordered newest-first.
+      tags: [Bonds]
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Paginated bond list returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BondList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /bonds/{id}:
+    get:
+      operationId: getBond
+      summary: Retrieve a single bond by ID
+      description: >
+        Returns the full bond record for the given bond identifier.
+      tags: [Bonds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Stable unique identifier for the bond record.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bond returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bond"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /settings:
+    patch:
+      operationId: updateSettings
+      summary: Update authenticated wallet settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Settings"
+      responses:
+        "204":
+          description: Settings updated successfully.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"

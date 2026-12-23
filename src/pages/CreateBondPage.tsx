@@ -7,8 +7,10 @@
 
 import { useNavigate } from 'react-router-dom'
 import CreateBondFlow from '../components/CreateBondFlow'
-import Button from '../components/Button'
+import PageHeader from '../components/PageHeader'
+import SmartBackButton from '../components/navigation/SmartBackButton'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import './CreateBondPage.css'
 
 export default function CreateBondPage() {
   useDocumentTitle('Create Bond')
@@ -16,34 +18,15 @@ export default function CreateBondPage() {
   const goToBond = () => navigate('/bond')
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gap: 'var(--credence-space-6)',
-        maxWidth: '40rem',
-        margin: '0 auto',
-        width: '100%',
-      }}
-    >
-      <div style={{ display: 'grid', gap: 'var(--credence-space-3)' }}>
-        <Button
-          type="button"
-          onClick={goToBond}
-          style={{
-            justifySelf: 'start',
-            padding: 'var(--credence-space-2) var(--credence-space-3)',
-            background: 'transparent',
-            color: 'var(--text-secondary)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 'var(--credence-radius-lg)',
-            cursor: 'pointer',
-            fontSize: 'var(--credence-font-size-sm)',
-          }}
-        >
-          ← Back to Bond
-        </Button>
-        <h1 style={{ color: 'var(--text-primary)', margin: 0 }}>Create Bond</h1>
-      </div>
+    <div className="createBondPage">
+      <nav className="createBondPage__nav" aria-label="Bond creation navigation">
+        <SmartBackButton label="Back to Bond" fallback="/bond" variant="secondary" />
+      </nav>
+
+      <PageHeader
+        title="Create Bond"
+        description="Lock USDC in four guided steps: choose an amount, set a lock duration, review slash terms, and confirm."
+      />
 
       <CreateBondFlow onComplete={goToBond} onCancel={goToBond} />
     </div>

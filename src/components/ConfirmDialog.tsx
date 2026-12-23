@@ -38,8 +38,10 @@ export interface ConfirmDialogProps {
   onCancel: () => void
   returnFocusRef?: RefObject<HTMLElement | null>
   confirmLabel?: string
+  cancelLabel?: string
   confirmInputLabel?: React.ReactNode
   confirmInputHint?: React.ReactNode
+  requireTypedConfirmation?: boolean
   variant?: 'danger' | 'info'
   /**
    * Word the user must type exactly to unlock the confirm button.
@@ -70,8 +72,10 @@ export default function ConfirmDialog({
   onCancel,
   returnFocusRef,
   confirmLabel = 'Withdraw bond',
+  cancelLabel = 'Cancel',
   confirmInputLabel,
   confirmInputHint,
+  requireTypedConfirmation = true,
   variant = 'danger',
   confirmPhrase = DEFAULT_CONFIRM_PHRASE,
   confirmHint = DEFAULT_CONFIRM_HINT,
@@ -131,9 +135,11 @@ export default function ConfirmDialog({
     setAnnouncement(message)
   }, [open, title, subtitle])
 
-  const isConfirmEnabled = confirmText === confirmPhrase
+  const isConfirmEnabled = !requireTypedConfirmation || confirmText === confirmPhrase
 
   useEffect(() => {
+    if (!requireTypedConfirmation) return
+
     if (isConfirmEnabled !== prevConfirmEnabled) {
       if (isConfirmEnabled) {
         setAnnouncement(t('confirmDialog.announcements.actionEnabled', { phrase: confirmPhrase }))
@@ -146,7 +152,7 @@ export default function ConfirmDialog({
       }
       setPrevConfirmEnabled(isConfirmEnabled)
     }
-  }, [isConfirmEnabled, prevConfirmEnabled, confirmPhrase, t])
+  }, [isConfirmEnabled, prevConfirmEnabled, confirmPhrase, requireTypedConfirmation, t])
 
   useEffect(() => {
     if (!open) return
@@ -211,11 +217,12 @@ export default function ConfirmDialog({
   if (!open) return null
 
   return createPortal(
+    // The backdrop is a pointer-only shortcut; Cancel and Escape remain keyboard-accessible.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       className="confirm-dialog__backdrop"
       onClick={handleBackdropClick}
       onMouseDown={(e) => e.stopPropagation()}
-      aria-hidden={true}
     >
       <div
         ref={dialogRef}
@@ -269,32 +276,34 @@ export default function ConfirmDialog({
 
           {children}
 
-          <div className="confirm-dialog__confirm-field">
-            <label htmlFor={`${titleId}-confirm-input`}>
-              {confirmInputLabel || (
-                <Trans
-                  i18nKey="confirmDialog.typeToConfirm"
-                  values={{
-                    phrase: confirmPhrase,
-                    action:
-                      confirmLabel !== 'Withdraw bond' ? confirmLabel.toLowerCase() : 'withdrawal',
-                  }}
-                  components={{ strong: <strong /> }}
-                />
-              )}
-            </label>
-            <input
-              id={`${titleId}-confirm-input`}
-              type="text"
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-required="true"
-              placeholder={confirmPhrase}
-            />
-            <p className="confirm-dialog__confirm-hint">{confirmInputHint || confirmHint}</p>
-          </div>
+          {requireTypedConfirmation && (
+            <div className="confirm-dialog__confirm-field">
+              <label htmlFor={`${titleId}-confirm-input`}>
+                {confirmInputLabel || (
+                  <Trans
+                    i18nKey="confirmDialog.typeToConfirm"
+                    values={{
+                      phrase: confirmPhrase,
+                      action:
+                        confirmLabel !== 'Withdraw bond' ? confirmLabel.toLowerCase() : 'withdrawal',
+                    }}
+                    components={{ strong: <strong /> }}
+                  />
+                )}
+              </label>
+              <input
+                id={`${titleId}-confirm-input`}
+                type="text"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                aria-required="true"
+                placeholder={confirmPhrase}
+              />
+              <p className="confirm-dialog__confirm-hint">{confirmInputHint || confirmHint}</p>
+            </div>
+          )}
         </div>
 
         <footer className="confirm-dialog__footer">
@@ -305,7 +314,7 @@ export default function ConfirmDialog({
             onClick={handleCancel}
             disabled={isSubmitting}
           >
-            Cancel
+            {cancelLabel}
           </Button>
           <Button
             ref={confirmRef}

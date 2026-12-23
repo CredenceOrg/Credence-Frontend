@@ -1,4 +1,19 @@
 import '@testing-library/jest-dom'
+
+const NativeRequest = globalThis.Request
+
+class TestRequest extends NativeRequest {
+  constructor(input: RequestInfo | URL, init: RequestInit = {}) {
+    // React Router's jsdom AbortSignal is not accepted by Node's native Request.
+    super(input, { ...init, signal: null })
+  }
+}
+
+Object.defineProperty(globalThis, 'Request', {
+  configurable: true,
+  writable: true,
+  value: TestRequest,
+})
 import { afterEach, vi } from 'vitest'
 import './i18n/config'
 import { resetApiRateLimiter, resetRateLimitNotice } from './api/client' // not re-exported from src/api/index.ts by design — tests reach into ./client directly

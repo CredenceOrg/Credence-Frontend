@@ -281,7 +281,13 @@
     "edit": "Editar",
     "view": "Ver",
     "copy": "Copiar",
-    "copied": "¡Copiado!"
+    "copied": "¡Copiado!",
+    "unsavedChanges": {
+      "title": "¿Descartar cambios?",
+      "description": "Tienes cambios sin guardar. Si sales de esta página, se perderán.",
+      "discard": "Descartar cambios",
+      "keepEditing": "Seguir editando"
+    }
   },
   "banner": {
     "severity": {

@@ -239,7 +239,6 @@
       "reset": "Settings reset to defaults",
       "resetFailed": "Failed to reset settings. Previous values were kept."
     },
-    "confirmDiscard": "You have unsaved changes. Are you sure you want to discard them?",
     "addressBook": {
       "heading": "Address Book",
       "description": "Save trusted Stellar counterparties for quick selection.",
@@ -520,7 +519,13 @@
     "edit": "Edit",
     "view": "View",
     "copy": "Copy",
-    "copied": "Copied!"
+    "copied": "Copied!",
+    "unsavedChanges": {
+      "title": "Discard changes?",
+      "description": "You have unsaved changes. If you leave this page, your changes will be lost.",
+      "discard": "Discard changes",
+      "keepEditing": "Keep editing"
+    }
   },
   "banner": {
     "severity": {

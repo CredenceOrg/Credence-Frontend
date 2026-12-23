@@ -368,7 +368,9 @@ export default function ConnectWalletModal({
   const installUrl = selectedAdapter?.installUrl ?? 'https://www.freighter.app/'
 
   return createPortal(
-    <div className="connect-wallet-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={true}>
+    // Cancel and Escape stay keyboard-accessible; the backdrop is a pointer-only shortcut.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div className="connect-wallet-dialog__backdrop" onClick={handleBackdropClick}>
       <div
         ref={dialogRef}
         role="dialog"

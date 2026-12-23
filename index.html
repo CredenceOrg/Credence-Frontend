@@ -3,19 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Credence — on-chain economic identity on Stellar. Stake USDC as a programmable reputation bond." />
     <title>Credence — Economic Trust</title>
     <script>
       (function() {
         try {
-          var saved = JSON.parse(localStorage.getItem('credence:settings'));
-          if (saved && saved.themeMode) {
-            var theme = saved.themeMode;
-            if (theme === 'system') {
-              theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          function osTheme() {
+            try {
+              return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            } catch (e) {
+              return 'light';
             }
-            document.documentElement.setAttribute('data-theme', theme);
           }
+          var theme;
+          try {
+            var saved = JSON.parse(localStorage.getItem('credence:settings'));
+            if (saved && (saved.themeMode === 'light' || saved.themeMode === 'dark')) {
+              theme = saved.themeMode;
+            } else if (saved && saved.themeMode === 'system') {
+              theme = osTheme();
+            }
+          } catch (e) {}
+          if (theme !== 'light' && theme !== 'dark') {
+            try {
+              var legacy = localStorage.getItem('theme');
+              if (legacy === 'light' || legacy === 'dark') theme = legacy;
+            } catch (e) {}
+          }
+          if (theme !== 'light' && theme !== 'dark') {
+            theme = osTheme();
+          }
+          document.documentElement.setAttribute('data-theme', theme);
         } catch(e) {}
       })();
     </script>

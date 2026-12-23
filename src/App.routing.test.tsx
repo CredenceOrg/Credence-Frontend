@@ -276,4 +276,21 @@ describe('App routing integration', () => {
       })
     }
   )
+
+  it('renders NotFound for /test-amount-input when DEV is false', async () => {
+    vi.stubEnv('DEV', false)
+    vi.resetModules()
+    window.history.pushState({}, '', '/test-amount-input')
+
+    try {
+      const { default: App } = await import('./App')
+      render(<App />)
+
+      expect(await screen.findByRole('heading', { name: /page not found/i })).toBeInTheDocument()
+      expect(screen.getByText('404')).toBeInTheDocument()
+    } finally {
+      vi.unstubAllEnvs()
+      window.history.pushState({}, '', '/')
+    }
+  })
 })

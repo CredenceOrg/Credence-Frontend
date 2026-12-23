@@ -22,12 +22,14 @@ import {
   Attestations,
   Transactions,
   Settings,
-  AmountInputTestPage,
   SignIn,
   NotFound,
 } from './config/routes'
 
 const ToastTest = import.meta.env.DEV ? lazyWithRetry(() => import('./pages/ToastTest')) : null
+const AmountInputTest = import.meta.env.DEV
+  ? lazyWithRetry(() => import('./pages/AmountInputTestPage'))
+  : null
 
 export interface AppProps {
   /** Optional custom subtree to render instead of default Routes for testing and boundary harnesses. */
@@ -81,7 +83,6 @@ export function App({ children, errorFallback, loadingFallback }: AppProps = {})
                         <Route path="trust/compare" element={<TrustCompare />} />
                         <Route path="trust/summary" element={<TrustSummary />} />
                         <Route path="trust/:address" element={<TrustScore />} />
-                        <Route path="test-amount-input" element={<AmountInputTestPage />} />
                         <Route path="signin" element={<SignIn />} />
                         <Route element={<RequireWallet />}>
                           <Route path="dashboard" element={<Dashboard />} />
@@ -92,6 +93,9 @@ export function App({ children, errorFallback, loadingFallback }: AppProps = {})
                           <Route path="transactions" element={<Transactions />} />
                           <Route path="settings" element={<Settings />} />
                         </Route>
+                        {import.meta.env.DEV && AmountInputTest && (
+                          <Route path="test-amount-input" element={<AmountInputTest />} />
+                        )}
                         {import.meta.env.DEV && ToastTest && (
                           <Route path="dev/toasts" element={<ToastTest />} />
                         )}

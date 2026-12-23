@@ -37,6 +37,10 @@
     "activeBondsCount": "{{count}} bonos activos",
     "unlocks": "Se desbloquea {{date}}",
     "recentActivity": "Actividad reciente",
+    "widgets": {
+      "crashed": "No se pudo cargar este widget. Inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
     "shortcuts": "Atajos",
     "createBond": "Crear bono",
     "createBondDescription": "Bloquea más USDC en bonos de reputación.",

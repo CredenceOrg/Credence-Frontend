@@ -5,9 +5,11 @@ import ActionCard from '../components/ActionCard'
 import ActivityTimeline from '../components/ActivityTimeline'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
+import ErrorBoundary from '../components/ErrorBoundary'
 import { PinWidgetButton } from '../components/PinWidgetButton'
 import TrustGauge from '../components/TrustGauge'
 import WidgetRefreshButton from '../components/widget/WidgetRefreshButton'
+import { WidgetCrashFallback } from '../components/widget'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import {
   ONBOARDING_COMPLETION_STORAGE_KEY,
@@ -430,7 +432,19 @@ export default function Dashboard() {
             {orderedWidgets.map((widget) => (
               <div className="dashboard__widget" key={widget.slug}>
                 {renderWidgetControls(widget.slug, widget.title)}
-                {widget.content}
+                <ErrorBoundary
+                  resetKey={address}
+                  fallback={(_error, reset) => (
+                    <WidgetCrashFallback
+                      slug={widget.slug}
+                      title={widget.title}
+                      onRetry={reset}
+                    />
+                  )}
+                  onError={() => ({ widget: widget.slug })}
+                >
+                  {widget.content}
+                </ErrorBoundary>
               </div>
             ))}
           </div>

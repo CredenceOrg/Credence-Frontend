@@ -24,7 +24,7 @@ import FooterLink from './FooterLink'
 import LINKS from '../config/links'
 import { hasHandledInstallPrompt, markInstallPromptHandled } from '../config/installPrompt'
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut'
-import { useSettings } from '../context/SettingsContext'
+import { useSettingsActions } from '../context/SettingsContext'
 import { THEME_CHANNEL_EVENT, getCurrentTheme, getNextTheme } from '../lib/themeCycle'
 import { usePwaUpdate } from '../hooks/usePwaUpdate'
 import { useRouteFocus } from '../hooks/useRouteFocus'
@@ -49,7 +49,7 @@ export default function Layout() {
   const [showInstallPrompt, setShowInstallPrompt] = useState(false)
   const [installPromptDismissed, setInstallPromptDismissed] = useState(hasHandledInstallPrompt)
   const [themeAnnouncement, setThemeAnnouncement] = useState('')
-  const { applyThemeMode } = useSettings()
+  const { applyThemeMode } = useSettingsActions()
 
   // Refs so focus returns to the triggering button after each dialog closes
   const shortcutsButtonRef = useRef<HTMLButtonElement>(null)

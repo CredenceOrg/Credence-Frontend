@@ -14,7 +14,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import AmountInput from '../components/AmountInput'
 import { FormField } from '../components/forms/FormField'
 import ConnectWalletDialog from '../components/ConnectWalletDialog'
-import { useSettings } from '../context/SettingsContext'
+import { useSettingsActions } from '../context/SettingsContext'
 import { useWallet } from '../context/WalletContext'
 import { useSeo } from '../hooks/useSeo'
 import { useNetworkMismatch } from '../hooks/useNetworkMismatch'
@@ -157,7 +157,7 @@ export default function Bond() {
   const navigate = useNavigate()
   const { addToast } = useToast()
   const { isConnected, isConnecting, connect, network: walletNetwork } = useWallet()
-  const { setNetwork } = useSettings()
+  const { setNetwork } = useSettingsActions()
   const networkMismatch = useNetworkMismatch()
   const { data: bondData, isLoading: isLoadingBonds, error: bondsError, refetch } = useBonds()
   const [withdrawTarget, setWithdrawTarget] = useState<BondItem | null>(null)

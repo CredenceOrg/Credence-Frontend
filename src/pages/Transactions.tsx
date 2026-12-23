@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Input } from '../components/forms/Input'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import {
@@ -339,6 +339,13 @@ export default function Transactions() {
           </td>
           <td data-label="Transaction">
             <AddressDisplay address={tx.hash} className="transactions__hash" />{' '}
+            <Link
+              to={`/transactions/${encodeURIComponent(tx.hash)}`}
+              className="transactions__detailLink"
+              aria-label={`View transaction details for ${truncateAddress(tx.hash)}`}
+            >
+              Details
+            </Link>{' '}
             <a
               href={explorerUrl(getTxNetwork(tx), tx.hash)}
               target="_blank"

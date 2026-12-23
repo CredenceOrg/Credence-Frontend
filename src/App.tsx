@@ -19,6 +19,7 @@ import {
   TrustCompare,
   Attestations,
   Transactions,
+  TransactionDetail,
   Settings,
   SignIn,
   NotFound,
@@ -90,6 +91,7 @@ export function App({ children, errorFallback, loadingFallback }: AppProps = {})
                           <Route path="bond/:id" element={<BondDetail />} />
                           <Route path="attestations" element={<Attestations />} />
                           <Route path="transactions" element={<Transactions />} />
+                          <Route path="transactions/:hash" element={<TransactionDetail />} />
                           <Route path="settings" element={<Settings />} />
                         </Route>
                         {import.meta.env.DEV && AmountInputTest && (

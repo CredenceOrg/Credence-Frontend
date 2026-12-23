@@ -18,6 +18,7 @@ import {
   BondDetail,
   TrustScore,
   TrustSummary,
+  TrustCompare,
   Attestations,
   Transactions,
   Settings,
@@ -77,6 +78,7 @@ export function App({ children, errorFallback, loadingFallback }: AppProps = {})
                       <Route path="/" element={<Layout />}>
                         <Route index element={<Home />} />
                         <Route path="trust" element={<TrustScore />} />
+                        <Route path="trust/compare" element={<TrustCompare />} />
                         <Route path="trust/summary" element={<TrustSummary />} />
                         <Route path="trust/:address" element={<TrustScore />} />
                         <Route path="test-amount-input" element={<AmountInputTestPage />} />

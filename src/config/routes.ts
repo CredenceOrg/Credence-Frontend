@@ -11,6 +11,7 @@ export const CreateBondPage = lazyWithRetry(() => import('../pages/CreateBondPag
 export const BondDetail = lazyWithRetry(() => import('../pages/BondDetail'))
 export const TrustScore = lazyWithRetry(() => import('../pages/TrustScore'))
 export const TrustSummary = lazyWithRetry(() => import('../pages/TrustSummary'))
+export const TrustCompare = lazyWithRetry(() => import('../pages/TrustCompare'))
 export const Attestations = lazyWithRetry(() => import('../pages/Attestations'))
 export const Transactions = lazyWithRetry(() => import('../pages/Transactions'))
 export const Settings = lazyWithRetry(() => import('../pages/Settings'))

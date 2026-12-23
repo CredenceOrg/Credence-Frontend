@@ -67,16 +67,19 @@ export default function Transactions() {
     { value: 'failed', label: t('transactions.status.failed') },
   ]
 
-  function relativeTime(isoTimestamp: string): string {
-    const diff = Date.now() - new Date(isoTimestamp).getTime()
-    const minutes = Math.floor(diff / 60_000)
-    if (minutes < 1) return t('transactions.relativeTime.justNow')
-    if (minutes < 60) return t('transactions.relativeTime.minutesAgo', { count: minutes })
-    const hours = Math.floor(minutes / 60)
-    if (hours < 24) return t('transactions.relativeTime.hoursAgo', { count: hours })
-    const days = Math.floor(hours / 24)
-    return t('transactions.relativeTime.daysAgo', { count: days })
-  }
+  const relativeTime = useCallback(
+    (isoTimestamp: string): string => {
+      const diff = Date.now() - new Date(isoTimestamp).getTime()
+      const minutes = Math.floor(diff / 60_000)
+      if (minutes < 1) return t('transactions.relativeTime.justNow')
+      if (minutes < 60) return t('transactions.relativeTime.minutesAgo', { count: minutes })
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return t('transactions.relativeTime.hoursAgo', { count: hours })
+      const days = Math.floor(hours / 24)
+      return t('transactions.relativeTime.daysAgo', { count: days })
+    },
+    [t]
+  )
 
   const { network: settingsNetwork } = useSettings()
   const { address: walletAddress, network: walletNetwork } = useWallet()
@@ -720,7 +723,7 @@ export default function Transactions() {
                     <th scope="col">{t('transactions.table.transaction')}</th>
                   </tr>
                 </thead>
-                <tbody role="rowgroup">
+                <tbody>
                   {topSpacerHeight > 0 && (
                     <tr aria-hidden="true" role="presentation">
                       <td

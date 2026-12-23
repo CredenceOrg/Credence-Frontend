@@ -43,6 +43,7 @@ import { VIRTUALIZED_LIST_DEFAULT_THRESHOLD } from '../config/virtualizedList'
 
 import { truncateAddress } from '../lib/stellar'
 import { formatUsdc } from '../lib/format'
+import { useRelativeTime } from '../i18n/useRelativeTime'
 import type { Transaction } from '../api/types'
 import type { TransactionWithNetwork } from '../lib/pendingTransactionsStorage'
 
@@ -56,6 +57,11 @@ const STATUS_BADGE_MAP: Record<Transaction['status'], string> = {
   failed: 'slashed',
 }
 
+function TransactionRelativeTime({ timestamp }: { timestamp: string }) {
+  const formatted = useRelativeTime(timestamp)
+  return <time dateTime={timestamp}>{formatted}</time>
+}
+
 export default function Transactions() {
   const { t } = useTranslation()
   useDocumentTitle(t('transactions.title'))
@@ -66,17 +72,6 @@ export default function Transactions() {
     { value: 'confirmed', label: t('transactions.status.confirmed') },
     { value: 'failed', label: t('transactions.status.failed') },
   ]
-
-  function relativeTime(isoTimestamp: string): string {
-    const diff = Date.now() - new Date(isoTimestamp).getTime()
-    const minutes = Math.floor(diff / 60_000)
-    if (minutes < 1) return t('transactions.relativeTime.justNow')
-    if (minutes < 60) return t('transactions.relativeTime.minutesAgo', { count: minutes })
-    const hours = Math.floor(minutes / 60)
-    if (hours < 24) return t('transactions.relativeTime.hoursAgo', { count: hours })
-    const days = Math.floor(hours / 24)
-    return t('transactions.relativeTime.daysAgo', { count: days })
-  }
 
   const { network: settingsNetwork } = useSettings()
   const { address: walletAddress, network: walletNetwork } = useWallet()
@@ -303,7 +298,7 @@ export default function Transactions() {
             <Badge variant={STATUS_BADGE_MAP[tx.status]} label={tx.status} />
           </td>
           <td data-label="When">
-            <time dateTime={tx.timestamp}>{relativeTime(tx.timestamp)}</time>
+            <TransactionRelativeTime timestamp={tx.timestamp} />
           </td>
           <td data-label="Transaction">
             <AddressDisplay address={tx.hash} className="transactions__hash" />{' '}
@@ -322,7 +317,7 @@ export default function Transactions() {
         </tr>
       )
     },
-    [getTxNetwork, isRowSelected, relativeTime, t, toggleRow]
+    [getTxNetwork, isRowSelected, t, toggleRow]
   )
 
   // ── Bulk action handlers ────────────────────────────────────────────

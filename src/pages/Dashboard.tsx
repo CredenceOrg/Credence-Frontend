@@ -21,6 +21,7 @@ import { usePinnedWidgets } from '../hooks/usePinnedWidgets'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useSeo } from '../hooks/useSeo'
 import { useTrustScore } from '../hooks/useTrustScore'
+import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { formatUsdc } from '../lib/format'
 import { tierForScore } from '../lib/tier'
 import './Dashboard.css'
@@ -46,6 +47,7 @@ export default function Dashboard() {
   })
 
   const { t } = useTranslation()
+  const { date: formatLocaleDate } = useLocaleFormatters()
   const { address, connected, connect, isConnecting } = useWallet()
   const { pinned, togglePin, isPinned, move } = usePinnedWidgets()
   const reducedMotion = useReducedMotion()
@@ -254,7 +256,7 @@ export default function Dashboard() {
                   <li className="dashboard__bondRow" key={bond.id}>
                     <div>
                       <p className="dashboard__bondAmount">{formatUsdc(Number(bond.amount))}</p>
-                      <p className="dashboard__bondMeta">Unlocks {bond.maturesAt ? new Date(bond.maturesAt).toLocaleDateString() : '—'}</p>
+                      <p className="dashboard__bondMeta">Unlocks {bond.maturesAt ? formatLocaleDate(bond.maturesAt, 'short') : '—'}</p>
                     </div>
                     <Badge
                       variant={bond.status}

@@ -233,12 +233,6 @@
       "confirmed": "Confirmado",
       "failed": "Fallido"
     },
-    "relativeTime": {
-      "justNow": "ahora mismo",
-      "minutesAgo": "hace {{count}}m",
-      "hoursAgo": "hace {{count}}h",
-      "daysAgo": "hace {{count}}d"
-    },
     "bulk": {
       "selectLabel": "Seleccionar transacción {{id}}",
       "selectAll": "Seleccionar todas las transacciones",

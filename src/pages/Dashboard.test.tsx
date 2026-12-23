@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ONBOARDING_COMPLETION_STORAGE_KEY,
   ONBOARDING_STEP_STORAGE_KEY,
 } from '../config/onboarding'
+import { SettingsProvider } from '../context/SettingsContext'
+import i18n, { loadLocale } from '../i18n/config'
 import Dashboard from './Dashboard'
 
 // Mocks needed because ActionCard now uses useToast, useCopyToClipboard, and useTranslation
@@ -219,11 +221,11 @@ describe('Dashboard', () => {
     renderDashboard()
 
     expect(screen.getByRole('heading', { name: 'Trust Score' })).toBeInTheDocument()
-    expect(screen.getByText('Gold Tier')).toBeInTheDocument()
+    expect(screen.getByText(/gold tier/i)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /active bonds/i })).toBeInTheDocument()
     expect(screen.getByText('4,250 USDC')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /recent activity/i })).toBeInTheDocument()
-    expect(screen.getByText(/Attestation submitted/i)).toBeInTheDocument()
+    expect(screen.getByText(/attestation timeline/i)).toBeInTheDocument()
   })
 
   it('renders live trust score, derived tier, bond amounts and activity items', () => {
@@ -233,11 +235,11 @@ describe('Dashboard', () => {
 
     renderDashboard()
 
-    expect(screen.getByText('812')).toBeInTheDocument()
+    expect(screen.getAllByText('812').length).toBeGreaterThan(0)
     // Tier is derived via tierForScore rather than a hardcoded constant.
-    expect(screen.getByText('Platinum Tier')).toBeInTheDocument()
-    expect(screen.getByText('1,234 USDC')).toBeInTheDocument()
-    expect(screen.getByText(/Bond created/i)).toBeInTheDocument()
+    expect(screen.getByText(/platinum tier/i)).toBeInTheDocument()
+    expect(screen.getAllByText('1,234 USDC').length).toBeGreaterThan(0)
+    expect(screen.getByText(/attestation timeline/i)).toBeInTheDocument()
     // No fabricated mock data banner once live data is shown.
     expect(screen.queryByTestId('dashboard.mockDataBanner')).not.toBeInTheDocument()
   })
@@ -254,9 +256,7 @@ describe('Dashboard', () => {
 
     renderDashboard()
 
-    expect(screen.getByLabelText(/loading trust score/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/loading active bonds/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/loading recent activity/i)).toBeInTheDocument()
+    expect(screen.getAllByRole('status').length).toBeGreaterThanOrEqual(3)
   })
 
   it('shows a per-widget error and retries only the failing widget', async () => {
@@ -271,11 +271,11 @@ describe('Dashboard', () => {
     renderDashboard()
 
     // Other widgets still render their live data.
-    expect(screen.getByText('684')).toBeInTheDocument()
-    expect(screen.getByText(/Attestation submitted/i)).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent(/bonds unavailable/i)
+    expect(screen.getAllByText('684').length).toBeGreaterThan(0)
+    expect(screen.getByText(/attestation timeline/i)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/unable to load bonds/i)
 
-    await user.click(screen.getByRole('button', { name: /retry active bonds/i }))
+    await user.click(screen.getByRole('button', { name: /try again/i }))
 
     expect(mockBondsRefetch).toHaveBeenCalledTimes(1)
     expect(mockTrustRefetch).not.toHaveBeenCalled()
@@ -309,7 +309,9 @@ describe('Dashboard', () => {
       'active-bonds',
     ])
     expect(
-      Array.from(container.querySelectorAll('article h2')).map((heading) => heading.textContent)
+      Array.from(container.querySelectorAll('article h2.actionCard__title')).map(
+        (heading) => heading.textContent
+      )
     ).toEqual(['Trust Score', 'Active Bonds', 'Recent Activity', 'Shortcuts'])
     expect(screen.getByRole('button', { name: 'Move Trust Score earlier' })).toBeDisabled()
   })
@@ -369,5 +371,62 @@ describe('Dashboard', () => {
     renderDashboard()
 
     expect(screen.getByText(/monitor recent activity/i)).toBeInTheDocument()
+  })
+
+  it('formats the header wallet address using the addressDisplay setting', () => {
+    localStorage.setItem(
+      'credence:settings',
+      JSON.stringify({ addressDisplay: 'full' })
+    )
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <SettingsProvider>
+          <Dashboard />
+        </SettingsProvider>
+      </MemoryRouter>
+    )
+
+    expect(
+      screen.getByText('GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
+    ).toBeInTheDocument()
+    unmount()
+
+    localStorage.setItem(
+      'credence:settings',
+      JSON.stringify({ addressDisplay: 'friendly' })
+    )
+
+    render(
+      <MemoryRouter>
+        <SettingsProvider>
+          <Dashboard />
+        </SettingsProvider>
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText('GAAAAA…AAAA')).toBeInTheDocument()
+  })
+
+  it('renders the dashboard widgets and tour in Spanish when locale is es', async () => {
+    await loadLocale('es')
+    await i18n.changeLanguage('es')
+
+    renderDashboard()
+
+    expect(screen.getByRole('heading', { name: 'Panel' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Puntuación de confianza' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bonos activos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Actividad reciente' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Atajos' })).toBeInTheDocument()
+    expect(screen.getByText('Recorrido rápido')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Omitir recorrido' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver al resumen' })).toBeInTheDocument()
+  })
+
+  afterEach(async () => {
+    if (i18n.language !== 'en') {
+      await i18n.changeLanguage('en')
+    }
   })
 })

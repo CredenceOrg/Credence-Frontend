@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
-import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import Button from './Button'
+import Modal from './Modal'
 import './ConfirmDialog.css'
 
 export interface ReauthPromptProps {
@@ -21,7 +19,6 @@ export default function ReauthPrompt({
   const titleId = useId()
   const descId = useId()
   const announcementId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -29,16 +26,6 @@ export default function ReauthPrompt({
   const handleCancel = useCallback(() => {
     onCancel()
   }, [onCancel])
-
-  useScrollPreserver({ isActive: open })
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: cancelRef,
-    returnFocusRef,
-    onEscape: handleCancel,
-  })
 
   useEffect(() => {
     if (!open) {
@@ -55,25 +42,18 @@ export default function ReauthPrompt({
     }
   }, [onConfirm])
 
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (isSubmitting) return
-    if (event.target === event.currentTarget) {
-      handleCancel()
-    }
-  }
-
-  if (!open) return null
-
-  return createPortal(
-    <div className="confirm-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={true}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className="confirm-dialog confirm-dialog--info"
-      >
+  return (
+    <Modal
+      open={open}
+      onClose={handleCancel}
+      labelledBy={titleId}
+      describedBy={descId}
+      className="confirm-dialog confirm-dialog--info"
+      backdropClassName="confirm-dialog__backdrop"
+      initialFocusRef={cancelRef}
+      returnFocusRef={returnFocusRef}
+      busy={isSubmitting}
+    >
         <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
           Re-authentication required
         </div>
@@ -115,8 +95,6 @@ export default function ReauthPrompt({
             Reconnect Wallet
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

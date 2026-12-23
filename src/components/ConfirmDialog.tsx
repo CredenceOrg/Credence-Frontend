@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
-import { createPortal } from 'react-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
-import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import Button from './Button'
+import Modal from './Modal'
 import './ConfirmDialog.css'
 
 const DEFAULT_CONFIRM_PHRASE = 'CONFIRM'
@@ -85,7 +83,6 @@ export default function ConfirmDialog({
   const titleId = useId()
   const descId = useId()
   const announcementId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
   const [confirmText, setConfirmText] = useState('')
@@ -100,8 +97,6 @@ export default function ConfirmDialog({
     onCancel()
   }, [onCancel])
 
-  useScrollPreserver({ isActive: open })
-
   useEffect(() => {
     isSubmittingRef.current = isSubmitting
   }, [isSubmitting])
@@ -112,14 +107,6 @@ export default function ConfirmDialog({
       isMountedRef.current = false
     }
   }, [])
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: cancelRef,
-    returnFocusRef,
-    onEscape: handleCancel,
-  })
 
   useEffect(() => {
     if (!open) {
@@ -200,38 +187,18 @@ export default function ConfirmDialog({
     handleConfirm()
   }
 
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    // Deterministic failure-boundary: ignore any backdrop interaction unless
-    // the pointer event both starts and ends on the backdrop itself. This
-    // prevents drag-release, multi-touch, and synthetic events from closing
-    // the dialog while a submission is in flight or when the click originated
-    // inside the dialog content.
-    if (isSubmittingRef.current || isSubmitting) return
-    if (event.button !== 0) return
-    if (event.defaultPrevented) return
-    if (event.target !== event.currentTarget) return
-    if (event.currentTarget !== event.target) return
-    handleCancel()
-  }
-
-  if (!open) return null
-
-  return createPortal(
-    // The backdrop is a pointer-only shortcut; Cancel and Escape remain keyboard-accessible.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div
-      className="confirm-dialog__backdrop"
-      onClick={handleBackdropClick}
-      onMouseDown={(e) => e.stopPropagation()}
+  return (
+    <Modal
+      open={open}
+      onClose={handleCancel}
+      labelledBy={titleId}
+      describedBy={descId}
+      className={`confirm-dialog confirm-dialog--${variant}`}
+      backdropClassName="confirm-dialog__backdrop"
+      initialFocusRef={cancelRef}
+      returnFocusRef={returnFocusRef}
+      busy={isSubmitting}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className={`confirm-dialog confirm-dialog--${variant}`}
-      >
         <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
           {announcement}
         </div>
@@ -328,8 +295,6 @@ export default function ConfirmDialog({
             {confirmLabel}
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

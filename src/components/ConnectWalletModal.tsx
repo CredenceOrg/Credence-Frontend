@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
-import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import { useWallet } from '../context/WalletContext'
 import { DEFAULT_WALLET_ADAPTER_ID, getWalletAdapters } from '../lib/wallet/registry'
 import Button from './Button'
+import Modal from './Modal'
 import './ConnectWalletModal.css'
 
 /**
@@ -204,7 +202,6 @@ export default function ConnectWalletModal({
 
   const titleId = useId()
   const descId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const isMountedRef = useRef(true)
   const requestSeqRef = useRef(0)
@@ -269,8 +266,6 @@ export default function ConnectWalletModal({
     }
   }, [isConnected, isOpen, walletIsConnecting, modalState, onClose])
 
-  useScrollPreserver({ isActive: isOpen })
-
   const isConnectingOrLoading = modalState === 'loading' || walletIsConnecting
 
   const handleClose = useCallback(() => {
@@ -280,20 +275,6 @@ export default function ConnectWalletModal({
       onClose()
     }
   }, [isConnectingOrLoading, onClose])
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: isOpen,
-    initialFocusRef: cancelRef,
-    returnFocusRef,
-    onEscape: handleClose,
-  })
-
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      handleClose()
-    }
-  }
 
   const executeConnect = useCallback(async () => {
     // Invariant: Concurrent requests are prevented while a connection is in flight
@@ -351,8 +332,6 @@ export default function ConnectWalletModal({
     [isConnectingOrLoading, selectAdapter]
   )
 
-  if (!isOpen) return null
-
   // Determine effective display error
   let displayErrorMessage = errorMessage
   if (!displayErrorMessage && walletError && !onConnectRequest) {
@@ -367,19 +346,18 @@ export default function ConnectWalletModal({
   const walletName = selectedAdapter?.name ?? 'Freighter'
   const installUrl = selectedAdapter?.installUrl ?? 'https://www.freighter.app/'
 
-  return createPortal(
-    // Cancel and Escape stay keyboard-accessible; the backdrop is a pointer-only shortcut.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div className="connect-wallet-dialog__backdrop" onClick={handleBackdropClick}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        tabIndex={-1}
-        className="connect-wallet-dialog"
-      >
+  return (
+    <Modal
+      open={isOpen}
+      onClose={handleClose}
+      labelledBy={titleId}
+      describedBy={descId}
+      className="connect-wallet-dialog"
+      backdropClassName="connect-wallet-dialog__backdrop"
+      initialFocusRef={cancelRef}
+      returnFocusRef={returnFocusRef}
+      busy={isConnectingOrLoading}
+    >
         <header className="connect-wallet-dialog__header">
           <h2 id={titleId} className="connect-wallet-dialog__title">
             Connect {walletName} Wallet
@@ -474,9 +452,7 @@ export default function ConnectWalletModal({
             Connect
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }
 

@@ -1,22 +1,3 @@
-/* ─── Backdrop ─────────────────────────────────────────────────────────────── */
-
-.shortcuts-dialog__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--credence-space-4);
-  background: var(--credence-backdrop-light);
-  animation: shortcuts-dialog-fade-in var(--credence-motion-duration-fast)
-    var(--credence-motion-easing-decelerate);
-}
-
-[data-theme='dark'] .shortcuts-dialog__backdrop {
-  background: var(--credence-backdrop-dark);
-}
-
 /* ─── Dialog panel ─────────────────────────────────────────────────────────── */
 
 .shortcuts-dialog {
@@ -189,22 +170,9 @@
   }
 }
 
-/* ─── Reduced motion ──────────────────────────────────────────────────────── */
-
-@media (prefers-reduced-motion: reduce) {
-  .shortcuts-dialog__backdrop {
-    animation: none !important;
-  }
-}
-
 /* ─── Mobile: bottom sheet ─────────────────────────────────────────────────── */
 
 @media (max-width: 767px) {
-  .shortcuts-dialog__backdrop {
-    align-items: flex-end;
-    padding: 0;
-  }
-
   .shortcuts-dialog {
     max-width: none;
     max-height: 92vh;

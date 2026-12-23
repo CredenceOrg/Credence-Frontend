@@ -5,9 +5,19 @@ import { useInfiniteQuery } from './useInfiniteQuery'
 type FeedItem = { id: string }
 type FeedPage = { items: FeedItem[]; nextCursor: string | null }
 
-function FeedHarness({ fetchPage }: { fetchPage: (cursor: string | null) => Promise<FeedPage> }) {
+type FetchPage = (cursor: string | null, options: { signal: AbortSignal }) => Promise<FeedPage>
+
+const signalArg = expect.objectContaining({ signal: expect.anything() })
+
+function FeedHarness({
+  fetchPage,
+  queryKey = 'feed',
+}: {
+  fetchPage: FetchPage
+  queryKey?: string
+}) {
   const query = useInfiniteQuery<FeedItem, string | null>({
-    queryKey: 'feed',
+    queryKey,
     fetchPage,
   })
 
@@ -17,8 +27,12 @@ function FeedHarness({ fetchPage }: { fetchPage: (cursor: string | null) => Prom
       <div data-testid="items">{query.data.map((item) => item.id).join(',')}</div>
       <div data-testid="hasNextPage">{String(query.hasNextPage)}</div>
       <div data-testid="isFetchingNextPage">{String(query.isFetchingNextPage)}</div>
+      <div data-testid="error">{query.error?.message ?? ''}</div>
       <button type="button" onClick={() => void query.fetchNextPage()}>
         next
+      </button>
+      <button type="button" onClick={() => void query.refetch()}>
+        refetch
       </button>
     </div>
   )
@@ -41,8 +55,8 @@ describe('useInfiniteQuery', () => {
     })
 
     await waitFor(() => expect(screen.getByTestId('items').textContent).toBe('a,b,c'))
-    expect(fetchPage).toHaveBeenCalledWith(null)
-    expect(fetchPage).toHaveBeenCalledWith('cursor-1')
+    expect(fetchPage).toHaveBeenCalledWith(null, signalArg)
+    expect(fetchPage).toHaveBeenCalledWith('cursor-1', signalArg)
   })
 
   // ---------------------------------------------------------------------------
@@ -174,8 +188,8 @@ describe('useInfiniteQuery', () => {
     })
 
     await waitFor(() => expect(screen.getByTestId('items').textContent).toBe('a'))
-    expect(fetchPage).toHaveBeenCalledWith(null)
-    expect(fetchPage).toHaveBeenCalledWith('cursor-1')
+    expect(fetchPage).toHaveBeenCalledWith(null, signalArg)
+    expect(fetchPage).toHaveBeenCalledWith('cursor-1', signalArg)
   })
 
   it('handles_empty_subsequent_page_and_appends_nothing', async () => {
@@ -303,5 +317,227 @@ describe('useInfiniteQuery', () => {
 
     await waitFor(() => expect(screen.getByTestId('isFetchingNextPage').textContent).toBe('false'))
     expect(screen.getByTestId('items').textContent).toBe('a,b')
+  })
+
+  // ---------------------------------------------------------------------------
+  // Query-key changes
+  // ---------------------------------------------------------------------------
+
+  it('clears_items_and_pagination_state_immediately_when_the_query_key_changes', async () => {
+    let resolveSecondKeyPage!: (value: FeedPage) => void
+    const secondKeyPagePromise = new Promise<FeedPage>((res) => {
+      resolveSecondKeyPage = res
+    })
+
+    const fetchPage = vi
+      .fn<(cursor: string | null, options: { signal: AbortSignal }) => Promise<FeedPage>>()
+      .mockResolvedValueOnce({ items: [{ id: 'a' }, { id: 'b' }], nextCursor: 'cursor-1' })
+      .mockReturnValueOnce(secondKeyPagePromise)
+
+    const view = render(<FeedHarness fetchPage={fetchPage} queryKey="wallet-a" />)
+
+    // The first key loads two items and still has a next page.
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('success'))
+    expect(screen.getByTestId('items').textContent).toBe('a,b')
+    expect(screen.getByTestId('hasNextPage').textContent).toBe('true')
+
+    view.rerender(<FeedHarness fetchPage={fetchPage} queryKey="wallet-b" />)
+
+    // Synchronously after the key change, nothing from the previous key is
+    // shown and the hook is already loading the new key's first page.
+    expect(screen.getByTestId('items').textContent).toBe('')
+    expect(screen.getByTestId('hasNextPage').textContent).toBe('true')
+    expect(screen.getByTestId('status').textContent).toBe('loading')
+    expect(fetchPage).toHaveBeenCalledTimes(2)
+    expect(fetchPage).toHaveBeenLastCalledWith(null, signalArg)
+
+    act(() => {
+      resolveSecondKeyPage({ items: [{ id: 'z' }], nextCursor: null })
+    })
+
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('success'))
+    expect(screen.getByTestId('items').textContent).toBe('z')
+    expect(screen.getByTestId('hasNextPage').textContent).toBe('false')
+  })
+
+  it('discards_a_late_page_resolved_after_the_query_key_changed', async () => {
+    let resolveFirstPage!: (value: FeedPage) => void
+    const firstPagePromise = new Promise<FeedPage>((res) => {
+      resolveFirstPage = res
+    })
+
+    const fetchPage = vi
+      .fn<(cursor: string | null, options: { signal: AbortSignal }) => Promise<FeedPage>>()
+      .mockReturnValueOnce(firstPagePromise)
+      .mockResolvedValueOnce({ items: [{ id: 'new' }], nextCursor: null })
+
+    const view = render(<FeedHarness fetchPage={fetchPage} queryKey="network-a" />)
+
+    // The old key's first page is still pending when the key changes.
+    view.rerender(<FeedHarness fetchPage={fetchPage} queryKey="network-b" />)
+
+    await waitFor(() => expect(screen.getByTestId('items').textContent).toBe('new'))
+
+    // The slow response for the superseded key resolves last and must be
+    // ignored instead of being merged into the new key's list.
+    act(() => {
+      resolveFirstPage({ items: [{ id: 'stale' }], nextCursor: null })
+    })
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(screen.getByTestId('items').textContent).toBe('new')
+    expect(screen.getByTestId('status').textContent).toBe('success')
+  })
+
+  it('aborts_the_signal_of_the_request_superseded_by_a_query_key_change_or_unmount', async () => {
+    let resolveFirstPage!: (value: FeedPage) => void
+    let resolveSecondPage!: (value: FeedPage) => void
+    const firstPagePromise = new Promise<FeedPage>((res) => {
+      resolveFirstPage = res
+    })
+    const secondPagePromise = new Promise<FeedPage>((res) => {
+      resolveSecondPage = res
+    })
+
+    const fetchPage = vi
+      .fn<(cursor: string | null, options: { signal: AbortSignal }) => Promise<FeedPage>>()
+      .mockReturnValueOnce(firstPagePromise)
+      .mockReturnValueOnce(secondPagePromise)
+
+    const view = render(<FeedHarness fetchPage={fetchPage} queryKey="key-a" />)
+
+    view.rerender(<FeedHarness fetchPage={fetchPage} queryKey="key-b" />)
+
+    const supersededSignal = fetchPage.mock.calls[0][1].signal
+    const currentSignal = fetchPage.mock.calls[1][1].signal
+
+    // The superseded request is aborted; the request for the new key is not.
+    expect(supersededSignal.aborted).toBe(true)
+    expect(currentSignal.aborted).toBe(false)
+
+    act(() => {
+      resolveSecondPage({ items: [{ id: 'b' }], nextCursor: null })
+    })
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('success'))
+
+    // Unmounting aborts whichever request is still tracked.
+    view.unmount()
+    expect(currentSignal.aborted).toBe(true)
+
+    // The late old-key resolution never mutates state either.
+    act(() => {
+      resolveFirstPage({ items: [{ id: 'a' }], nextCursor: null })
+    })
+  })
+
+  // ---------------------------------------------------------------------------
+  // refetch
+  // ---------------------------------------------------------------------------
+
+  it('refetch_after_a_first_page_error_loads_the_first_page_again_and_succeeds', async () => {
+    const fetchPage = vi
+      .fn<(cursor: string | null, options: { signal: AbortSignal }) => Promise<FeedPage>>()
+      .mockRejectedValueOnce(new Error('network failure'))
+      .mockResolvedValueOnce({ items: [{ id: 'a' }], nextCursor: null })
+
+    render(<FeedHarness fetchPage={fetchPage} queryKey="feed-retry" />)
+
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('error'))
+    expect(screen.getByTestId('items').textContent).toBe('')
+    expect(fetchPage).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'refetch' }).click()
+    })
+
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('success'))
+    expect(screen.getByTestId('items').textContent).toBe('a')
+    expect(screen.getByTestId('error').textContent).toBe('')
+    // refetch resets like a key change and asks for the first page again.
+    expect(fetchPage).toHaveBeenCalledTimes(2)
+    expect(fetchPage).toHaveBeenLastCalledWith(null, signalArg)
+  })
+
+  it('refetch_resets_accumulated_pages_and_cursors_before_loading_the_first_page', async () => {
+    const fetchPage = vi
+      .fn<(cursor: string | null, options: { signal: AbortSignal }) => Promise<FeedPage>>()
+      .mockResolvedValueOnce({ items: [{ id: 'a' }], nextCursor: 'cursor-1' })
+      .mockResolvedValueOnce({ items: [{ id: 'b' }, { id: 'c' }], nextCursor: 'cursor-2' })
+      .mockResolvedValueOnce({ items: [{ id: 'fresh' }], nextCursor: null })
+
+    render(<FeedHarness fetchPage={fetchPage} queryKey="feed-reset" />)
+
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('success'))
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'next' }).click()
+    })
+
+    await waitFor(() => expect(screen.getByTestId('items').textContent).toBe('a,b,c'))
+    expect(screen.getByTestId('hasNextPage').textContent).toBe('true')
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'refetch' }).click()
+    })
+
+    await waitFor(() => expect(screen.getByTestId('items').textContent).toBe('fresh'))
+    expect(screen.getByTestId('hasNextPage').textContent).toBe('false')
+    expect(fetchPage).toHaveBeenLastCalledWith(null, signalArg)
+  })
+
+  // ---------------------------------------------------------------------------
+  // fetchPage identity
+  // ---------------------------------------------------------------------------
+
+  it('does_not_refetch_across_renders_when_fetchPage_is_an_inline_function', async () => {
+    let inlineFetchCount = 0
+    const inlineFetchPage: FetchPage = (cursor) => {
+      inlineFetchCount += 1
+      return Promise.resolve({
+        items: cursor === null ? [{ id: 'a' }] : [],
+        nextCursor: null,
+      })
+    }
+
+    function InlineHarness() {
+      // A brand-new function identity on every render, exactly like an inline
+      // fetcher declared in a component body.
+      const fetchPage: FetchPage = (...args) => inlineFetchPage(...args)
+
+      const query = useInfiniteQuery<FeedItem, string | null>({
+        queryKey: 'feed-inline',
+        fetchPage,
+      })
+
+      return (
+        <div>
+          <div data-testid="status">{query.status}</div>
+          <div data-testid="items">{query.data.map((item) => item.id).join(',')}</div>
+        </div>
+      )
+    }
+
+    // The hook only reloads when queryKey changes: unrelated re-renders caused
+    // by state updates and by a fresh fetchPage identity must not refetch.
+    const view = render(<InlineHarness />)
+
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('success'))
+    expect(screen.getByTestId('items').textContent).toBe('a')
+
+    // Re-render several times; each render recreates fetchPage and reruns the
+    // hook, but no additional page request may be issued for the same key.
+    view.rerender(<InlineHarness />)
+    view.rerender(<InlineHarness />)
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(screen.getByTestId('items').textContent).toBe('a')
+    expect(inlineFetchCount).toBe(1)
+    view.unmount()
   })
 })

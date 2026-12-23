@@ -148,6 +148,8 @@ async function signWithXBull(
   }
 
   try {
+    if (opts?.address) { const current = await getXBullAddress(); if (current && current !== opts.address) { return { ok: false, code: 'rejected', message: 'Wallet account does not match the active session.' } } }
+    if (opts?.networkPassphrase) { const currentNetwork = await getXBullNetwork(); if (currentNetwork) { const expected = opts.networkPassphrase.includes('Test') ? 'test' : opts.networkPassphrase.includes('Public') ? 'public' : null; if (expected && currentNetwork !== expected) { return { ok: false, code: 'rejected', message: 'Wallet network does not match the active session.' } } } }
     const result = await sdk.sign({
       xdr,
       publicKey: opts?.address,

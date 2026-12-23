@@ -13,15 +13,19 @@ import {
   BondDetail,
   TrustScore,
   TrustSummary,
+  TrustCompare,
   Attestations,
   Transactions,
+  TransactionDetail,
   Settings,
-  AmountInputTestPage,
   SignIn,
   NotFound,
 } from './config/routes'
 
 const ToastTest = import.meta.env.DEV ? lazyWithRetry(() => import('./pages/ToastTest')) : null
+const AmountInputTest = import.meta.env.DEV
+  ? lazyWithRetry(() => import('./pages/AmountInputTestPage'))
+  : null
 const AppChildrenContext = createContext<ReactNode>(null)
 
 function getLoadingFallback(loadingFallback?: ReactNode) {
@@ -57,8 +61,9 @@ export interface AppProps {
  * Router providers and routes are kept in this order:
  *  - `RouterProvider` supplies data-router context to `AppRoot`; `FeatureFlagProvider`
  *    reads `useLocation()` and must be inside that context.
- *  - `WidgetCacheProvider` is above `ErrorBoundary` so cached widget state
- *    survives route crashes, settings reloads, and wallet-connect cycles.
+ *  - Widget and page data live in the module-level `useApiQuery` cache
+ *    (`src/hooks/useApiQuery.ts`), so it needs no provider and survives
+ *    route-level crashes, settings reloads, and wallet-connect cycles.
  *  - `SettingsProvider` remains above `ToastProvider`, which reads settings.
  *  - `ToastProvider` remains above `WalletProvider` for idle-disconnect notices.
  *  - `ErrorBoundary` wraps the `Suspense` route outlet so render and chunk-load
@@ -81,9 +86,9 @@ export function createAppRoutes({
             children: [
               { index: true, element: <Home /> },
               { path: 'trust', element: <TrustScore /> },
+              { path: 'trust/compare', element: <TrustCompare /> },
               { path: 'trust/summary', element: <TrustSummary /> },
               { path: 'trust/:address', element: <TrustScore /> },
-              { path: 'test-amount-input', element: <AmountInputTestPage /> },
               { path: 'signin', element: <SignIn /> },
               {
                 element: <RequireWallet />,
@@ -94,9 +99,13 @@ export function createAppRoutes({
                   { path: 'bond/:id', element: <BondDetail /> },
                   { path: 'attestations', element: <Attestations /> },
                   { path: 'transactions', element: <Transactions /> },
+                  { path: 'transactions/:hash', element: <TransactionDetail /> },
                   { path: 'settings', element: <Settings /> },
                 ],
               },
+              ...(import.meta.env.DEV && AmountInputTest
+                ? [{ path: 'test-amount-input', element: <AmountInputTest /> }]
+                : []),
               ...(import.meta.env.DEV && ToastTest
                 ? [{ path: 'dev/toasts', element: <ToastTest /> }]
                 : []),

@@ -151,6 +151,9 @@ describe('typed API operation wrappers', () => {
         '/transactions?limit=50&cursor=cur%2B1%2F2%3D3',
         { identityEpoch: 7 }
       )
+
+      await listTransactions({ limit: 50, cursor: '' })
+      expect(apiFetchMock).toHaveBeenNthCalledWith(3, '/transactions?limit=50', undefined)
     })
   })
 
@@ -168,6 +171,9 @@ describe('typed API operation wrappers', () => {
         '/bonds?limit=100&cursor=bond-cursor',
         undefined
       )
+
+      await listBonds({})
+      expect(apiFetchMock).toHaveBeenNthCalledWith(3, '/bonds', undefined)
     })
   })
 

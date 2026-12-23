@@ -96,6 +96,12 @@ export const ACTION_LAUNCHER_ITEMS: ActionLauncherItem[] = [
     description: 'Show the global keyboard shortcuts help dialog',
     action: 'open-keyboard-shortcuts',
   },
+  {
+    id: 'whats-new',
+    label: ""What's new"",
+    description: 'Open the product changelog drawer',
+    action: 'open-whats-new',
+  },
 ]
 
 export const ACTION_LAUNCHER_RECENT_ACTIONS_KEY = 'credence:recent-actions'
@@ -110,3 +116,5 @@ export const ROUTE_LABELS: Record<string, string> = {
   '/settings': 'Settings page',
   '/signin': 'Sign in page',
 }
+
+

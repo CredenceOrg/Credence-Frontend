@@ -454,13 +454,13 @@ Type-safe, cache-aware wrapper around `apiFetch` for GET requests. Caches respon
 
 **Parameters**
 
-| Option                  | Required | Description                                                                                              |
-| ----------------------- | :------: | -------------------------------------------------------------------------------------------------------- |
-| `path`                  |    ✓     | API path passed to `apiFetch` (e.g. `'/trust-score/GABC…'`).                                             |
-| `enabled`               |          | Set `false` to skip the initial fetch. Default `true`.                                                   |
-| `refetchOnReconnect`    |          | Revalidate stale data when the browser reconnects. Default `true`.                                       |
-| `refetchOnWindowFocus`  |          | Revalidate stale data when the tab becomes visible. Default `true`; throttled to once every 5 seconds per hook. |
-| `staleTimeMs`           |          | Time in ms before cached data is considered stale. Default `30 000`.                                     |
+| Option                 | Required | Description                                                                                                     |
+| ---------------------- | :------: | --------------------------------------------------------------------------------------------------------------- |
+| `path`                 |    ✓     | API path passed to `apiFetch` (e.g. `'/trust-score/GABC…'`).                                                    |
+| `enabled`              |          | Set `false` to skip the initial fetch. Default `true`.                                                          |
+| `refetchOnReconnect`   |          | Revalidate stale data when the browser reconnects. Default `true`.                                              |
+| `refetchOnWindowFocus` |          | Revalidate stale data when the tab becomes visible. Default `true`; throttled to once every 5 seconds per hook. |
+| `staleTimeMs`          |          | Time in ms before cached data is considered stale. Default `30 000`.                                            |
 
 **Behavior notes**
 
@@ -777,7 +777,10 @@ Source: [`src/hooks/useInfiniteQuery.ts`](../src/hooks/useInfiniteQuery.ts)
 ```ts
 function useInfiniteQuery<TItem, TCursor>(options: {
   queryKey: string
-  fetchPage: (cursor: TCursor | null) => Promise<{
+  fetchPage: (
+    cursor: TCursor | null,
+    options: { signal: AbortSignal }
+  ) => Promise<{
     items: TItem[]
     nextCursor: TCursor | null
   }>
@@ -790,6 +793,7 @@ interface InfiniteQueryState<TItem> {
   hasNextPage: boolean
   isFetchingNextPage: boolean
   fetchNextPage: () => Promise<void>
+  refetch: () => Promise<void>
 }
 ```
 
@@ -798,10 +802,20 @@ called. `queryKey` and the cursor prevent the same page from being requested mor
 per hook instance; this hook does not keep a shared cache. A rejected page sets `error` and
 allows that page to be retried.
 
+Each `queryKey` (and each `refetch()`) starts a new generation: the previous generation's
+in-flight `AbortSignal` is aborted, its requested cursors are discarded, and `data`, the
+cursor, `hasNextPage`, `error` and `status` are reset before the new first page loads. Late
+pages that resolve after being superseded are ignored, so data from one wallet, network or
+filter is never shown under or merged into another key's list. `fetchPage` receives that
+generation's `AbortSignal` as a second argument (callers that ignore it keep working) and is
+held in a ref, so an inline fetcher with a new identity per render does not retrigger loading;
+only `queryKey` does. Requests are aborted on unmount as well. `refetch()` resets exactly like
+a key change and loads the first page again — the recovery path after a first-page error.
+
 ```tsx
 const query = useInfiniteQuery({
   queryKey: 'directory',
-  fetchPage: (cursor: string | null) => fetchDirectoryPage(cursor),
+  fetchPage: (cursor, { signal }) => fetchDirectoryPage(cursor, signal),
 })
 ```
 
@@ -1053,10 +1067,7 @@ const { pinned, togglePin, isPinned, move } = usePinnedWidgets()
 Source: [`src/hooks/useLocalStorage.ts`](../src/hooks/useLocalStorage.ts)
 
 ```ts
-function useLocalStorage<T>(
-  key: string,
-  initialValue: T
-): [T, (value: T) => void, LocalStorageMeta]
+function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T) => void, LocalStorageMeta]
 
 type LocalStorageMeta = {
   error: Error | null
@@ -1262,7 +1273,11 @@ event to retry. It does not return the preload promise.
 
 ```tsx
 const prefetchHandlers = useRoutePrefetch(() => import('./Dashboard'))
-return <a href="/dashboard" {...prefetchHandlers}>Dashboard</a>
+return (
+  <a href="/dashboard" {...prefetchHandlers}>
+    Dashboard
+  </a>
+)
 ```
 
 ---
@@ -1796,6 +1811,7 @@ preserves both the start (first 12 characters) and the end (last 8 characters), 
 empty input returns `""`.
 
 `formatAddressForDisplay` renders an address in one of three modes:
+
 - `'full'` — the complete address unchanged
 - `'short'` — middle-truncated via `truncateAddress` (first 12 + `...` + last 8)
 - `'friendly'` — a compact form (first 6 + `…` + last 4)

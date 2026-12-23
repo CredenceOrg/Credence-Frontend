@@ -434,6 +434,8 @@ function useApiQuery<T>(path: string, options?: UseApiQueryOptions): UseApiQuery
 
 interface UseApiQueryOptions {
   enabled?: boolean // default: true
+  refetchOnReconnect?: boolean // default: true
+  refetchOnWindowFocus?: boolean // default: true
   staleTimeMs?: number // default: WIDGET_CACHE_DEFAULTS.STALE_TIME_MS (30 000)
 }
 
@@ -452,11 +454,13 @@ Type-safe, cache-aware wrapper around `apiFetch` for GET requests. Caches respon
 
 **Parameters**
 
-| Option        | Required | Description                                                          |
-| ------------- | :------: | -------------------------------------------------------------------- |
-| `path`        |    ✓     | API path passed to `apiFetch` (e.g. `'/trust-score/GABC…'`).         |
-| `enabled`     |          | Set `false` to skip the initial fetch. Default `true`.               |
-| `staleTimeMs` |          | Time in ms before cached data is considered stale. Default `30 000`. |
+| Option                  | Required | Description                                                                                              |
+| ----------------------- | :------: | -------------------------------------------------------------------------------------------------------- |
+| `path`                  |    ✓     | API path passed to `apiFetch` (e.g. `'/trust-score/GABC…'`).                                             |
+| `enabled`               |          | Set `false` to skip the initial fetch. Default `true`.                                                   |
+| `refetchOnReconnect`    |          | Revalidate stale data when the browser reconnects. Default `true`.                                       |
+| `refetchOnWindowFocus`  |          | Revalidate stale data when the tab becomes visible. Default `true`; throttled to once every 5 seconds per hook. |
+| `staleTimeMs`           |          | Time in ms before cached data is considered stale. Default `30 000`.                                     |
 
 **Behavior notes**
 
@@ -465,6 +469,7 @@ Type-safe, cache-aware wrapper around `apiFetch` for GET requests. Caches respon
 - **`isStale`:** set to `true` when the current `data` is older than `staleTimeMs`. Useful for showing a subtle "refreshing" indicator without a full loading spinner.
 - **Abort safety:** in-flight requests are aborted when the component unmounts or when `refetch()` is called again (superseded). Stale responses and `AbortError`s are silently discarded.
 - **Offline-safe:** when `navigator.onLine` is `false`, the hook skips the fetch and sets `isLoading: false`.
+- **Reconnect / tab visibility:** by default, stale or missing data is revalidated in the background when the browser comes back online or the tab becomes visible. Set `refetchOnReconnect` or `refetchOnWindowFocus` to `false` to disable either behavior; focus-triggered checks are throttled per hook instance.
 - **Race-condition protection:** run IDs guarantee only the latest triggered fetch updates component state.
 - **Manual invalidation:** call `invalidateApiQuery(path)` to evict a single entry (the next mount/refetch will re-fetch). Call `clearApiQueryCache()` to wipe everything (useful in tests).
 - **SSR-safe / cleanup:** all DOM/navigator checks are guarded; the active `AbortController` is aborted on unmount.

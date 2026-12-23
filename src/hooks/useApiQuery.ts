@@ -23,6 +23,9 @@ interface CacheEntry<T> {
 const cache = new Map<string, CacheEntry<unknown>>()
 let maxEntries: number = QUERY_CACHE_TTLS.MAX_ENTRIES
 
+/** Minimum interval between visibility-triggered revalidations per hook. */
+const FOCUS_REFETCH_THROTTLE_MS = 5_000
+
 function getCacheEntry<T>(key: string): CacheEntry<T> | undefined {
   return cache.get(key) as CacheEntry<T> | undefined
 }
@@ -130,6 +133,10 @@ export interface UseApiQueryOptions<T = unknown> {
   transform?: (value: unknown) => T
   /** Converts a non-`ApiError` failure into the `ApiError` exposed as `error`. */
   mapError?: (error: unknown) => ApiError
+  /** Revalidate stale data when the browser reconnects. Default `true`. */
+  refetchOnReconnect?: boolean
+  /** Revalidate stale data when the tab becomes visible. Default `true`. */
+  refetchOnWindowFocus?: boolean
   /** Time in ms before cached data is considered stale. */
   staleTimeMs?: number
   /** Time in ms before stale cached data is no longer served. */
@@ -174,6 +181,8 @@ export function useApiQuery<T>(
 ): UseApiQueryResult<T> {
   const {
     enabled = true,
+    refetchOnReconnect = true,
+    refetchOnWindowFocus = true,
     staleTimeMs = QUERY_CACHE_TTLS.STALE_TIME_MS,
     ttlMs = QUERY_CACHE_TTLS.DEFAULT_TTL_MS,
     gcTimeMs = QUERY_CACHE_TTLS.GC_TIME_MS,
@@ -198,6 +207,7 @@ export function useApiQuery<T>(
   const mountedRef = useRef(true)
   const runIdRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
+  const lastFocusRefetchRef = useRef<number | null>(null)
   const pathRef = useRef(path)
   pathRef.current = path
   const identityKeyRef = useRef(identityKey)
@@ -313,6 +323,43 @@ export function useApiQuery<T>(
       setLoadingState({ key: queryKey, value: false })
     }
   }, [enabled, fetch, queryKey])
+
+  // Revalidate stale cache entries after reconnecting or returning to the tab.
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return
+
+    const refetchIfStale = () => {
+      if (isCacheFresh(queryKey, staleTimeMs)) return
+      void fetch(false)
+    }
+    const handleOnline = () => refetchIfStale()
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return
+      if (isCacheFresh(queryKey, staleTimeMs)) return
+
+      const now = Date.now()
+      if (
+        lastFocusRefetchRef.current !== null &&
+        now - lastFocusRefetchRef.current < FOCUS_REFETCH_THROTTLE_MS
+      ) {
+        return
+      }
+      lastFocusRefetchRef.current = now
+      void fetch(false)
+    }
+
+    if (refetchOnReconnect) window.addEventListener('online', handleOnline)
+    if (refetchOnWindowFocus) {
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
+
+    return () => {
+      if (refetchOnReconnect) window.removeEventListener('online', handleOnline)
+      if (refetchOnWindowFocus) {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+      }
+    }
+  }, [enabled, fetch, queryKey, refetchOnReconnect, refetchOnWindowFocus, staleTimeMs])
 
   const data = dataState?.key === queryKey ? dataState.value : undefined
   const error = errorState?.key === queryKey ? errorState.value : null

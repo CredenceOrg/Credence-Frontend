@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import i18n from '../i18n/config'
 import WhatsNewDialog, { ChangelogDrawer } from './WhatsNewDialog'
 import * as useProductUpdatesModule from '../hooks/useProductUpdates'
 import { PRODUCT_UPDATES } from '../data/productUpdates'
@@ -338,5 +339,37 @@ describe('WhatsNewDialog / ChangelogDrawer', () => {
     setMockUpdates(2)
     render(<WhatsNewDialog open={true} onClose={() => undefined} />)
     expect(screen.getByText('2 unread')).toBeInTheDocument()
+  })
+
+  it('formats changelog dates in Spanish after i18n.changeLanguage("es")', async () => {
+    vi.mocked(useProductUpdatesModule.useProductUpdates).mockReturnValue({
+      updates: [
+        {
+          id: 'es-test',
+          date: '2026-03-15',
+          tag: 'feature',
+          title: 'Locale test',
+          description: 'Verifies Spanish month names',
+        },
+      ],
+      unreadCount: 0,
+      isLoading: false,
+      error: null,
+      markAllRead: mockMarkAllRead,
+      refetch: mockRefetch,
+    })
+
+    render(<WhatsNewDialog open={true} onClose={() => undefined} />)
+    expect(screen.getByText('March 15, 2026')).toBeInTheDocument()
+
+    await act(async () => {
+      await i18n.changeLanguage('es')
+    })
+
+    expect(screen.getByText(/marzo/i)).toBeInTheDocument()
+
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
   })
 })

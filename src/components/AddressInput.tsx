@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useRef, useEffect, useMemo } from 'react'
 import { FormField } from './forms/FormField'
+import QRScannerDialog from './QRScannerDialog'
 import './AddressInput.css'
 import { useSettings } from '../context/SettingsContext'
 import { useAddressBook } from '../hooks/useAddressBook'
@@ -57,6 +58,7 @@ interface AddressInputInnerProps {
   listboxId: string
   toggleButtonRef: React.RefObject<HTMLButtonElement>
   onTogglePicker: () => void
+  onOpenScanner: () => void
 }
 
 function AddressInputInner({
@@ -79,6 +81,7 @@ function AddressInputInner({
   listboxId,
   toggleButtonRef,
   onTogglePicker,
+  onOpenScanner,
 }: AddressInputInnerProps) {
   return (
     <div
@@ -143,6 +146,39 @@ function AddressInputInner({
 
       <button
         type="button"
+        onClick={onOpenScanner}
+        disabled={disabled}
+        className="address-input-scan-button"
+        aria-label="Scan QR code"
+        title="Scan QR code"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 5.5V3.5C2 2.67157 2.67157 2 3.5 2H5.5M10.5 2H12.5C13.3284 2 14 2.67157 14 3.5V5.5M14 10.5V12.5C14 13.3284 13.3284 14 12.5 14H10.5M5.5 14H3.5C2.67157 14 2 13.3284 2 12.5V10.5"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M5.5 5.5H7.5V7.5H5.5V5.5ZM8.5 8.5H10.5V10.5H8.5V8.5ZM5.5 8.5H7.5M8.5 5.5H10.5M5.5 10.5H7.5V10.5"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+
+      <button
+        type="button"
         onClick={handlePaste}
         disabled={disabled}
         className="address-input-paste-button"
@@ -200,9 +236,11 @@ export default function AddressInput({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [filterQuery, setFilterQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
+  const [scannerOpen, setScannerOpen] = useState(false)
 
   const hasAddressBook = addressBookEntries.length > 0
   const listboxId = `${id}-address-book-listbox`
+  const isDisabled = disabled || isLoading
 
   const filteredEntries = useMemo(() => {
     const q = filterQuery.trim().toLowerCase()
@@ -260,6 +298,22 @@ export default function AddressInput({
       onChange(sanitized.fallbackValue)
     }
     setAttempted(true)
+  }
+
+  const handleOpenScanner = () => {
+    if (isDisabled) return
+    setScannerOpen(true)
+  }
+
+  const handleCloseScanner = () => {
+    setScannerOpen(false)
+    inputRef.current?.focus()
+  }
+
+  const handleScan = (scannedValue: string) => {
+    setPasteFailed(false)
+    applySanitizedValue(scannedValue)
+    handleCloseScanner()
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -390,7 +444,6 @@ export default function AddressInput({
   const hint = 'Stellar public key format (56 characters, starts with G)'
   // Visual + FormField success only when format is valid and no external/sanitization error.
   const successMessage = !error && showSuccess ? 'Valid Stellar address' : undefined
-  const isDisabled = disabled || isLoading
 
   const activeOptionId =
     pickerOpen && filteredEntries[activeIndex]
@@ -423,8 +476,16 @@ export default function AddressInput({
           listboxId={listboxId}
           toggleButtonRef={toggleButtonRef}
           onTogglePicker={handleTogglePicker}
+          onOpenScanner={handleOpenScanner}
         />
       </FormField>
+
+      <QRScannerDialog
+        open={scannerOpen}
+        onScan={handleScan}
+        onClose={handleCloseScanner}
+        returnFocusRef={inputRef}
+      />
 
       {hasAddressBook && pickerOpen && (
         <div className="address-input-book-popover">

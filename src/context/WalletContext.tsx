@@ -9,6 +9,7 @@ import SessionTimeoutDialog from '../components/SessionTimeoutDialog'
 import ReauthPrompt from '../components/ReauthPrompt'
 import { emitWalletSessionEvent, generateCorrelationId } from '../lib/walletAudit'
 import { clearAppLocalStorage } from '../lib/clearAppLocalStorage'
+import { clearDraft } from '../components/createBondDraft'
 import { getWalletAdapter } from '../lib/wallet/registry'
 import { createCrossTabBus, type CrossTabMessage, type CrossTabMessageType } from '../lib/crossTab'
 import { } from '../lib/freighterClient'
@@ -105,6 +106,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const currentWallet = latestWalletRef.current
       const prevAddress = currentWallet.address
       const prevNetwork = currentWallet.network
+      // An explicit disconnect discards drafts even when the wizard is unmounted.
+      // Idle re-authentication and switching networks retain their scoped draft.
+      if (options.reason === 'disconnect' && prevAddress && prevNetwork) {
+        clearDraft(prevAddress, prevNetwork)
+      }
       advanceIdentityEpoch()
       currentWallet.disconnect()
       // Clear app-local settings and cached data in every tab at a session boundary.

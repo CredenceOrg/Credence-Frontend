@@ -7,6 +7,12 @@
   gap: var(--credence-space-6);
 }
 
+.createBondFlow__draftActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--credence-space-2);
+}
+
 .createBondFlow__stepIndicator {
   display: flex;
   gap: var(--credence-space-2);

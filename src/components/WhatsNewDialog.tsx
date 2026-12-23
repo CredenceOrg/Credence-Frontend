@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useProductUpdates } from '../hooks/useProductUpdates'
 import { useScrollPreserver } from '../hooks/useScrollPreserver'
+import i18n from '../i18n/config'
+import { resolveIntlLocale, useLocaleFormatters } from '../i18n/useLocaleFormatters'
+import { formatDate as formatIntlDate } from '../lib/format'
 import type { ProductUpdate } from '../data/productUpdates'
 import Button from './Button'
 import VirtualizedList from './VirtualizedList'
@@ -24,7 +27,7 @@ const TAG_LABELS: Record<ProductUpdate['tag'], string> = {
   fix: 'Fixed',
 }
 
-export function formatDate(isoDate: string): string {
+export function formatDate(isoDate: string, locale?: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`)
   // A malformed feed entry must not crash the drawer (or surface the literal
   // "Invalid Date"): fall back to the raw value so the failure is diagnosable.
@@ -40,12 +43,7 @@ export function formatDate(isoDate: string): string {
   ) {
     return isoDate
   }
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
+  return formatIntlDate(date, 'long', locale ?? resolveIntlLocale(i18n.language), 'UTC')
 }
 
 /**
@@ -62,6 +60,7 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const { updates, unreadCount, isLoading, error, markAllRead, refetch } = useProductUpdates()
+  const { locale } = useLocaleFormatters()
 
   const handleClose = useCallback(() => onClose(), [onClose])
 
@@ -165,7 +164,7 @@ export default function WhatsNewDialog({ open, onClose, returnFocusRef }: WhatsN
                     {TAG_LABELS[update.tag] ?? update.tag}
                   </span>
                   <time className="whats-new-dialog__date" dateTime={update.date}>
-                    {formatDate(update.date)}
+                    {formatDate(update.date, locale)}
                   </time>
                 </div>
                 <p className="whats-new-dialog__item-title">{update.title}</p>

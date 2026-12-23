@@ -14,7 +14,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import AmountInput from '../components/AmountInput'
 import { FormField } from '../components/forms/FormField'
 import ConnectWalletDialog from '../components/ConnectWalletDialog'
-import { useSettings } from '../context/SettingsContext'
+import { useSettingsActions } from '../context/SettingsContext'
 import { useWallet } from '../context/WalletContext'
 import { useSeo } from '../hooks/useSeo'
 import { useNetworkMismatch } from '../hooks/useNetworkMismatch'
@@ -109,6 +109,7 @@ function BondRow({ bond, isConnected, onWithdraw, onConnect }: BondRowProps) {
             variant={hasPenalty ? 'danger' : 'secondary'}
             onClick={isConnected ? (event) => onWithdraw(bond, event) : onConnect}
             aria-haspopup="dialog"
+            aria-describedby={panelId}
           >
             {isConnected ? t('bond.withdraw') : t('bond.connectToWithdraw')}
           </Button>
@@ -157,7 +158,7 @@ export default function Bond() {
   const navigate = useNavigate()
   const { addToast } = useToast()
   const { isConnected, isConnecting, connect, network: walletNetwork } = useWallet()
-  const { setNetwork } = useSettings()
+  const { setNetwork } = useSettingsActions()
   const networkMismatch = useNetworkMismatch()
   const { data: bondData, isLoading: isLoadingBonds, error: bondsError, refetch } = useBonds()
   const [withdrawTarget, setWithdrawTarget] = useState<BondItem | null>(null)
@@ -182,7 +183,7 @@ export default function Bond() {
     }
     if (isPendingCreate) return
     setIsPendingCreate(true)
-    setTxStatus('Submitting transaction…')
+    setTxStatus(t('bond.txSubmitting', { defaultValue: 'Submitting transaction…' }))
     try {
       await new Promise((resolve) => setTimeout(resolve, 50))
       setTxStatus('')
@@ -193,7 +194,7 @@ export default function Bond() {
     } finally {
       setIsPendingCreate(false)
     }
-  }, [isConnected, connect, navigate, isPendingCreate, addToast])
+  }, [isConnected, connect, navigate, isPendingCreate, addToast, t])
 
   const withdrawBreakdown = useMemo(
     () => (withdrawTarget ? computeWithdrawBreakdown(withdrawTarget) : null),
@@ -217,7 +218,7 @@ export default function Bond() {
     if (isPendingWithdraw) return
 
     setIsPendingWithdraw(true)
-    setTxStatus('Submitting transaction…')
+    setTxStatus(t('bond.txSubmitting', { defaultValue: 'Submitting transaction…' }))
 
     const { penaltyUsdc } = withdrawBreakdown
     if (penaltyUsdc > 0) {
@@ -232,7 +233,7 @@ export default function Bond() {
         network: walletNetwork ?? 'public',
       })
     }
-  }, [withdrawTarget, withdrawBreakdown, addToast, isPendingWithdraw, walletNetwork])
+  }, [withdrawTarget, withdrawBreakdown, addToast, isPendingWithdraw, walletNetwork, t])
 
   const slashExposureBond = useMemo(() => bonds.find((b) => getPenaltyRate(b.status) > 0), [bonds])
 
@@ -332,7 +333,12 @@ export default function Bond() {
                 (isConnected ? isPendingCreate : isConnecting)
               }
               isLoading={isConnected ? isPendingCreate : isConnecting}
-              aria-describedby={networkMismatch.mismatch ? mismatchBannerId : undefined}
+              aria-controls={txStatusId}
+              aria-describedby={
+                [networkMismatch.mismatch ? mismatchBannerId : null, isPendingCreate ? txStatusId : null]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
               aria-haspopup={!isConnected ? 'dialog' : undefined}
             >
               {isConnected ? t('bond.createBond') : t('bond.connectToContinue')}
@@ -372,7 +378,10 @@ export default function Bond() {
                     bond={bond}
                     isConnected={isConnected}
                     onWithdraw={requestWithdraw}
-                    onConnect={() => setConnectModalOpen(true)}
+                    onConnect={(event) => {
+                      connectTriggerRef.current = event.currentTarget
+                      setConnectModalOpen(true)
+                    }}
                   />
                 ))}
               </ul>

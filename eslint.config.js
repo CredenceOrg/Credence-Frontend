@@ -23,7 +23,6 @@ export default tseslint.config({
     'src/pages/Attestations.test.tsx',
     'src/pages/Settings.test.tsx',
     'src/pages/Settings.tsx',
-    'src/pages/Transactions.tsx',
     'src/pages/TrustScore.history.test.tsx',
     'src/pages/TrustScore.tsx',
     // Storybook render() methods legitimately use hooks

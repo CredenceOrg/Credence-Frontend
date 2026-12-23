@@ -276,6 +276,19 @@ components:
         maximum: 100
         default: 20
 
+  # ── Reusable headers ───────────────────────────────────────────────────────
+
+  headers:
+
+    RetryAfter:
+      description: >-
+        Delay before retrying, as delta-seconds or an HTTP-date. The client
+        (`apiFetch` via `retryAfterMsFromResponse`) turns this into
+        `ApiRateLimitError.retryAfterMs` on 429 responses.
+      schema:
+        type: string
+        example: "30"
+
   # ── Reusable responses ─────────────────────────────────────────────────────
 
   responses:
@@ -287,8 +300,32 @@ components:
           schema:
             $ref: "#/components/schemas/ApiMessageResponse"
 
+    Unauthorized:
+      description: The request lacks valid wallet authorization.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
     NotFound:
       description: The requested resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
+    TooManyRequests:
+      description: Rate limit exceeded. Retry after the delay in the Retry-After header.
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiMessageResponse"
+
+    ServerError:
+      description: Server error (500/503). Retry with backoff; the response carries no retry directive.
       content:
         application/json:
           schema:
@@ -322,6 +359,10 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
 
   /trust-score/{address}/history:
     get:
@@ -344,6 +385,10 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
 
   /transactions:
     get:
@@ -366,6 +411,12 @@ paths:
                 $ref: "#/components/schemas/TransactionList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
 
   /bonds:
     get:
@@ -387,6 +438,12 @@ paths:
                 $ref: "#/components/schemas/BondList"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
 
   /bonds/{id}:
     get:
@@ -411,8 +468,14 @@ paths:
                 $ref: "#/components/schemas/Bond"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
 
   /settings:
     patch:
@@ -429,3 +492,9 @@ paths:
           description: Settings updated successfully.
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"

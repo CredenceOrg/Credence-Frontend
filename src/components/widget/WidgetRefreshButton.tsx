@@ -5,7 +5,7 @@ export interface WidgetRefreshButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   'onClick' | 'aria-busy'
 > {
-  /** Click handler — typically `() => widgetCache.refresh()`. */
+  /** Click handler — typically the widget query's `refetch`. */
   onRefresh: () => void
   /** Loading state — disables the button and shows a spinner. */
   isLoading?: boolean

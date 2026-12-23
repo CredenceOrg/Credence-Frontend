@@ -135,10 +135,9 @@ This directory contains comprehensive design specifications and implementation g
 - `<AutoSaveIndicator />` token-driven pill showing `Saving…` / `Saved just now` / "Couldn't save" with retry.
 - In-flight cancellation via `AbortController` so stale PATCHes can't overwrite newer state.
 
-18. **[Widget Cache & Per-Widget Refresh](./widget-cache.md)** ⭐ NEW (closes #561)
-    - Shared in-app cache for dashboard widgets so a refresh button on one card only invalidates that card's key — others keep their state.
-    - `useWidgetCache` hook + `<WidgetRefreshButton />` + token-driven styling.
-    - Coverage includes mount, key isolation, error surfacing, and reduced-motion.
+18. **[Widget Data & Per-Widget Refresh](./widget-cache.md)**
+    - Every page and widget shares the bounded `useApiQuery` cache, so moving between pages for the same address makes one request.
+    - `<WidgetRefreshButton />` wired to a widget's own `refetch`; the old `WidgetCache` store was retired in #1625.
 
 19. **[API Client Policies](./API_CLIENT_POLICIES.md)** ⭐ NEW
     - Interceptors, retry policy, and error taxonomy for the API client
@@ -155,8 +154,8 @@ This directory contains comprehensive design specifications and implementation g
     - No PII handling or third-party analytics
 
 22. **[Offline Strategy](./PWA.md)**
-    - What's cached (localStorage keys, in-memory widget cache), what's queued (pending transactions, auto-save retry), and what happens on cache miss
-    - Offline-aware hooks (`useQuery`, `useWidgetCache`), offline banner, install prompt behaviour
+    - What's cached (localStorage keys, in-memory query cache), what's queued (pending transactions, auto-save retry), and what happens on cache miss
+    - Offline-aware hooks (`useQuery`, `useApiQuery`), offline banner, install prompt behaviour
 
 23. **[First Bond Coach Marks](./uiux/onboarding-coachmarks-first-bond.md)**
     - First-run onboarding concept for creating a bond

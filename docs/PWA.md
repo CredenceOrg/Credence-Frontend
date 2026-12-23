@@ -70,6 +70,6 @@ Network errors are surfaced as `ApiError` with code `network_error` and status `
 | Scenario                                               | Behaviour                                                                                                                                                                |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Page load while offline**                            | App loads from Service Worker cache. `useQuery` falls back to cached data or handles the error. Settings, etc. served from `localStorage`. |
-| **Widget refresh while offline**                       | `useWidgetCache` fetches; if network fails, Service Worker serves cached response. |
+| **Widget refresh while offline**                       | The widget's `useApiQuery` refetches; if the network fails, stale cached data stays on screen and the Service Worker may serve a cached response. |
 | **Auto-save / Write while offline**                    | The request passes through; `apiFetch` surfaces a `network_error` and the write is not queued. |
 | **Reconnect**                                          | Failed writes remain failed; the user or application must initiate a new request. |

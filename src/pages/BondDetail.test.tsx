@@ -3,6 +3,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import BondDetail from './BondDetail'
 import { ApiError } from '../api/client'
+import { clearApiQueryCache } from '../hooks/useApiQuery'
 import type { Bond } from '../api/types'
 
 const mockAddToast = vi.fn()
@@ -128,6 +129,8 @@ describe('BondDetail Page', () => {
     mockConnect.mockClear()
     mockNavigate.mockClear()
     mockApiFetch.mockReset()
+    // The shared query cache outlives a test; start each one cold.
+    clearApiQueryCache()
     mockConnected = true
     mockParams = { id: 'bond-1' }
     vi.useFakeTimers({ shouldAdvanceTime: true })

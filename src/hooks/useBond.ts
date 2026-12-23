@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
-import { getBond } from '../api/operations'
 import type { Bond } from '../api/types'
+import { useSettings } from '../context/SettingsContext'
+import { useApiQuery } from './useApiQuery'
 
 export interface UseBondResult {
   /** Bond payload from `GET /bonds/:id`, or null before/after a failed fetch. */
@@ -10,98 +10,37 @@ export interface UseBondResult {
   isLoading: boolean
   /** Last fetch failure, excluding intentional AbortError cancellations. */
   error: ApiError | null
-  /** Re-runs the lookup for the current bond ID. */
+  /** Re-runs the lookup for the current bond ID (bypassing the cache). */
   refetch: () => void
 }
 
-function isAbortError(error: unknown): boolean {
-  return (
-    (error instanceof DOMException && error.name === 'AbortError') ||
-    (error instanceof Error && error.name === 'AbortError')
-  )
+function toBondError(error: unknown): ApiError {
+  return new ApiError(0, error instanceof Error ? error.message : 'Unexpected error while fetching bond')
 }
 
 /**
- * Loads a single bond by ID via `GET /bonds/:id`.
+ * Loads a single bond by ID via `GET /bonds/:id` through the shared
+ * `useApiQuery` cache (identity scoped by network).
  *
- * Automatically fetches when `id` is provided and aborts any in-flight request
- * when `id` changes, `refetch` is called, or the component unmounts.
+ * Fetches automatically when `id` is provided; the request is aborted when `id`
+ * changes, `refetch` supersedes it, or the component unmounts.
  */
 export function useBond(id: string | undefined): UseBondResult {
+  const { network } = useSettings()
   const trimmedId = id?.trim() ?? ''
-  const [data, setData] = useState<Bond | null>(null)
-  const [isLoading, setIsLoading] = useState<boolean>(Boolean(trimmedId))
-  const [error, setError] = useState<ApiError | null>(null)
+  const query = useApiQuery<Bond>(`/bonds/${encodeURIComponent(trimmedId)}`, {
+    enabled: trimmedId !== '',
+    identityKey: network,
+    mapError: toBondError,
+  })
 
-  const abortRef = useRef<AbortController | null>(null)
-  const fetchIdRef = useRef(0)
-  const mountedRef = useRef(true)
-
-  const fetchBond = useCallback(async (targetId: string) => {
-    abortRef.current?.abort()
-
-    if (!targetId) {
-      setData(null)
-      setError(null)
-      setIsLoading(false)
-      return
-    }
-
-    const controller = new AbortController()
-    abortRef.current = controller
-    const fetchId = ++fetchIdRef.current
-
-    setIsLoading(true)
-    setError(null)
-    setData((current) => (current?.id !== targetId ? null : current))
-
-    try {
-      const result = await getBond({ id: targetId }, { signal: controller.signal })
-
-      if (!mountedRef.current || fetchId !== fetchIdRef.current) {
-        return
-      }
-
-      setData(result)
-    } catch (err) {
-      if (!mountedRef.current || fetchId !== fetchIdRef.current || isAbortError(err)) {
-        return
-      }
-
-      setData(null)
-      setError(
-        err instanceof ApiError
-          ? err
-          : new ApiError(
-              0,
-              err instanceof Error ? err.message : 'Unexpected error while fetching bond'
-            )
-      )
-    } finally {
-      if (mountedRef.current && fetchId === fetchIdRef.current) {
-        setIsLoading(false)
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    mountedRef.current = true
-    void fetchBond(trimmedId)
-
-    return () => {
-      mountedRef.current = false
-      abortRef.current?.abort()
-    }
-  }, [trimmedId, fetchBond])
-
-  const refetch = useCallback(() => {
-    void fetchBond(trimmedId)
-  }, [trimmedId, fetchBond])
-
+  if (!trimmedId) {
+    return { data: null, isLoading: false, error: null, refetch: () => {} }
+  }
   return {
-    data,
-    isLoading,
-    error,
-    refetch,
+    data: query.error ? null : (query.data ?? null),
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: () => void query.refetch(),
   }
 }

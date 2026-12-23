@@ -1,11 +1,11 @@
 /**
  * Scrub personally-identifiable information (PII) from data before it enters
- * the in-memory widget/query cache (`src/widgetCache`).
+ * the in-memory query cache (`src/hooks/useApiQuery.ts`).
  *
  * Threat model
  * ------------
- * `WidgetCacheStore` holds whatever a fetcher resolves with, in memory, for
- * the lifetime of the tab, keyed by a stable widget id. Any component that
+ * The `useApiQuery` cache holds whatever a request resolves with, in memory,
+ * for the lifetime of the tab, keyed by API path. Any component that
  * mounts with that key can read it back, including widgets added later by
  * developers who never saw what the original fetcher returned. If a backend
  * response embeds PII (email, full name, national ID, phone number, home

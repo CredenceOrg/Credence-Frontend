@@ -338,6 +338,52 @@ describe('paste button', () => {
   })
 })
 
+// --- Scan button and QR scanner dialog ---
+describe('scan button', () => {
+  it('renders a labelled scan trigger that opens the QR scanner dialog', async () => {
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value="" onChange={vi.fn()} />)
+
+    expect(screen.queryByTestId('qr-scanner-modal')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /scan qr code/i }))
+
+    expect(screen.getByTestId('qr-scanner-modal')).toBeInTheDocument()
+  })
+
+  it('applies a scanned address, closes the dialog, and returns focus to the input', async () => {
+    const user = userEvent.setup()
+
+    function TestComponent() {
+      const [val, setVal] = useState('')
+      return <AddressInput id="addr" value={val} onChange={setVal} />
+    }
+
+    render(<TestComponent />)
+    const input = screen.getByRole('textbox')
+
+    await user.click(screen.getByRole('button', { name: /scan qr code/i }))
+    await user.click(screen.getByTestId('mock-scan'))
+
+    expect(input).toHaveValue(VALID_KEY)
+    expect(screen.queryByTestId('qr-scanner-modal')).toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('closes the dialog and returns focus to the input without changing the value', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<AddressInput id="addr" value="" onChange={onChange} />)
+    const input = screen.getByRole('textbox')
+
+    await user.click(screen.getByRole('button', { name: /scan qr code/i }))
+    await user.click(screen.getByTestId('mock-close'))
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('qr-scanner-modal')).toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+})
+
 // --- Echo display format (addressDisplay setting) ---
 describe('echo display respects addressDisplay setting', () => {
   async function renderAndTriggerEcho(addressDisplay: AddressDisplayOption) {

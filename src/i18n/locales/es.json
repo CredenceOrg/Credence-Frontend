@@ -172,6 +172,43 @@
     "noEarlyWithdrawalPenalty": "Sin penalización por retiro anticipado",
     "confirmWithdrawal": "Confirmar retiro del bono",
     "withdrawalSubtitle": "Estás retirando el bono n.º {{id}} ({{amount}}).",
+    "list": {
+      "sortLabel": "Ordenar bonos por",
+      "sort": {
+        "created": "Creación",
+        "matures": "Vencimiento",
+        "amount": "Monto"
+      },
+      "statusLabel": "Filtrar bonos por estado",
+      "status": {
+        "all": "Todos los estados",
+        "active": "Activo",
+        "pending": "Pendiente",
+        "matured": "Vencido",
+        "settled": "Liquidado",
+        "slashed": "Penalizado",
+        "cancelled": "Cancelado"
+      },
+      "count": "Mostrando {{shown}} de {{total}} bonos",
+      "countMore": "Mostrando {{shown}} de {{total}} bonos cargados. Hay más disponibles.",
+      "dropped_one": "No se pudo leer {{count}} bono y no se muestra.",
+      "dropped_other": "No se pudieron leer {{count}} bonos y no se muestran.",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando más…",
+      "loadMoreError": "No se pueden cargar más bonos. Inténtalo de nuevo.",
+      "clearFilter": "Mostrar todos los bonos",
+      "empty": {
+        "all": "No hay bonos para mostrar",
+        "active": "Sin bonos activos",
+        "pending": "Sin bonos pendientes",
+        "matured": "Sin bonos vencidos",
+        "settled": "Sin bonos liquidados",
+        "slashed": "Sin bonos penalizados",
+        "cancelled": "Sin bonos cancelados"
+      },
+      "emptyDescription": "Ninguno de tus bonos coincide con esta vista.",
+      "emptyMoreDescription": "Ninguno de los bonos cargados hasta ahora coincide con esta vista. Carga más para seguir buscando."
+    },
     "disclaimerContext": "Bloquear USDC fija fondos en un contrato inteligente no custodial. Se aplican condiciones de penalización."
   },
   "trustScore": {

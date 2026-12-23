@@ -1,8 +1,9 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render as renderBase, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import Bond from './Bond'
-import { useBonds } from '../hooks/useBonds'
+import { useBonds, type UseBondsResult } from '../hooks/useBonds'
 import type { Bond as ApiBond } from '../api/types'
 import { ApiError } from '../api/client'
 
@@ -81,35 +82,46 @@ vi.mock('../hooks/useNetworkMismatch', () => ({
   useNetworkMismatch: () => mockNetworkMismatch,
 }))
 
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
   useNavigate: () => mockNavigate,
-  Link: ({
-    children,
-    to,
-    style,
-  }: {
-    children: React.ReactNode
-    to: string
-    style?: React.CSSProperties
-  }) => (
-    <a href={to} style={style}>
-      {children}
-    </a>
-  ),
 }))
 
 vi.mock('../components/ConfirmDialog', () => ({
   default: vi.fn(() => null),
 }))
 
+function LocationProbe() {
+  return <output data-testid="location-search">{useLocation().search}</output>
+}
+
+function render(ui: React.ReactElement, url = '/bond') {
+  return renderBase(
+    <MemoryRouter initialEntries={[url]}>
+      {ui}
+      <LocationProbe />
+    </MemoryRouter>
+  )
+}
+
+function bondsResult(overrides: Partial<UseBondsResult> = {}): UseBondsResult {
+  return {
+    data: mockBonds,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn().mockResolvedValue(undefined),
+    hasMore: false,
+    loadMore: vi.fn().mockResolvedValue(undefined),
+    isLoadingMore: false,
+    loadMoreError: null,
+    droppedCount: 0,
+    ...overrides,
+  }
+}
+
 describe('Bond Page', () => {
   beforeEach(() => {
-    vi.mocked(useBonds).mockReturnValue({
-      data: mockBonds,
-      isLoading: false,
-      error: null,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    })
+    vi.mocked(useBonds).mockReturnValue(bondsResult())
     mockAddToast.mockClear()
     mockConnect.mockClear()
     mockNavigate.mockClear()
@@ -135,7 +147,7 @@ describe('Bond Page', () => {
     expect(screen.getAllByText('1,000 USDC').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('500 USDC').length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText('750 USDC').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText('Pending')).toBeInTheDocument()
+    expect(screen.getByText('Pending', { selector: ':not(option)' })).toBeInTheDocument()
   })
 
   it('shows a penalty button for bonds that have not matured', () => {
@@ -187,12 +199,7 @@ describe('Bond Page', () => {
   })
 
   it('renders the loading state while bonds are being fetched', () => {
-    vi.mocked(useBonds).mockReturnValue({
-      data: [],
-      isLoading: true,
-      error: null,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    })
+    vi.mocked(useBonds).mockReturnValue(bondsResult({ data: [], isLoading: true }))
 
     render(<Bond />)
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
@@ -200,12 +207,9 @@ describe('Bond Page', () => {
 
   it('renders an error state with a retry action when loading bonds fails', () => {
     const refetch = vi.fn().mockResolvedValue(undefined)
-    vi.mocked(useBonds).mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: new ApiError(503, 'Service unavailable'),
-      refetch,
-    })
+    vi.mocked(useBonds).mockReturnValue(
+      bondsResult({ data: [], error: new ApiError(503, 'Service unavailable'), refetch })
+    )
 
     render(<Bond />)
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
@@ -213,12 +217,7 @@ describe('Bond Page', () => {
   })
 
   it('renders the empty state when the API returns no bonds', () => {
-    vi.mocked(useBonds).mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    })
+    vi.mocked(useBonds).mockReturnValue(bondsResult({ data: [] }))
 
     render(<Bond />)
     expect(screen.getByText('No active bonds')).toBeInTheDocument()
@@ -291,6 +290,92 @@ describe('Bond Page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /switch app to test \(testnet\)/i }))
     expect(mockSetNetwork).toHaveBeenCalledWith('test')
+  })
+
+  describe('sort, filter and pagination', () => {
+    const shownAmounts = () =>
+      Array.from(document.querySelectorAll('.bond__amount'), (node) => node.textContent)
+
+    it('restores sort and filter from the URL', () => {
+      vi.mocked(useBonds).mockReturnValue(
+        bondsResult({ data: [...mockBonds, { ...mockBonds[1]!, id: '4', amount: '600.00' }] })
+      )
+      render(<Bond />, '/bond?sort=amount&status=active')
+
+      expect(shownAmounts()).toEqual(['600 USDC', '500 USDC'])
+      expect(screen.getByRole('radio', { name: 'Amount' })).toBeChecked()
+      expect(screen.getByLabelText('Filter bonds by status')).toHaveValue('active')
+      expect(screen.getByText('Showing 2 of 4 bonds')).toHaveAttribute('aria-live', 'polite')
+    })
+
+    it('writes sort and filter to the URL and keeps other parameters', async () => {
+      const user = userEvent.setup()
+      render(<Bond />, '/bond?ref=home')
+      expect(shownAmounts()).toEqual(['750 USDC', '500 USDC', '1,000 USDC'])
+
+      await user.click(screen.getByRole('radio', { name: 'Amount' }))
+      expect(shownAmounts()).toEqual(['1,000 USDC', '750 USDC', '500 USDC'])
+
+      await user.selectOptions(screen.getByLabelText('Filter bonds by status'), 'slashed')
+      expect(shownAmounts()).toEqual(['750 USDC'])
+      expect(screen.getByTestId('location-search')).toHaveTextContent(
+        '?ref=home&status=slashed&sort=amount'
+      )
+    })
+
+    it.each([
+      ['matured', 'No matured bonds'],
+      ['settled', 'No settled bonds'],
+      ['cancelled', 'No cancelled bonds'],
+    ])('shows an empty state for the %s filter that can be cleared', async (status, title) => {
+      const user = userEvent.setup()
+      render(<Bond />, `/bond?status=${status}`)
+      expect(screen.getByText(title)).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Show all bonds' }))
+      expect(shownAmounts()).toHaveLength(3)
+    })
+
+    it('offers to load more even when no loaded bond matches the filter', async () => {
+      const user = userEvent.setup()
+      const loadMore = vi.fn().mockResolvedValue(undefined)
+      vi.mocked(useBonds).mockReturnValue(bondsResult({ hasMore: true, loadMore }))
+      render(<Bond />, '/bond?status=settled')
+
+      expect(screen.getByText(/none of the bonds loaded so far match/i)).toBeInTheDocument()
+      expect(
+        screen.getByText('Showing 0 of 3 loaded bonds. More are available.')
+      ).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Load more' }))
+      expect(loadMore).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the list visible when a later page fails', () => {
+      vi.mocked(useBonds).mockReturnValue(
+        bondsResult({ hasMore: true, loadMoreError: new ApiError(503, 'Service unavailable') })
+      )
+      render(<Bond />)
+
+      expect(screen.getByText('Unable to load more bonds. Please try again.')).toBeInTheDocument()
+      expect(shownAmounts()).toHaveLength(3)
+    })
+
+    it('reports dropped rows next to the valid ones', () => {
+      vi.mocked(useBonds).mockReturnValue(bondsResult({ droppedCount: 2 }))
+      render(<Bond />)
+
+      expect(screen.getByText('2 bonds could not be read and are not shown.')).toBeInTheDocument()
+      expect(shownAmounts()).toHaveLength(3)
+    })
+
+    it('does not claim there are no bonds when every row was dropped', () => {
+      vi.mocked(useBonds).mockReturnValue(bondsResult({ data: [], droppedCount: 1 }))
+      render(<Bond />)
+
+      expect(screen.getByText('1 bond could not be read and is not shown.')).toBeInTheDocument()
+      expect(screen.getByText('No bonds to show')).toBeInTheDocument()
+      expect(screen.queryByText('No active bonds')).not.toBeInTheDocument()
+    })
   })
 
   describe('bond row navigation to detail page', () => {

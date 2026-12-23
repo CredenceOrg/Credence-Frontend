@@ -134,7 +134,7 @@ describe('useRoutePrefetch network conditions', () => {
     expect(preload).not.toHaveBeenCalled()
     expect(debug).toHaveBeenCalledTimes(3)
     expect(debug.mock.calls[0]?.[0]).toMatch(
-      new RegExp(`event=route_prefetch_skipped reason=${reason}$`),
+      new RegExp(`event=route_prefetch_skipped reason=${reason}$`)
     )
   })
 

@@ -1,11 +1,25 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import BreakpointOverlay from './BreakpointOverlay'
 import { LOCAL_STORAGE_KEYS } from '../../config/constants'
 
 describe('BreakpointOverlay', () => {
   beforeEach(() => {
     localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('renders nothing and does not touch localStorage in production', () => {
+    vi.stubEnv('DEV', false)
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+    const { container } = render(<BreakpointOverlay />)
+    expect(container.innerHTML).toBe('')
+    expect(localStorage.getItem(LOCAL_STORAGE_KEYS.DEV_BREAKPOINTS)).toBeNull()
+    expect(setItemSpy).not.toHaveBeenCalled()
+    setItemSpy.mockRestore()
   })
 
   it('renders the overlay by default in dev mode', () => {

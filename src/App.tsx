@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react'
+import { Suspense, lazy, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { FeatureFlagProvider } from './context/FeatureFlagContext'
 import { SettingsProvider } from './context/SettingsContext'
@@ -7,8 +7,6 @@ import ToastProvider from './components/ToastProvider'
 import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
 import RequireWallet from './components/RequireWallet'
-import BreakpointOverlay from './components/dev/BreakpointOverlay'
-import DebugOverlay from './components/dev/DebugOverlay'
 import { lazyWithRetry } from './lib/lazyWithRetry'
 import {
   Home,
@@ -26,6 +24,7 @@ import {
   NotFound,
 } from './config/routes'
 
+const DevOverlays = import.meta.env.DEV ? lazy(() => import('./components/dev/DevOverlays')) : null
 const ToastTest = import.meta.env.DEV ? lazyWithRetry(() => import('./pages/ToastTest')) : null
 const AmountInputTest = import.meta.env.DEV
   ? lazyWithRetry(() => import('./pages/AmountInputTestPage'))
@@ -104,8 +103,11 @@ export function App({ children, errorFallback, loadingFallback }: AppProps = {})
                     </Routes>
                   )}
                 </Suspense>
-                <BreakpointOverlay />
-                <DebugOverlay />
+                {DevOverlays && (
+                  <Suspense fallback={null}>
+                    <DevOverlays />
+                  </Suspense>
+                )}
               </ErrorBoundary>
             </WalletProvider>
           </ToastProvider>

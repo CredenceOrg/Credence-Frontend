@@ -130,7 +130,8 @@
     "backToSummary": "Volver al resumen",
     "mockDataBanner": "Las cifras del panel son datos ficticios del protocolo hasta que se conecte la indexación de cuentas en vivo.",
     "copyLink": "Copiar enlace a esta tarjeta",
-    "linkCopied": "Enlace copiado al portapapeles"
+    "linkCopied": "Enlace copiado al portapapeles",
+    "closeCard": "Cerrar tarjeta"
   },
   "settings": {
     "title": "Ajustes",
@@ -284,11 +285,35 @@
     "submitForm": "Enviar formulario de attestación",
     "timeline": "Línea de tiempo de actividad",
     "filterLabel": "Filtrar attestaciones por estado",
+    "filterEmpty": {
+      "title": "Ninguna attestación coincide con este estado",
+      "description": "Prueba a ver todas las attestaciones para consultar la actividad reciente.",
+      "action": "Ver todas las attestaciones"
+    },
+    "noData": {
+      "title": "Aún no hay attestaciones",
+      "description": "Envía tu primera attestación para empezar a crear tu historial de confianza."
+    },
+    "submitError": "No se pudo enviar la attestación. Inténtalo de nuevo.",
+    "status": {
+      "accepted": "Aceptada",
+      "inReview": "En revisión",
+      "needsUpdate": "Necesita actualización"
+    },
+    "loadOlder": "Cargar anteriores",
+    "loadingOlder": "Cargando anteriores\u2026",
+    "unknownId": "No se encontró la attestación \"{{id}}\".",
     "filter": {
       "all": "Todos los estados",
       "success": "Aceptado / Enviado",
       "warning": "Necesita actualización",
       "info": "En revisión"
+    },
+    "drawer": {
+      "closeAria": "Cerrar detalles de la attestación",
+      "closeText": "Cerrar",
+      "emptyTitle": "No hay ninguna attestación seleccionada",
+      "windowOrNote": "Periodo / Nota"
     }
   },
   "transactions": {
@@ -351,6 +376,7 @@
     "close": "Cerrar",
     "dismiss": "Descartar",
     "tryAgain": "Intentar de nuevo",
+    "retry": "Reintentar",
     "back": "Atrás",
     "next": "Siguiente",
     "previous": "Anterior",
@@ -375,6 +401,10 @@
     "defaultConfirmHint": "Esta acción no se puede deshacer. Los fondos se enviarán a tu cartera conectada.",
     "typeToConfirm": "Escribe <strong>{{phrase}}</strong> para habilitar {{action}}",
     "confirmHint": "Esto sobreescribirá tu configuración actual con los valores importados.",
+    "retry": "Reintentar",
+    "errors": {
+      "submitFailed": "No se pudo completar la acción. Inténtalo de nuevo."
+    },
     "breakdown": {
       "bondAmount": "Monto del bono",
       "slashPenalty": "Penalización ({{percent}}%)",
@@ -382,7 +412,9 @@
     },
     "announcements": {
       "actionEnabled": "Acción habilitada. Escribe {{phrase}} para confirmar.",
-      "actionDisabled": "Acción deshabilitada. Escribe {{phrase}} para habilitarla."
+      "actionDisabled": "Acción deshabilitada. Escribe {{phrase}} para habilitarla.",
+      "retrying": "Reintentando la acción.",
+      "submitFailed": "No se pudo completar la acción. Puedes intentarlo de nuevo."
     }
   },
   "activityTimeline": {

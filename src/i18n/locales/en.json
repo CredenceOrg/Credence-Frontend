@@ -19,7 +19,8 @@
     "trustScore": "Trust Score",
     "attestations": "Attestations",
     "transactions": "Transactions",
-    "settings": "Settings"
+    "settings": "Settings",
+    "bottomNavigation": "Bottom navigation"
   },
   "signIn": {
     "title": "Sign In",

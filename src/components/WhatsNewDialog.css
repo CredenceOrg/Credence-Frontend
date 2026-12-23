@@ -1,20 +1,3 @@
-/* ─── Backdrop ─────────────────────────────────────────────────────────────── */
-
-.whats-new-dialog__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  justify-content: flex-end;
-  background: var(--credence-backdrop-light);
-  animation: whats-new-dialog-fade-in var(--credence-motion-duration-fast, 150ms)
-    var(--credence-motion-easing-decelerate, cubic-bezier(0, 0, 0.2, 1));
-}
-
-[data-theme='dark'] .whats-new-dialog__backdrop {
-  background: var(--credence-backdrop-dark);
-}
-
 /* ─── Drawer panel (Slide-in right) ───────────────────────────────────────── */
 
 .whats-new-dialog {
@@ -226,7 +209,6 @@
 /* ─── Reduced motion ──────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  .whats-new-dialog__backdrop,
   .whats-new-dialog,
   .whats-new-dialog__spinner {
     animation: none !important;
@@ -236,10 +218,6 @@
 /* ─── Mobile: bottom sheet ─────────────────────────────────────────────────── */
 
 @media (max-width: 767px) {
-  .whats-new-dialog__backdrop {
-    align-items: flex-end;
-  }
-
   .whats-new-dialog {
     max-width: 100%;
     height: auto;

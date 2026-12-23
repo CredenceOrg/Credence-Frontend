@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import Button from './Button'
+import Modal from './Modal'
 import VirtualizedList from './VirtualizedList'
 import {
   ACTION_LAUNCHER_ITEMS,
@@ -90,7 +89,6 @@ export default function ActionLauncher({
   )
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
-  const dialogRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const descId = useId()
 
@@ -142,33 +140,18 @@ export default function ActionLauncher({
     [navigate, onClose, onOpenKeyboardShortcuts, updateRecent]
   )
 
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      onClose()
-    }
-  }
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: inputRef,
-    returnFocusRef,
-    onEscape: onClose,
-  })
-
-  if (!open) return null
-
-  return createPortal(
-    // The backdrop is aria-hidden; keyboard close is owned by useFocusTrap's Escape handler
-    <div className="action-launcher__backdrop" onClick={handleBackdropClick} aria-hidden={true}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className="action-launcher"
-      >
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      describedBy={descId}
+      className="action-launcher"
+      backdropClassName="action-launcher__backdrop"
+      initialFocusRef={inputRef}
+      returnFocusRef={returnFocusRef}
+      zIndex={1100}
+    >
         <header className="action-launcher__header">
           <div>
             <h2 id={titleId} className="action-launcher__title">
@@ -256,8 +239,6 @@ export default function ActionLauncher({
             )}
           </section>
         </div>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

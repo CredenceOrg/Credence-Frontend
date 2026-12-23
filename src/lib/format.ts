@@ -28,8 +28,9 @@ const numberFormatter = new Intl.NumberFormat('en-US', {
  * formatUsdc(0)       // → "0 USDC"
  * formatUsdc(1e7)     // → "10,000,000 USDC"
  */
-export function formatUsdc(amount: number): string {
-  return `${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDC`
+export function formatUsdc(amount: number | bigint): string {
+  const n = typeof amount === 'bigint' ? Number(amount) / 100 : amount
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDC`
 }
 
 /**

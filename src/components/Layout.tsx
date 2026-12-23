@@ -236,7 +236,7 @@ export default function Layout() {
                   ariaLabel="Page error"
                   action={{
                     label: isChunk && isReloadAttempted ? 'Reload page' : 'Try again',
-                    onClick: isChunk && isReloadAttempted ? reloadPageGuarded : reset,
+                    onClick: isChunk && isReloadAttempted ? () => void reloadPageGuarded() : reset,
                   }}
                 />
                 <Link to="/dashboard" className="error-fallback-secondary-link" onClick={reset}>

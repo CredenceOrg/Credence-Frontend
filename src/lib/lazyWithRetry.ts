@@ -12,39 +12,76 @@ import {
 
 export const CHUNK_RELOAD_STORAGE_KEY = 'credence_chunk_reload_attempted'
 
+/** How long one reload attempt blocks another. */
+const CHUNK_RELOAD_GUARD_MS = 60_000
+
 /**
- * Checks if a reload has already been performed in the current session
- * to prevent reload loops caused by persistent chunk load failures.
+ * Checks if a reload was performed within the guard window, to prevent reload
+ * loops caused by persistent chunk load failures. The guard expires so a later
+ * deployment can be recovered from in the same session.
  */
-export function hasAttemptedChunkReload(): boolean {
+export function hasAttemptedChunkReload(now = Date.now()): boolean {
   try {
-    return sessionStorage.getItem(CHUNK_RELOAD_STORAGE_KEY) === 'true'
+    const attemptedAt = sessionStorage.getItem(CHUNK_RELOAD_STORAGE_KEY)
+    // 'true' is the legacy value, written before the guard had a timestamp.
+    if (!attemptedAt || attemptedAt === 'true') return false
+
+    const timestamp = Number(attemptedAt)
+    const elapsed = now - timestamp
+    return Number.isFinite(timestamp) && elapsed >= 0 && elapsed < CHUNK_RELOAD_GUARD_MS
   } catch {
     return false
   }
 }
 
 /**
- * Marks that a chunk reload has been attempted for this session.
+ * Records the time of a chunk reload attempt.
  */
 export function markChunkReloadAttempted(): void {
   try {
-    sessionStorage.setItem(CHUNK_RELOAD_STORAGE_KEY, 'true')
+    sessionStorage.setItem(CHUNK_RELOAD_STORAGE_KEY, String(Date.now()))
   } catch {
     // Ignore storage errors in restricted/private contexts
   }
 }
 
 /**
- * Executes a single guarded document reload. If a reload was already attempted
- * in this session, this is a no-op to prevent reload loops.
+ * Clears the reload guard, e.g. after a chunk has loaded successfully.
  */
-export function reloadPageGuarded(): void {
-  if (hasAttemptedChunkReload()) {
-    return
+export function clearChunkReloadAttempt(): void {
+  try {
+    sessionStorage.removeItem(CHUNK_RELOAD_STORAGE_KEY)
+  } catch {
+    // Ignore storage errors in restricted/private contexts
   }
+}
+
+type ReloadTarget = { location: Pick<Location, 'reload'> }
+
+/**
+ * Executes a single guarded document reload. Returns false without reloading
+ * if a reload was already attempted within the guard window.
+ */
+export function reloadPageGuarded(target: ReloadTarget = window): boolean {
+  if (hasAttemptedChunkReload()) return false
+
   markChunkReloadAttempted()
-  window.location.reload()
+  target.location.reload()
+  return true
+}
+
+type PreloadErrorTarget = ReloadTarget & {
+  addEventListener(type: 'vite:preloadError', listener: (event: Event) => void): void
+}
+
+/**
+ * Reloads once when Vite reports a chunk that no longer exists. If the guard
+ * suppresses the reload, the error propagates to the nearest ErrorBoundary.
+ */
+export function installPreloadErrorHandler(target: PreloadErrorTarget = window): void {
+  target.addEventListener('vite:preloadError', (event) => {
+    if (reloadPageGuarded(target)) event.preventDefault()
+  })
 }
 
 const activeChunkResetCallbacks = new Set<() => void>()
@@ -86,9 +123,16 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
 
   activeChunkResetCallbacks.add(reset)
 
+  function loadChunk(): Promise<{ default: T }> {
+    return factory().then((module) => {
+      clearChunkReloadAttempt()
+      return module
+    })
+  }
+
   function getLazyComponent(): LazyExoticComponent<T> {
     if (!currentLazy) {
-      currentLazy = lazy(factory as () => Promise<{ default: ComponentType<ComponentProps<T>> }>) as LazyExoticComponent<T>
+      currentLazy = lazy(loadChunk as () => Promise<{ default: ComponentType<ComponentProps<T>> }>) as LazyExoticComponent<T>
     }
     return currentLazy
   }

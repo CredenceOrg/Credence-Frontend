@@ -37,7 +37,10 @@ import {
 } from '../lib/transactionsExport'
 import { explorerUrl } from '../lib/explorerUrl'
 import {
+  ariaSortFor,
+  nextTransactionSort,
   sortTransactions,
+  type TransactionSortKey,
   type TransactionSortState,
 } from '../lib/transactionSort'
 import { VIRTUALIZED_LIST_DEFAULT_THRESHOLD } from '../config/virtualizedList'
@@ -110,7 +113,7 @@ export default function Transactions() {
   const { addToast } = useToast()
   // Column sort is client-side and applies to the loaded page only. `null`
   // keeps the API's newest-first order, which is the table default.
-  const [sort] = useState<TransactionSortState>(null)
+  const [sort, setSort] = useState<TransactionSortState>(null)
 
   // Pending transactions that exceeded the 10-minute Horizon reconciliation cap
   const timeoutCount = pendingTimeouts.length
@@ -256,7 +259,7 @@ export default function Transactions() {
     [rows, selectedIds]
   )
 
-  const shouldVirtualizeRows = filtered.length >= VIRTUALIZED_LIST_DEFAULT_THRESHOLD
+  const shouldVirtualizeRows = rows.length >= VIRTUALIZED_LIST_DEFAULT_THRESHOLD
   const [rowsScrollTop, setRowsScrollTop] = useState(0)
   const rowsContainerRef = useRef<HTMLDivElement>(null)
 
@@ -268,7 +271,7 @@ export default function Transactions() {
       rowsContainerRef.current.scrollTop = 0
     }
   }, [
-    filtered.length,
+    rows.length,
     shouldVirtualizeRows,
     filters.status,
     filters.type,
@@ -279,7 +282,7 @@ export default function Transactions() {
 
   const visibleRowRange = useMemo(() => {
     if (!shouldVirtualizeRows) {
-      return { start: 0, end: filtered.length }
+      return { start: 0, end: rows.length }
     }
 
     const visibleCount = Math.max(
@@ -290,21 +293,21 @@ export default function Transactions() {
       0,
       Math.floor(rowsScrollTop / TRANSACTIONS_VIRTUAL_ROW_HEIGHT) - TRANSACTIONS_VIRTUAL_OVERSCAN
     )
-    const end = Math.min(filtered.length, start + visibleCount + TRANSACTIONS_VIRTUAL_OVERSCAN * 2)
+    const end = Math.min(rows.length, start + visibleCount + TRANSACTIONS_VIRTUAL_OVERSCAN * 2)
 
     return { start, end }
-  }, [filtered.length, rowsScrollTop, shouldVirtualizeRows])
+  }, [rows.length, rowsScrollTop, shouldVirtualizeRows])
 
   const visibleRows = useMemo(
-    () => filtered.slice(visibleRowRange.start, visibleRowRange.end),
-    [filtered, visibleRowRange.end, visibleRowRange.start]
+    () => rows.slice(visibleRowRange.start, visibleRowRange.end),
+    [rows, visibleRowRange.end, visibleRowRange.start]
   )
 
   const topSpacerHeight = shouldVirtualizeRows
     ? visibleRowRange.start * TRANSACTIONS_VIRTUAL_ROW_HEIGHT
     : 0
   const bottomSpacerHeight = shouldVirtualizeRows
-    ? Math.max(0, (filtered.length - visibleRowRange.end) * TRANSACTIONS_VIRTUAL_ROW_HEIGHT)
+    ? Math.max(0, (rows.length - visibleRowRange.end) * TRANSACTIONS_VIRTUAL_ROW_HEIGHT)
     : 0
 
   const renderTransactionRow = useCallback(
@@ -503,6 +506,26 @@ export default function Transactions() {
     setIsDeleting(false)
     setDeleteDialogOpen(false)
   }, [orderedSelected, addToast, t])
+
+  const getSortLabel = (key: TransactionSortKey, label: string) => {
+    if (!sort || sort.key !== key) {
+      return t('transactions.table.sortBy', { column: label })
+    }
+    return sort.direction === 'asc'
+      ? t('transactions.table.sortAscending', { column: label })
+      : t('transactions.table.sortDescending', { column: label })
+  }
+
+  const sortableHeader = (key: TransactionSortKey, label: string) => (
+    <button
+      type="button"
+      className="transactions__sortButton"
+      onClick={() => setSort((current) => nextTransactionSort(current, key))}
+      aria-label={getSortLabel(key, label)}
+    >
+      {label}
+    </button>
+  )
 
   return (
     <div>
@@ -753,10 +776,18 @@ export default function Transactions() {
                         aria-label={t('transactions.bulk.selectAll')}
                       />
                     </th>
-                    <th scope="col">{t('transactions.table.type')}</th>
-                    <th scope="col">{t('transactions.table.amount')}</th>
-                    <th scope="col">{t('transactions.table.status')}</th>
-                    <th scope="col">{t('transactions.table.when')}</th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'type')}>
+                      {sortableHeader('type', t('transactions.table.type'))}
+                    </th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'amount')}>
+                      {sortableHeader('amount', t('transactions.table.amount'))}
+                    </th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'status')}>
+                      {sortableHeader('status', t('transactions.table.status'))}
+                    </th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'date')}>
+                      {sortableHeader('date', t('transactions.table.when'))}
+                    </th>
                     <th scope="col">{t('transactions.table.transaction')}</th>
                   </tr>
                 </thead>
@@ -769,7 +800,7 @@ export default function Transactions() {
                       />
                     </tr>
                   )}
-                  {(shouldVirtualizeRows ? visibleRows : filtered).map(renderTransactionRow)}
+                  {(shouldVirtualizeRows ? visibleRows : rows).map(renderTransactionRow)}
                   {bottomSpacerHeight > 0 && (
                     <tr aria-hidden="true" role="presentation">
                       <td

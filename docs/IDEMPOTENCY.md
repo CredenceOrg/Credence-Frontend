@@ -9,8 +9,10 @@ The API must persist the key with the authenticated principal, operation fingerp
 ## Client invariants
 
 - Identical keyed calls made during one page lifetime share one promise and produce one network operation.
-- A successful keyed response is replayed locally for the same operation.
+- A successful keyed response is replayed locally for the same operation within the same identity epoch and TTL.
 - A failed, aborted, or timed-out request is removed from the local registry, so retrying the same key can recover.
+- Replay entries expire after `REPLAY_TTL_MS` (10 minutes) and the registry is capped at `REPLAY_MAX_ENTRIES` (200); inserting past the cap evicts the oldest entry.
+- Replay entries record the active identity epoch. Every `advanceIdentityEpoch()` and `setIdentityEpoch()` call clears the registry, and a lookup discards entries from another epoch, so a response never crosses a session boundary.
 - An empty key is rejected locally with status `400`; conflicting reuse is rejected locally with status `409` and code `idempotency_key_conflict`.
 - Unkeyed calls preserve the existing fetch behavior and are not silently assigned a key.
 

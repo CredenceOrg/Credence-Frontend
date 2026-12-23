@@ -217,6 +217,7 @@
     "noTransactionsDescription": "Tus eventos de bono, retiro y attestación aparecerán aquí una vez que comiences a transaccionar.",
     "filterLabel": "Estado",
     "filterAriaLabel": "Filtrar por estado",
+    "statusLabel": "Estado de la transacción",
     "noResults": "Sin transacciones {{filter}}. Prueba con un filtro diferente.",
     "table": {
       "type": "Tipo",
@@ -282,6 +283,12 @@
     "view": "Ver",
     "copy": "Copiar",
     "copied": "¡Copiado!"
+  },
+  "status": {
+    "pending": "Pendiente",
+    "active": "Activo",
+    "completed": "Completado",
+    "failed": "Fallido"
   },
   "banner": {
     "severity": {

@@ -14,7 +14,8 @@ import {
 } from '../lib/transactionFilters'
 import { useTranslation } from 'react-i18next'
 import './Transactions.css'
-import Badge from '../components/Badge'
+import StatusBadge from '../components/StatusBadge'
+import type { StatusBadgeVariant } from '../components/StatusBadge'
 import AddressDisplay from '../components/AddressDisplay'
 import Select from '../components/controls/Select'
 import Button from '../components/Button'
@@ -50,10 +51,15 @@ const TRANSACTIONS_VIRTUAL_ROW_HEIGHT = 64
 const TRANSACTIONS_VIRTUAL_OVERSCAN = 6
 const TRANSACTIONS_VIRTUAL_VIEWPORT_HEIGHT = 520
 
-const STATUS_BADGE_MAP: Record<Transaction['status'], string> = {
-  pending: 'locked',
-  confirmed: 'active',
-  failed: 'slashed',
+function getTransactionStatusBadgeVariant(status: Transaction['status']): StatusBadgeVariant {
+  switch (status) {
+    case 'pending':
+      return 'pending'
+    case 'confirmed':
+      return 'completed'
+    case 'failed':
+      return 'failed'
+  }
 }
 
 export default function Transactions() {
@@ -300,7 +306,10 @@ export default function Transactions() {
           </td>
           <td data-label="Amount">{tx.amountUsdc != null ? formatUsdc(tx.amountUsdc) : '—'}</td>
           <td data-label="Status">
-            <Badge variant={STATUS_BADGE_MAP[tx.status]} label={tx.status} />
+            <StatusBadge
+              variant={getTransactionStatusBadgeVariant(tx.status)}
+              srPrefix={`${t('transactions.statusLabel')}:`}
+            />
           </td>
           <td data-label="When">
             <time dateTime={tx.timestamp}>{relativeTime(tx.timestamp)}</time>

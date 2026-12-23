@@ -414,6 +414,7 @@
     "noTransactionsDescription": "Your bond, withdrawal, and attestation events will appear here once you start transacting.",
     "filterLabel": "Status",
     "filterAriaLabel": "Filter by status",
+    "statusLabel": "Transaction status",
     "noResults": "No {{filter}} transactions. Try a different filter.",
     "table": {
       "type": "Type",
@@ -521,6 +522,12 @@
     "view": "View",
     "copy": "Copy",
     "copied": "Copied!"
+  },
+  "status": {
+    "pending": "Pending",
+    "active": "Active",
+    "completed": "Completed",
+    "failed": "Failed"
   },
   "banner": {
     "severity": {

@@ -1,40 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { SettingsProvider } from './context/SettingsContext'
-import ToastProvider from './components/ToastProvider'
-import Layout from './components/Layout'
-import Home from './pages/Home'
-import Dashboard from './pages/Dashboard'
-import Bond from './pages/Bond'
-import TrustScore from './pages/TrustScore'
-import Attestations from './pages/Attestations'
-import Transactions from './pages/Transactions'
-import Settings from './pages/Settings'
-import NotFound from './pages/NotFound'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createAppRoutes } from './App'
+
+let mockWalletState = {
+  address: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  isConnected: true,
+  isConnecting: false,
+  connected: true,
+  isRestoring: false,
+  error: null,
+  connect: vi.fn(),
+  disconnect: vi.fn(),
+  network: 'public',
+  lastReauthTime: null,
+  reauth: vi.fn(),
+  requestReauth: vi.fn(),
+  isReauthRequired: vi.fn(() => false),
+}
 
 vi.mock('./context/WalletContext', () => ({
-  useWallet: () => ({
-    connected: true,
-    isConnected: true,
-    isConnecting: false,
-    address: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    error: null,
-    network: 'public',
-  }),
-  useWalletContext: () => ({
-    connected: true,
-    isConnected: true,
-    isConnecting: false,
-    address: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-    error: null,
-    network: 'public',
-  }),
+  useWallet: () => mockWalletState,
+  useWalletContext: () => mockWalletState,
   WalletProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
@@ -53,6 +41,7 @@ vi.mock('./hooks/useTransactions', () => ({
     isLoading: false,
     error: null,
     refetch: vi.fn(),
+    pendingTimeouts: [],
   }),
 }))
 
@@ -70,26 +59,15 @@ afterEach(() => {
 })
 
 function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <SettingsProvider>
-        <ToastProvider>
-          <Routes>
-            <Route path="/" element={<Layout />}>
-              <Route index element={<Home />} />
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="bond" element={<Bond />} />
-              <Route path="trust" element={<TrustScore />} />
-              <Route path="attestations" element={<Attestations />} />
-              <Route path="transactions" element={<Transactions />} />
-              <Route path="settings" element={<Settings />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Routes>
-        </ToastProvider>
-      </SettingsProvider>
-    </MemoryRouter>
-  )
+  const isConnected = path !== '/'
+  mockWalletState = {
+    ...mockWalletState,
+    address: isConnected ? 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' : '',
+    connected: isConnected,
+    isConnected,
+  }
+  const router = createMemoryRouter(createAppRoutes(), { initialEntries: [path] })
+  return render(<RouterProvider router={router} />)
 }
 
 async function tabToElement(
@@ -113,7 +91,7 @@ describe('keyboard-only walkthrough', () => {
 
     it('tabs to the Create bond CTA', async () => {
       const user = userEvent.setup()
-      const cta = screen.getByRole('button', { name: /create bond/i })
+      const cta = await screen.findByRole('link', { name: /create bond/i })
       expect(cta).toBeVisible()
       await tabToElement(user, cta)
       expect(cta).toHaveFocus()
@@ -121,7 +99,7 @@ describe('keyboard-only walkthrough', () => {
 
     it('tabs to the View trust score CTA', async () => {
       const user = userEvent.setup()
-      const cta = screen.getByRole('button', { name: /view trust score/i })
+      const cta = await screen.findByRole('link', { name: /view trust score/i })
       expect(cta).toBeVisible()
       await tabToElement(user, cta)
       expect(cta).toHaveFocus()
@@ -131,13 +109,13 @@ describe('keyboard-only walkthrough', () => {
   describe('dashboard /dashboard', () => {
     beforeEach(() => renderAt('/dashboard'))
 
-    it('renders the Dashboard heading', () => {
-      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    it('renders the Dashboard heading', async () => {
+      expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     })
 
     it('tabs to the Back to summary button', async () => {
       const user = userEvent.setup()
-      const cta = screen.getByRole('button', { name: /back to summary/i })
+      const cta = await screen.findByRole('button', { name: /back to summary/i })
       expect(cta).toBeVisible()
       await tabToElement(user, cta)
       expect(cta).toHaveFocus()
@@ -149,14 +127,14 @@ describe('keyboard-only walkthrough', () => {
 
     it('tabs to the Create bond button', async () => {
       const user = userEvent.setup()
-      const cta = screen.getByRole('button', { name: /^Create bond$/i })
+      const cta = await screen.findByRole('button', { name: /^Create bond$/i })
       expect(cta).toBeVisible()
       await tabToElement(user, cta)
       expect(cta).toHaveFocus()
     })
 
-    it('renders the Bond USDC heading', () => {
-      expect(screen.getByRole('heading', { name: /Bond USDC/i })).toBeInTheDocument()
+    it('renders the Bond USDC heading', async () => {
+      expect(await screen.findByRole('heading', { name: /Bond USDC/i })).toBeInTheDocument()
     })
   })
 
@@ -165,7 +143,7 @@ describe('keyboard-only walkthrough', () => {
 
     it('tabs to the How trust is earned button', async () => {
       const user = userEvent.setup()
-      const cta = screen.getByRole('button', { name: /how trust is earned/i })
+      const cta = await screen.findByRole('button', { name: /how trust is earned/i })
       expect(cta).toBeVisible()
       await tabToElement(user, cta)
       expect(cta).toHaveFocus()
@@ -177,7 +155,7 @@ describe('keyboard-only walkthrough', () => {
 
     it('tabs to the Submit Attestation button', async () => {
       const user = userEvent.setup()
-      const cta = screen.getByRole('button', { name: /submit attestation/i })
+      const cta = await screen.findByRole('button', { name: /submit attestation/i })
       expect(cta).toBeVisible()
       await tabToElement(user, cta)
       expect(cta).toHaveFocus()
@@ -189,7 +167,7 @@ describe('keyboard-only walkthrough', () => {
 
     it('tabs to the status filter', async () => {
       const user = userEvent.setup()
-      const filter = screen.getByRole('combobox', { name: /filter/i })
+      const filter = await screen.findByRole('combobox', { name: /filter/i })
       expect(filter).toBeVisible()
       await tabToElement(user, filter)
       expect(filter).toHaveFocus()
@@ -199,8 +177,8 @@ describe('keyboard-only walkthrough', () => {
   describe('settings /settings', () => {
     beforeEach(() => renderAt('/settings'))
 
-    it('renders the Settings heading', () => {
-      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+    it('renders the Settings heading', async () => {
+      expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
     })
   })
 
@@ -209,7 +187,7 @@ describe('keyboard-only walkthrough', () => {
 
     it('tabs to the Back to Home button', async () => {
       const user = userEvent.setup()
-      const cta = screen.getByRole('button', { name: /back to home/i })
+      const cta = await screen.findByRole('button', { name: /back to home/i })
       expect(cta).toBeVisible()
       await tabToElement(user, cta)
       expect(cta).toHaveFocus()

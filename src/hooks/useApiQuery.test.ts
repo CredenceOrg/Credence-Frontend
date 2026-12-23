@@ -4,16 +4,6 @@ import { ApiError } from '../api/client'
 import { useApiQuery, invalidateApiQuery, clearApiQueryCache } from './useApiQuery'
 
 const apiFetchMock = vi.fn<typeof import('../api/client').apiFetch>()
-let mockNetwork: 'public' | 'test' = 'public'
-let mockAddress = ''
-
-vi.mock('../context/SettingsContext', () => ({
-  useSettings: () => ({ network: mockNetwork }),
-}))
-
-vi.mock('../context/WalletContext', () => ({
-  useWallet: () => ({ address: mockAddress }),
-}))
 
 vi.mock('../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client')>()
@@ -43,8 +33,6 @@ function deferred<T>() {
 beforeEach(() => {
   apiFetchMock.mockReset()
   clearApiQueryCache()
-  mockNetwork = 'public'
-  mockAddress = ''
   vi.unstubAllGlobals()
 })
 
@@ -423,27 +411,29 @@ describe('useApiQuery', () => {
     )
   })
 
-  it('isolates cache and aborts in-flight requests on network switch', async () => {
+  it('isolates cache and aborts in-flight requests when identityKey changes (network switch)', async () => {
     const publicDeferred = deferred<MockData>()
     const testData: MockData = { score: 410, tier: 'bronze' }
     let capturedSignal: AbortSignal | undefined
-    let capturedSignal: AbortSignal | null | undefined
 
     apiFetchMock.mockImplementationOnce((_path, init) => {
       capturedSignal = init?.signal
       return publicDeferred.promise
     })
 
-    const { result, rerender } = renderHook(() => useApiQuery<MockData>('/trust-score/GABC'))
+    const { result, rerender } = renderHook(
+      ({ id }) => useApiQuery<MockData>('/trust-score/GABC', { identityKey: id }),
+      { initialProps: { id: 'public:GADDR1' } }
+    )
     expect(result.current.isLoading).toBe(true)
     expect(capturedSignal?.aborted).toBe(false)
 
-    // Switch network while public request is still in-flight
-    mockNetwork = 'test'
+    // Switch network while the public request is still in-flight
     apiFetchMock.mockResolvedValueOnce(testData)
-    rerender()
+    rerender({ id: 'test:GADDR1' })
 
     expect(capturedSignal?.aborted).toBe(true)
+    expect(result.current.data).toBeUndefined()
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false)
@@ -451,7 +441,7 @@ describe('useApiQuery', () => {
 
     expect(result.current.data).toEqual(testData)
 
-    // Resolving the aborted public request must not overwrite test data
+    // Resolving the aborted public request must not overwrite the new data
     await act(async () => {
       publicDeferred.resolve({ score: 999, tier: 'platinum' })
       await Promise.resolve()
@@ -459,28 +449,62 @@ describe('useApiQuery', () => {
     expect(result.current.data).toEqual(testData)
   })
 
-  it('isolates cache and aborts in-flight requests on wallet address switch', async () => {
-    mockAddress = 'GADDR1'
-    const addr1Data: MockData = { score: 800, tier: 'gold' }
+  it('isolates cache and aborts in-flight requests when identityKey changes (wallet address switch)', async () => {
+    const addr1Deferred = deferred<MockData>()
     const addr2Data: MockData = { score: 500, tier: 'silver' }
+    let capturedSignal: AbortSignal | undefined
 
-    apiFetchMock.mockResolvedValueOnce(addr1Data)
-
-    const { result, rerender } = renderHook(() => useApiQuery<MockData>('/trust-score/me'))
-    await waitFor(() => {
-      expect(result.current.data).toEqual(addr1Data)
+    apiFetchMock.mockImplementationOnce((_path, init) => {
+      capturedSignal = init?.signal
+      return addr1Deferred.promise
     })
 
-    // Switch wallet address
-    mockAddress = 'GADDR2'
-    apiFetchMock.mockResolvedValueOnce(addr2Data)
-    rerender()
+    const { result, rerender } = renderHook(
+      ({ id }) => useApiQuery<MockData>('/trust-score/GABC', { identityKey: id }),
+      { initialProps: { id: 'public:GADDR1' } }
+    )
+    expect(result.current.isLoading).toBe(true)
+    expect(capturedSignal?.aborted).toBe(false)
 
-    // Should not show addr1Data while loading addr2Data
+    // Switch wallet address while the first wallet's request is still in-flight
+    apiFetchMock.mockResolvedValueOnce(addr2Data)
+    rerender({ id: 'public:GADDR2' })
+
+    expect(capturedSignal?.aborted).toBe(true)
     expect(result.current.data).toBeUndefined()
 
     await waitFor(() => {
-      expect(result.current.data).toEqual(addr2Data)
+      expect(result.current.isLoading).toBe(false)
     })
+
+    expect(result.current.data).toEqual(addr2Data)
+
+    // A late resolve of the previous wallet's request must not leak into this identity
+    await act(async () => {
+      addr1Deferred.resolve({ score: 800, tier: 'gold' })
+      await Promise.resolve()
+    })
+    expect(result.current.data).toEqual(addr2Data)
+  })
+
+  it('scopes cached results to their identityKey across switches', async () => {
+    const addr1Data: MockData = { score: 800, tier: 'gold' }
+    const addr2Data: MockData = { score: 500, tier: 'silver' }
+    apiFetchMock.mockResolvedValueOnce(addr1Data).mockResolvedValueOnce(addr2Data)
+
+    const { result, rerender } = renderHook(
+      ({ id }) => useApiQuery<MockData>('/trust-score/GABC', { identityKey: id }),
+      { initialProps: { id: 'public:GADDR1' } }
+    )
+    await waitFor(() => expect(result.current.data).toEqual(addr1Data))
+
+    rerender({ id: 'public:GADDR2' })
+    // addr1Data is cached under a different identity key and must not be shown
+    expect(result.current.data).toBeUndefined()
+    await waitFor(() => expect(result.current.data).toEqual(addr2Data))
+
+    rerender({ id: 'public:GADDR1' })
+    await waitFor(() => expect(result.current.data).toEqual(addr1Data))
+    expect(apiFetchMock).toHaveBeenCalledTimes(2)
   })
 })

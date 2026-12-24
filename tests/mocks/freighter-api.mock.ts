@@ -17,7 +17,14 @@ export const getNetwork = async () => ({
   networkPassphrase: 'Public Global Stellar Network ; September 2015',
   error: null,
 })
-export const signTransaction = async () => ({ signedTxXdr: '', error: null })
+export const signTransaction = async (xdr = '') => {
+  const mode =
+    typeof window !== 'undefined' ? window.localStorage.getItem('__e2eWalletSignMode') : null
+  if (mode === 'reject') {
+    return { signedTxXdr: '', error: 'User rejected the request.' }
+  }
+  return { signedTxXdr: xdr || 'MOCK_SIGNED_TRANSACTION_XDR', error: null }
+}
 export class WatchWalletChanges {
   watch(_cb: unknown) {}
   stop() {}

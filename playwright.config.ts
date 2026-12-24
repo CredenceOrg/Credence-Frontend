@@ -25,6 +25,10 @@ export default defineConfig({
       // See tests/mocks/freighter-api.mock.ts — lets specs drive wallet-gated
       // flows without a real Freighter extension installed.
       E2E_MOCK_WALLET: 'true',
+      // Deterministic public bond contract/RPC values used by the stubbed
+      // Soroban RPC routes in tests/helpers/wallet.ts.
+      VITE_BOND_CONTRACT_ID_PUBLIC: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
+      VITE_SOROBAN_RPC_URL_PUBLIC: 'https://soroban-rpc.test',
       // Exercise the settings PATCH boundary; settings specs intercept the request.
       VITE_SETTINGS_SYNC_ENABLED: 'true',
     },

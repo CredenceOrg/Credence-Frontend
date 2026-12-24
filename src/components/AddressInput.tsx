@@ -1,5 +1,7 @@
 import React, { useCallback, useState, useRef, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FormField } from './forms/FormField'
+import QRScannerDialog from './QRScannerDialog'
 import './AddressInput.css'
 import { useSettings } from '../context/SettingsContext'
 import { useAddressBook } from '../hooks/useAddressBook'
@@ -57,6 +59,7 @@ interface AddressInputInnerProps {
   listboxId: string
   toggleButtonRef: React.RefObject<HTMLButtonElement>
   onTogglePicker: () => void
+  onOpenScanner: () => void
 }
 
 function AddressInputInner({
@@ -79,7 +82,10 @@ function AddressInputInner({
   listboxId,
   toggleButtonRef,
   onTogglePicker,
+  onOpenScanner,
 }: AddressInputInnerProps) {
+  const { t } = useTranslation()
+
   return (
     <div
       className={`address-input-container ${focused ? 'address-input-container--focused' : ''} ${showError ? 'address-input-container--error' : ''} ${showSuccess ? 'address-input-container--success' : ''}`}
@@ -96,7 +102,7 @@ function AddressInputInner({
         onBlur={onBlur}
         onFocus={onFocus}
         disabled={disabled}
-        placeholder="Enter Stellar address (G...)"
+        placeholder={t('forms.address.placeholder')}
         className="address-input-field"
         spellCheck="false"
         autoComplete="off"
@@ -110,8 +116,8 @@ function AddressInputInner({
           onClick={onTogglePicker}
           disabled={disabled}
           className="address-input-book-button"
-          aria-label="Choose from address book"
-          title="Choose from address book"
+          aria-label={t('forms.address.chooseFromAddressBook')}
+          title={t('forms.address.chooseFromAddressBook')}
           aria-haspopup="listbox"
           aria-expanded={pickerOpen}
           aria-controls={listboxId}
@@ -143,11 +149,44 @@ function AddressInputInner({
 
       <button
         type="button"
+        onClick={onOpenScanner}
+        disabled={disabled}
+        className="address-input-scan-button"
+        aria-label="Scan QR code"
+        title="Scan QR code"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 5.5V3.5C2 2.67157 2.67157 2 3.5 2H5.5M10.5 2H12.5C13.3284 2 14 2.67157 14 3.5V5.5M14 10.5V12.5C14 13.3284 13.3284 14 12.5 14H10.5M5.5 14H3.5C2.67157 14 2 13.3284 2 12.5V10.5"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M5.5 5.5H7.5V7.5H5.5V5.5ZM8.5 8.5H10.5V10.5H8.5V8.5ZM5.5 8.5H7.5M8.5 5.5H10.5M5.5 10.5H7.5V10.5"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+
+      <button
+        type="button"
         onClick={handlePaste}
         disabled={disabled}
         className="address-input-paste-button"
-        aria-label="Paste address from clipboard"
-        title="Paste address from clipboard"
+        aria-label={t('forms.address.pasteFromClipboard')}
+        title={t('forms.address.pasteFromClipboard')}
       >
         <svg
           width="16"
@@ -172,7 +211,7 @@ function AddressInputInner({
 
 export default function AddressInput({
   id,
-  label = 'Stellar Address',
+  label,
   value,
   onChange,
   onValidationChange,
@@ -184,6 +223,7 @@ export default function AddressInput({
   error: externalError,
   onPasteError,
 }: AddressInputProps) {
+  const { t } = useTranslation()
   const { addressDisplay } = useSettings()
   const { entries: addressBookEntries } = useAddressBook()
 
@@ -200,9 +240,11 @@ export default function AddressInput({
   const [pickerOpen, setPickerOpen] = useState(false)
   const [filterQuery, setFilterQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
+  const [scannerOpen, setScannerOpen] = useState(false)
 
   const hasAddressBook = addressBookEntries.length > 0
   const listboxId = `${id}-address-book-listbox`
+  const isDisabled = disabled || isLoading
 
   const filteredEntries = useMemo(() => {
     const q = filterQuery.trim().toLowerCase()
@@ -260,6 +302,22 @@ export default function AddressInput({
       onChange(sanitized.fallbackValue)
     }
     setAttempted(true)
+  }
+
+  const handleOpenScanner = () => {
+    if (isDisabled) return
+    setScannerOpen(true)
+  }
+
+  const handleCloseScanner = () => {
+    setScannerOpen(false)
+    inputRef.current?.focus()
+  }
+
+  const handleScan = (scannedValue: string) => {
+    setPasteFailed(false)
+    applySanitizedValue(scannedValue)
+    handleCloseScanner()
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -382,15 +440,14 @@ export default function AddressInput({
 
   const formatError = showError
     ? looksLikeFormatValid
-      ? 'Invalid address checksum. Please double-check the Stellar public key.'
-      : 'Invalid address. Stellar public keys are 56 characters starting with G.'
+      ? t('forms.address.invalidChecksum')
+      : t('forms.address.invalidFormat')
     : undefined
-  const pasteError = pasteFailed ? 'Unable to read clipboard. Please paste manually.' : undefined
+  const pasteError = pasteFailed ? t('forms.address.clipboardError') : undefined
   const error = externalError ?? pasteError ?? sanitizationError ?? formatError
-  const hint = 'Stellar public key format (56 characters, starts with G)'
+  const hint = t('forms.address.hint')
   // Visual + FormField success only when format is valid and no external/sanitization error.
-  const successMessage = !error && showSuccess ? 'Valid Stellar address' : undefined
-  const isDisabled = disabled || isLoading
+  const successMessage = !error && showSuccess ? t('forms.address.valid') : undefined
 
   const activeOptionId =
     pickerOpen && filteredEntries[activeIndex]
@@ -401,7 +458,7 @@ export default function AddressInput({
     <div ref={wrapperRef} className={`address-input-wrapper ${className}`}>
       <FormField
         id={id}
-        label={label}
+        label={label ?? t('forms.address.label')}
         hint={hint}
         error={error}
         success={successMessage}
@@ -423,8 +480,16 @@ export default function AddressInput({
           listboxId={listboxId}
           toggleButtonRef={toggleButtonRef}
           onTogglePicker={handleTogglePicker}
+          onOpenScanner={handleOpenScanner}
         />
       </FormField>
+
+      <QRScannerDialog
+        open={scannerOpen}
+        onScan={handleScan}
+        onClose={handleCloseScanner}
+        returnFocusRef={inputRef}
+      />
 
       {hasAddressBook && pickerOpen && (
         <div className="address-input-book-popover">
@@ -432,7 +497,7 @@ export default function AddressInput({
             ref={comboboxInputRef}
             type="text"
             role="combobox"
-            aria-label="Filter address book"
+            aria-label={t('forms.address.filterAddressBook')}
             aria-expanded="true"
             aria-controls={listboxId}
             aria-autocomplete="list"
@@ -443,18 +508,18 @@ export default function AddressInput({
               setActiveIndex(0)
             }}
             onKeyDown={handleComboboxKeyDown}
-            placeholder="Filter saved addresses..."
+            placeholder={t('forms.address.filterPlaceholder')}
             className="address-input-book-filter"
           />
           <ul
             id={listboxId}
             role="listbox"
-            aria-label="Address book entries"
+            aria-label={t('forms.address.entries')}
             className="address-input-book-list"
           >
             {filteredEntries.length === 0 ? (
               <li className="address-input-book-empty" role="presentation">
-                No matching addresses
+                {t('forms.address.noMatches')}
               </li>
             ) : (
               filteredEntries.map((entry, idx) => {
@@ -485,7 +550,7 @@ export default function AddressInput({
       {/* Address echo display when valid */}
       {showSuccess && value && (
         <div className="address-input-echo">
-          <span className="address-input-echo-label">Recognized:</span>
+          <span className="address-input-echo-label">{t('forms.address.recognized')}</span>
           <code className="address-input-echo-value">
             {formatAddressForDisplay(value, addressDisplay as AddressDisplayMode)}
           </code>
@@ -493,7 +558,11 @@ export default function AddressInput({
       )}
 
       {/* Character count hint */}
-      {value && <div className="address-input-count">{value.length} / 56 characters</div>}
+      {value && (
+        <div className="address-input-count">
+          {t('forms.address.count', { count: value.length, max: 56 })}
+        </div>
+      )}
     </div>
   )
 }

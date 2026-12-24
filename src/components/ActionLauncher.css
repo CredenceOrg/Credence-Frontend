@@ -1,18 +1,3 @@
-.action-launcher__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--credence-space-4);
-  background: var(--credence-backdrop-light);
-}
-
-[data-theme='dark'] .action-launcher__backdrop {
-  background: var(--credence-backdrop-dark);
-}
-
 .action-launcher {
   width: min(96vw, 42rem);
   max-height: min(92vh, 44rem);
@@ -119,7 +104,8 @@
 }
 
 .action-launcher__item:hover,
-.action-launcher__item:focus-visible {
+.action-launcher__item:focus-visible,
+.action-launcher__item--active {
   border-color: var(--credence-color-primary);
   background: var(--credence-color-slate-100);
 }
@@ -144,10 +130,5 @@
     max-width: none;
     max-height: 100vh;
     border-radius: var(--credence-radius-none) var(--credence-radius-none) 0 0;
-  }
-
-  .action-launcher__backdrop {
-    align-items: flex-end;
-    padding: 0;
   }
 }

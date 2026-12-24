@@ -16,8 +16,10 @@
 
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { clearDraft, readDraft, writeDraft, type BondDraft } from './createBondDraft'
 import AmountInput from './AmountInput'
 import { FormField } from './forms/FormField'
+import { FormError } from './forms/FormError'
 import Button from './Button'
 import Banner from './Banner'
 import Disclaimer from './Disclaimer'
@@ -29,6 +31,8 @@ import {
   BOND_FLOW_MIN_STEP,
   BOND_FLOW_MAX_STEP,
   BOND_FLOW_STEP_COUNT,
+  BOND_FLOW_STEPS,
+  BOND_FLOW_STEP_LABELS,
   BOND_FLOW_STEP_AMOUNT,
   BOND_FLOW_STEP_DURATION,
   BOND_FLOW_STEP_REVIEW,
@@ -188,6 +192,11 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const submittingRef = useRef(false)
   const mountedRef = useRef(true)
   const pendingNextRef = useRef(false)
+  const draftScope = isConnected && address && network ? walletIdentity : null
+  const loadedDraftScope = useRef<string | null | undefined>(undefined)
+  const [draftOwner, setDraftOwner] = useState<string | null>(null)
+  const [savedDraft, setSavedDraft] = useState<BondDraft | null>(null)
+  const draftTimer = useRef<ReturnType<typeof setTimeout>>()
 
   /**
    * Latest committed wizard step, mirrored outside React state.
@@ -216,10 +225,89 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     setStep(clamped)
   }, [])
 
+  useEffect(() => {
+    if (loadedDraftScope.current === draftScope) return
+    // WalletProvider owns explicit-disconnect cleanup. A temporary disconnected
+    // state during re-authentication must not discard an existing draft.
+    if (submittingRef.current) return
+    loadedDraftScope.current = draftScope
+    setDraftOwner(draftScope)
+    setSavedDraft(draftScope && network ? readDraft(address, network) : null)
+    setAmount('')
+    setDuration(null)
+    setAcknowledged(false)
+    consentIdentityRef.current = null
+    pendingNextRef.current = false
+    setError('')
+    setConfirmError('')
+    applyStep(BOND_FLOW_MIN_STEP)
+  }, [address, network, isConnected, draftScope, applyStep, submitting])
+
+  useEffect(() => {
+    // Do not overwrite an offered draft, copy another wallet's fields, or save
+    // while a signature is pending. Empty resets do not recreate cleared drafts.
+    if (
+      !draftScope ||
+      draftOwner !== draftScope ||
+      savedDraft ||
+      submitting ||
+      !network ||
+      (!amount && duration === null && step === BOND_FLOW_MIN_STEP)
+    )
+      return
+    draftTimer.current = setTimeout(() => {
+      if (!submittingRef.current) writeDraft(address, network, { amount, duration, step })
+    }, 300)
+    return () => clearTimeout(draftTimer.current)
+  }, [address, network, draftScope, draftOwner, savedDraft, submitting, amount, duration, step])
+
+  const resumeDraft = () => {
+    if (!savedDraft || !network || draftOwner !== draftScope || submittingRef.current) return
+    // Re-read at click time: a banner may have remained open past the expiry.
+    const draft = readDraft(address, network)
+    setSavedDraft(null)
+    if (!draft) return
+    setAmount(draft.amount)
+    setDuration(draft.duration)
+    setAcknowledged(false)
+    consentIdentityRef.current = null
+    const numericAmount = Number(draft.amount)
+    const validAmount =
+      !isReauthRequired() &&
+      balanceStatus === 'ready' &&
+      Number.isFinite(numericAmount) &&
+      numericAmount > 0 &&
+      numericAmount <= Number.MAX_SAFE_INTEGER &&
+      balance !== null &&
+      Number.isFinite(balance) &&
+      numericAmount <= balance
+    applyStep(
+      !validAmount
+        ? BOND_FLOW_MIN_STEP
+        : !draft.duration
+          ? Math.min(draft.step, BOND_FLOW_STEP_DURATION)
+          : draft.step
+    )
+  }
+
+  const startOver = () => {
+    if (!network || submittingRef.current) return
+    clearTimeout(draftTimer.current)
+    clearDraft(address, network)
+    setSavedDraft(null)
+    setAmount('')
+    setDuration(null)
+    setAcknowledged(false)
+    consentIdentityRef.current = null
+    applyStep(BOND_FLOW_MIN_STEP)
+  }
+
   const step1Ref = useRef<HTMLHeadingElement>(null)
   const step2Ref = useRef<HTMLHeadingElement>(null)
   const step3Ref = useRef<HTMLHeadingElement>(null)
   const step4Ref = useRef<HTMLHeadingElement>(null)
+  const errorSummaryRef = useRef<HTMLDivElement>(null)
+  const [errorSummarySeq, setErrorSummarySeq] = useState(0)
 
   /**
    * Appends a versioned audit record. Ordering is guaranteed by the monotonic
@@ -340,19 +428,30 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     return ''
   }
 
+  useEffect(() => {
+    if (errorSummarySeq > 0 && (error || confirmError)) {
+      errorSummaryRef.current?.focus()
+    }
+  }, [errorSummarySeq, error, confirmError])
+
+  const triggerErrorSummaryFocus = () => {
+    setErrorSummarySeq((seq) => seq + 1)
+  }
+
   const handleNext = () => {
     const currentStep = stepRef.current
-    if (submittingRef.current) return
+    if (submittingRef.current || savedDraft) return
     if (currentStep === BOND_FLOW_STEP_AMOUNT) {
       const message = validateFunding()
       if (message) {
         setError(message)
+        triggerErrorSummaryFocus()
         return
       }
     }
     if (currentStep === BOND_FLOW_STEP_DURATION) {
       if (!duration) {
-        setError(t('createBondFlow.durationRequired'))
+setError(t('createBondFlow.durationRequired'))
         return
       }
     }
@@ -444,7 +543,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     if (submittingRef.current) return
 
     if (!acknowledged) {
-      setConfirmError(t('createBondFlow.errorAckRequired'))
+setConfirmError(t('createBondFlow.errorAckRequired'))
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'ACKNOWLEDGEMENT_REQUIRED')
       return
@@ -453,25 +552,26 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     const fundingError = validateFunding()
     if (fundingError) {
       setConfirmError(fundingError)
+      triggerErrorSummaryFocus()
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'FUNDING_UNAVAILABLE')
       return
     }
 
     if (stepRef.current !== BOND_FLOW_STEP_CONFIRM || ![30, 90, 180].includes(duration ?? 0)) {
-      setConfirmError(t('createBondFlow.errorInvalidState'))
+setConfirmError(t('createBondFlow.errorInvalidState'))
       return
     }
     if (consentIdentityRef.current !== walletIdentity) {
       setAcknowledged(false)
-      setConfirmError(t('createBondFlow.errorWalletChanged'))
+setConfirmError(t('createBondFlow.errorWalletChanged'))
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'WALLET_CHANGED')
       return
     }
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setConfirmError(t('createBondFlow.errorOffline'))
+setConfirmError(t('createBondFlow.errorOffline'))
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_FAILED', 'NETWORK_OFFLINE')
       return
@@ -479,12 +579,14 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
     correlationIdRef.current = createCorrelationId()
     submittingRef.current = true
+    clearTimeout(draftTimer.current)
     setSubmitting(true)
     setConfirmError('')
     try {
       recordAudit('BOND_CREATE_REQUESTED')
       const pending = onComplete?.()
       const result = pending ? await pending : undefined
+      if (address && network) clearDraft(address, network)
       recordAudit('BOND_CREATE_COMMITTED', undefined, result || undefined)
       try {
         if (mountedRef.current) addToast('success', t('createBondFlow.toastSuccess'))
@@ -493,7 +595,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       }
       if (mountedRef.current) safeReset()
     } catch {
-      if (mountedRef.current) setConfirmError(t('createBondFlow.errorCreationFailed'))
+if (mountedRef.current) setConfirmError(t('createBondFlow.errorCreationFailed'))
       recordAudit('BOND_CREATE_FAILED', 'MUTATION_FAILED')
     } finally {
       submittingRef.current = false
@@ -533,24 +635,36 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const durationButtonTransition = prefersReducedMotion ? 'none' : 'all 0.2s ease'
 
   const StepIndicator = () => (
-    <div
+    <ol
       className="createBondFlow__stepIndicator"
-      role="group"
-      aria-label={t('createBondFlow.stepIndicatorAriaLabel', { step, total: BOND_FLOW_STEP_COUNT })}
+role="group"
+aria-label={t('createBondFlow.stepIndicatorAriaLabel', { step, total: BOND_FLOW_STEP_COUNT })}
     >
-      {Array.from({ length: BOND_FLOW_STEP_COUNT }, (_, index) => index + BOND_FLOW_MIN_STEP).map(
-        (i) => (
-          <div
-            key={i}
-            className={`createBondFlow__stepBar${i <= step ? ' createBondFlow__stepBar--active' : ''}`}
-            style={{
-              transition: prefersReducedMotion ? 'none' : 'background 0.2s ease',
-            }}
-          />
-        )
-      )}
-    </div>
+      {BOND_FLOW_STEPS.map((i) => (
+        <li
+          key={i}
+          aria-current={i === step ? 'step' : undefined}
+          className={`createBondFlow__stepBar${i <= step ? ' createBondFlow__stepBar--active' : ''}`}
+          style={{
+            transition: prefersReducedMotion ? 'none' : 'background 0.2s ease',
+          }}
+        >
+          <span className="sr-only">
+            Step {i}: {BOND_FLOW_STEP_LABELS[i]}
+          </span>
+        </li>
+      ))}
+    </ol>
   )
+
+  const summaryErrors: Array<{ fieldId: string; message: string; inlineAlert: boolean }> = []
+  if (step === BOND_FLOW_STEP_AMOUNT && error) {
+    summaryErrors.push({ fieldId: 'bond-amount', message: error, inlineAlert: false })
+  } else if (step === BOND_FLOW_STEP_DURATION && error) {
+    summaryErrors.push({ fieldId: 'bond-duration-30', message: error, inlineAlert: true })
+  } else if (step === BOND_FLOW_STEP_CONFIRM && confirmError) {
+    summaryErrors.push({ fieldId: 'bond-ack-checkbox', message: confirmError, inlineAlert: true })
+  }
 
   // ---------------------------------------------------------------------------
   // Render
@@ -558,7 +672,49 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
   return (
     <div className="createBondFlow">
+      {savedDraft && draftOwner === draftScope && (
+        <Banner severity="info" title={t('bond.draft.title')}>
+          <p>{t('bond.draft.description')}</p>
+          <div className="createBondFlow__draftActions">
+            <Button onClick={resumeDraft}>{t('bond.draft.resume')}</Button>
+            <Button variant="secondary" onClick={startOver}>
+              {t('bond.draft.startOver')}
+            </Button>
+          </div>
+        </Banner>
+      )}
       <StepIndicator />
+
+      {summaryErrors.length > 0 && (
+        <div
+          ref={errorSummaryRef}
+          tabIndex={-1}
+          className="createBondFlow__errorSummary"
+          role="region"
+          aria-labelledby="create-bond-error-summary-title"
+          data-testid="create-bond-error-summary"
+        >
+          <h3 id="create-bond-error-summary-title" className="createBondFlow__errorSummaryTitle">
+            Please fix the following before continuing
+          </h3>
+          <ul className="createBondFlow__errorSummaryList">
+            {summaryErrors.map((item) => (
+              <li key={item.fieldId}>
+                <a
+                  href={`#${item.fieldId}`}
+                  className="createBondFlow__errorSummaryLink"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    document.getElementById(item.fieldId)?.focus()
+                  }}
+                >
+                  {item.inlineAlert ? <FormError>{item.message}</FormError> : item.message}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {resetError && (
         <div className="createBondFlow__error" role="alert" data-testid="reset-error">
@@ -618,7 +774,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
               placeholder="0"
               presets={[100, 500, 1000]}
               currencyLabel="USDC"
-              disabled={!isConnected || balanceStatus !== 'ready'}
+              disabled={!isConnected || balanceStatus !== 'ready' || Boolean(savedDraft)}
               hideErrorMessage={Boolean(error)}
               aria-disabled={!isConnected || undefined}
             />
@@ -636,19 +792,19 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             {t('createBondFlow.step2Description')}
           </p>
 
-          {error && (
-            <div className="createBondFlow__error" role="alert">
-              ⚠ {error}
-            </div>
-          )}
-
-          <div className="createBondFlow__durationRow">
+          <div
+            className="createBondFlow__durationRow"
+            role="group"
+            aria-label="Lock duration options"
+          >
             {[30, 90, 180].map((d) => {
               const isActive = duration === d
               return (
                 <Button
                   key={d}
+                  id={`bond-duration-${d}`}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
                     setDuration(d)
                     if (error) setError('')
@@ -729,9 +885,9 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
                 {/* Resulting balance */}
                 <div className="createBondFlow__reviewResult">
-                  <span className="createBondFlow__resultLabel">
-                    {t('createBondFlow.reviewYouReceive')}
-                  </span>
+<span className="createBondFlow__resultLabel">
+  {t('createBondFlow.reviewYouReceive')}
+</span>
 
                   <strong
                     className={`createBondFlow__resultValue ${
@@ -767,13 +923,9 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             context={t('bond.disclaimerContext')}
             termsHref="#"
           />
-          {confirmError && (
-            <div className="createBondFlow__error" role="alert">
-              ⚠ {confirmError}
-            </div>
-          )}
-          <label className="createBondFlow__ackLabel">
+          <label className="createBondFlow__ackLabel" htmlFor="bond-ack-checkbox">
             <input
+              id="bond-ack-checkbox"
               type="checkbox"
               checked={acknowledged}
               disabled={submitting}
@@ -804,7 +956,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
           <Button
             type="button"
             onClick={handleNext}
-            disabled={submitting}
+            disabled={submitting || Boolean(savedDraft)}
             className="createBondFlow__navButton createBondFlow__nextButton"
           >
             {t('createBondFlow.navNext')}

@@ -1,6 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ROUTE_LABELS } from '../config/navigation'
+import { isErrorReportingEnabled } from '../lib/errorReporting'
+
+type RouteTimingModule = typeof import('../lib/routeTiming')
+let routeTimingPromise: Promise<RouteTimingModule> | null = null
+
+function loadRouteTiming(): Promise<RouteTimingModule> | null {
+  if (!isErrorReportingEnabled() && !import.meta.env.DEV) return null
+  if (!routeTimingPromise) {
+    routeTimingPromise = import('../lib/routeTiming')
+  }
+  return routeTimingPromise
+}
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -122,9 +134,17 @@ export default function RouteAnnouncer() {
     // or same label triggers a DOM mutation and re-announces.
     setAnnouncement('')
 
+    const timingLoader = loadRouteTiming()
+    if (timingLoader) {
+      void timingLoader.then((mod) => mod.markRouteNavigationStart(pathname)).catch(() => {})
+    }
+
     const timer = setTimeout(() => {
       const label = resolvePageLabel(pathname)
       setAnnouncement(buildAnnouncement(label))
+      if (timingLoader) {
+        void timingLoader.then((mod) => mod.measureRouteTransition(pathname)).catch(() => {})
+      }
     }, ANNOUNCE_DELAY_MS)
 
     return () => {

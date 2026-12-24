@@ -5,10 +5,12 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type Ref,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './Button'
 import useCopyToClipboard from '../hooks/useCopyToClipboard'
+import { setRef } from '../hooks/useForwardRef'
 import { formatAddressForDisplay } from '../lib/stellar'
 import './WalletConnect.css'
 
@@ -31,6 +33,8 @@ export interface WalletConnectProps {
   onConnect?: () => void
   /** Called when the user chooses Disconnect. */
   onDisconnect?: () => void
+  /** Optional ref merged onto the active connect/menu trigger button. */
+  triggerRef?: Ref<HTMLButtonElement>
   className?: string
 }
 
@@ -63,6 +67,7 @@ export default function WalletConnect({
   network = 'public',
   onConnect,
   onDisconnect,
+  triggerRef: externalTriggerRef,
   className = '',
 }: WalletConnectProps) {
   const { t } = useTranslation()
@@ -95,6 +100,13 @@ export default function WalletConnect({
 
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const setTriggerRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      triggerRef.current = node
+      setRef(externalTriggerRef, node)
+    },
+    [externalTriggerRef]
+  )
   const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
   const { copy, copied } = useCopyToClipboard({ timeoutMs: 2000 })
@@ -189,7 +201,7 @@ export default function WalletConnect({
     return (
       <div className={`walletConnect ${className}`.trim()} data-state={status}>
         <Button
-          ref={triggerRef}
+          ref={setTriggerRef}
           variant="primary"
           size="sm"
           isLoading={status === 'connecting'}
@@ -217,7 +229,7 @@ export default function WalletConnect({
       data-state="connected"
     >
       <button
-        ref={triggerRef}
+        ref={setTriggerRef}
         type="button"
         className="walletConnect__pill"
         aria-haspopup="menu"

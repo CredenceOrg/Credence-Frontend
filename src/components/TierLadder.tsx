@@ -4,6 +4,7 @@
 // the component (props) remains unchanged.
 
 import { useId, useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import Badge, { type BadgeVariant } from './Badge'
 import './TierLadder.css'
 
@@ -142,6 +143,7 @@ interface TierLadderProps {
 }
 
 export default function TierLadder({ className = '', defaultOpen = false }: TierLadderProps) {
+  const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const panelId = useId()
   const headingId = useId()
@@ -154,10 +156,10 @@ export default function TierLadder({ className = '', defaultOpen = false }: Tier
     return (
       <section className={`tier-ladder ${className}`.trim()} aria-labelledby={headingId}>
         <h2 id={headingId} className="sr-only">
-          Tier ladder data error
+          {t('trust.ladder.errorHeading')}
         </h2>
         <div className="tier-ladder__error" role="alert">
-          <strong>Configuration error:</strong> {error.message}
+          <strong>{t('trust.ladder.configError')}</strong> {error.message}
         </div>
       </section>
     )
@@ -166,7 +168,7 @@ export default function TierLadder({ className = '', defaultOpen = false }: Tier
   return (
     <section className={`tier-ladder ${className}`.trim()} aria-labelledby={headingId}>
       <h2 id={headingId} className="sr-only">
-        How trust is earned
+        {t('trust.ladder.heading')}
       </h2>
 
       <button
@@ -176,8 +178,8 @@ export default function TierLadder({ className = '', defaultOpen = false }: Tier
         aria-controls={panelId}
         onClick={() => setIsOpen((open) => !open)}
       >
-        <span className="tier-ladder__trigger-label">How trust is earned</span>
-        <span className="tier-ladder__trigger-hint">Tier thresholds and benefits</span>
+        <span className="tier-ladder__trigger-label">{t('trust.ladder.heading')}</span>
+        <span className="tier-ladder__trigger-hint">{t('trust.ladder.hint')}</span>
         <svg
           className={`tier-ladder__chevron${isOpen ? ' tier-ladder__chevron--open' : ''}`}
           width="20"
@@ -196,8 +198,7 @@ export default function TierLadder({ className = '', defaultOpen = false }: Tier
 
       <div id={panelId} className="tier-ladder__panel" hidden={!isOpen}>
         <p className="tier-ladder__intro">
-          Your trust score (0–1000) is computed from bond amount, bond duration, and attestations.
-          Tiers unlock as your score crosses each threshold at epoch settlement.
+          {t('trust.ladder.intro')}
         </p>
 
         <ol className="tier-ladder__list">
@@ -212,12 +213,14 @@ export default function TierLadder({ className = '', defaultOpen = false }: Tier
                 <header className="tier-ladder__card-header">
                   <Badge variant={tier.id as BadgeVariant} />
                   <div className="tier-ladder__threshold">
-                    <span className="tier-ladder__threshold-label">Score range</span>
+                    <span className="tier-ladder__threshold-label">{t('trust.ladder.scoreRange')}</span>
                     <span className="tier-ladder__threshold-value">{formatThreshold(tier)}</span>
                   </div>
                 </header>
 
-                <h3 className="tier-ladder__tier-name">{tier.label} tier</h3>
+                <h3 className="tier-ladder__tier-name">
+                  {t('trust.ladder.tierName', { tier: t(`trust.tiers.${tier.id}`) })}
+                </h3>
 
                 <ul className="tier-ladder__benefits">
                   {tier.benefits.map((benefit) => (

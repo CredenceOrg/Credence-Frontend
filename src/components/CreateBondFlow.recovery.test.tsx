@@ -15,6 +15,7 @@ let wallet: ReturnType<typeof useWallet>
 let funding: ReturnType<typeof useUsdcBalance>
 
 beforeEach(() => {
+  sessionStorage.clear()
   localStorage.clear()
   wallet = {
     address: 'wallet-A',
@@ -203,9 +204,7 @@ describe('CreateBondFlow boundary and recovery', () => {
     funding = { ...funding, status: 'ready' }
     view.rerender(<CreateBondFlow />)
 
-    await waitFor(() =>
-      expect(screen.getByRole('heading', { name: /Step 2/ })).toBeInTheDocument()
-    )
+    await waitFor(() => expect(screen.getByRole('heading', { name: /Step 2/ })).toBeInTheDocument())
   })
 
   it.each([
@@ -229,6 +228,13 @@ describe('CreateBondFlow boundary and recovery', () => {
     if (change === 'network') wallet = { ...wallet, network: 'test' }
     if (change === 'offline') vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     view.rerender(<CreateBondFlow onComplete={onComplete} />)
+    if (['disconnect', 'account', 'network'].includes(change)) {
+      // A new wallet scope must review its own values, not the prior draft.
+      expect(screen.getByRole('heading', { name: /Step 1/ })).toBeInTheDocument()
+      expect(screen.getByPlaceholderText('0')).toHaveValue('')
+      expect(onComplete).not.toHaveBeenCalled()
+      return
+    }
     fireEvent.click(confirm())
     expect(onComplete).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toBeInTheDocument()

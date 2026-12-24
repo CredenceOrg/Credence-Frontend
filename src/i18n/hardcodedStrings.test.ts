@@ -16,13 +16,17 @@ const FILES_TO_CHECK = [
   'src/pages/BondDetail.tsx',
   'src/pages/Home.tsx',
   'src/pages/SignIn.tsx',
-  'src/components/CreateBondFlow.tsx',
-  'src/components/AttestationForm.tsx',
-  'src/components/ConnectWalletModal.tsx',
-  'src/components/TrustHistoryChart.tsx',
-  'src/components/WalletConnect.tsx',
-  'src/pages/TrustSummary.tsx',
-  'src/pages/Bond.tsx',
+'src/components/CreateBondFlow.tsx',
+'src/components/AttestationForm.tsx',
+'src/components/ConnectWalletModal.tsx',
+'src/components/TrustHistoryChart.tsx',
+'src/components/WalletConnect.tsx',
+'src/pages/TrustSummary.tsx',
+'src/pages/Bond.tsx',
+'src/pages/Dashboard.tsx',
+'src/components/TrustGauge.tsx',
+'src/components/TierLadder.tsx',
+'src/components/Disclaimer.tsx',
 ]
 
 // Patterns that are allowed (not user-facing strings)
@@ -58,18 +62,19 @@ const ALLOWED_PATTERNS = [
   // Code patterns that look like text but aren't
   /^\(null\)$/,
   /^\($/, // Opening parenthesis alone
-  /^&&/,  // Logical operators
+  /^&&/, // Logical operators
   /^0 &&/,
-  /^\) : \($/,  // Ternary branches
-  /^\) : \w/,   // Ternary with identifier
-  /^= \d+/,     // Comparison operators
-  /^>= \d+/,
-  /^<= \d+/,
-  /^=== /,
-  /^\d+ && /,
-  // TypeScript type fragments extracted by the regex from generics/JSDoc
-  /^(void|Promise|boolean|string|number|null|undefined)(\s*[|&]\s*\w+)*$/,
-  /^\w+_\w+ && /,  // CONSTANT_NAME && pattern
+/^\) : \($/,  // Ternary branches
+/^\) : \w/,   // Ternary with identifier
+/^= \d+/,     // Comparison operators
+/^>= \d+/,
+/^<= \d+/,
+/^=== /,
+/^\d+ && /,
+/^(void|Promise|boolean|string|number|null|undefined)(\s*[|&]\s*\w+)*$/,
+/^\w+_\w+ && /,
+/^=\s*0\s*&&/,
+/^\)\s*:\s*.*\?\s*\($/,
 ]
 
 // Known exceptions that are intentionally hardcoded

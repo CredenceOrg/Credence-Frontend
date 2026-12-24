@@ -28,10 +28,9 @@ export default function HeaderWallet({ className }: { className?: string }) {
     setActiveNotificationWallet(isConnected && address ? address : null)
   }, [isConnected, address])
 
-  // The connect button rendered by WalletConnect is internal to that component.
-  // We attach a ref to the wrapper element so focus can return to the trigger
-  // area when the dialog closes — this is the same element the user clicked.
-  const wrapperRef = useRef<HTMLDivElement>(null)
+  // WalletConnect exposes its active trigger button so focus can return there
+  // when the dialog closes.
+  const connectButtonRef = useRef<HTMLButtonElement>(null)
 
   const handleConnect = useCallback(() => {
     setConnectOpen(true)
@@ -58,7 +57,7 @@ export default function HeaderWallet({ className }: { className?: string }) {
   const walletConnectNetwork: 'public' | 'test' = network === 'test' ? 'test' : 'public'
 
   return (
-    <div ref={wrapperRef} style={{ display: 'contents' }}>
+    <>
       <WalletConnect
         status={status}
         address={address}
@@ -66,13 +65,14 @@ export default function HeaderWallet({ className }: { className?: string }) {
         balanceHint={balanceHint}
         onConnect={handleConnect}
         onDisconnect={handleDisconnect}
+        triggerRef={connectButtonRef}
         className={className}
       />
       <ConnectWalletDialog
         open={connectOpen}
         onClose={handleDialogClose}
-        returnFocusRef={wrapperRef as React.RefObject<HTMLElement>}
+        returnFocusRef={connectButtonRef}
       />
-    </div>
+    </>
   )
 }

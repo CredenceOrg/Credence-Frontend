@@ -10,6 +10,9 @@ import {
 import { useWallet } from '../context/WalletContext'
 import { useToast } from '../components/ToastProvider'
 import ConfirmDialog from '../components/ConfirmDialog'
+import UnsavedChangesGuard, {
+  UnsavedChangesDialog,
+} from '../components/UnsavedChangesGuard'
 import Toggle from '../components/controls/Toggle'
 import Select from '../components/controls/Select'
 import { FormField, Input } from '../components/forms'
@@ -158,6 +161,7 @@ export default function Settings() {
     nextNetwork: NetworkOption
     pendingCount: number
   } | null>(null)
+  const [cancelDiscardOpen, setCancelDiscardOpen] = useState(false)
 
   const handleNetworkChange = useCallback(
     (nextNetwork: NetworkOption) => {
@@ -323,12 +327,20 @@ export default function Settings() {
 
   const handleCancel = () => {
     if (isDirty) {
-      const confirmed = window.confirm(t('settings.confirmDiscard'))
-      if (!confirmed) return
+      setCancelDiscardOpen(true)
+      return
     }
+
+    discardDraft()
+  }
+
+  const discardDraft = () => {
     setDraft(committedSettings)
+    setCancelDiscardOpen(false)
     addToast('info', t('settings.toasts.reverted'))
   }
+
+  const keepEditing = () => setCancelDiscardOpen(false)
 
   useEffect(() => {
     if (!isDirty) return
@@ -761,6 +773,12 @@ export default function Settings() {
         returnFocusRef={resetButtonRef}
         onConfirm={handleResetConfirm}
         onCancel={handleResetCancel}
+      />
+      <UnsavedChangesGuard isDirty={isDirty} />
+      <UnsavedChangesDialog
+        open={cancelDiscardOpen}
+        onDiscard={discardDraft}
+        onKeepEditing={keepEditing}
       />
     </div>
   )

@@ -25,6 +25,8 @@ export type { components, operations, paths } from './generated'
 // ── Named type aliases (backwards-compatible public surface) ────────────────
 
 export type BondStatus = components['schemas']['BondStatus']
+export type TransactionType = components['schemas']['TransactionType']
+export type TransactionStatus = components['schemas']['TransactionStatus']
 export type TrustTier = components['schemas']['TrustTier']
 export type TrustScore = components['schemas']['TrustScore']
 export type TrustScoreHistory = components['schemas']['TrustScoreHistory']

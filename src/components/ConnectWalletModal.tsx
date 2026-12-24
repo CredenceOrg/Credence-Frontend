@@ -6,6 +6,7 @@ import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import { useWallet } from '../context/WalletContext'
 import { DEFAULT_WALLET_ADAPTER_ID, getWalletAdapters } from '../lib/wallet/registry'
 import Button from './Button'
+import Modal from './Modal'
 import './ConnectWalletModal.css'
 
 /**
@@ -206,7 +207,6 @@ export default function ConnectWalletModal({
 
   const titleId = useId()
   const descId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const isMountedRef = useRef(true)
   const requestSeqRef = useRef(0)
@@ -271,8 +271,6 @@ export default function ConnectWalletModal({
     }
   }, [isConnected, isOpen, walletIsConnecting, modalState, onClose])
 
-  useScrollPreserver({ isActive: isOpen })
-
   const isConnectingOrLoading = modalState === 'loading' || walletIsConnecting
 
   const handleClose = useCallback(() => {
@@ -282,20 +280,6 @@ export default function ConnectWalletModal({
       onClose()
     }
   }, [isConnectingOrLoading, onClose])
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: isOpen,
-    initialFocusRef: cancelRef,
-    returnFocusRef,
-    onEscape: handleClose,
-  })
-
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      handleClose()
-    }
-  }
 
   const executeConnect = useCallback(async () => {
     // Invariant: Concurrent requests are prevented while a connection is in flight
@@ -355,29 +339,35 @@ export default function ConnectWalletModal({
 
   if (!isOpen) return null
 
-  // Determine effective display error — translate at render time so the message
-  // tracks the active locale rather than the locale at classification time.
+  // Determine effective display error and translate at render time
+  // so the message tracks the active locale.
   const effectiveKind: WalletErrorKind | null = (() => {
     if (errorKind) return errorKind
+
     if (walletError && !onConnectRequest) {
       return classifyWalletError(walletError, selectedAdapter?.name).kind
     }
+
     return null
   })()
 
   let displayErrorMessage: string | null = null
-  if (effectiveKind) {
-    if (effectiveKind === 'not_installed') {
-      displayErrorMessage = t('connectWalletModal.errorNotInstalled', { walletName: selectedAdapter?.name ?? 'Freighter' })
-    } else if (effectiveKind === 'permission') {
-      displayErrorMessage = t('connectWalletModal.errorPermission', { walletName: selectedAdapter?.name ?? 'Freighter' })
-    } else if (effectiveKind === 'stale') {
-      displayErrorMessage = t('connectWalletModal.errorStale')
-    } else if (errorMessage) {
-      displayErrorMessage = errorMessage
-    } else {
-      displayErrorMessage = t('connectWalletModal.errorFallback')
-    }
+
+  if (effectiveKind === 'not_installed') {
+    displayErrorMessage = t('connectWalletModal.errorNotInstalled', {
+      walletName: selectedAdapter?.name ?? 'Freighter',
+    })
+  } else if (effectiveKind === 'permission') {
+    displayErrorMessage = t('connectWalletModal.errorPermission', {
+      walletName: selectedAdapter?.name ?? 'Freighter',
+    })
+  } else if (effectiveKind === 'stale') {
+    displayErrorMessage = t('connectWalletModal.errorStale')
+  } else if (effectiveKind) {
+    displayErrorMessage = errorMessage ?? t('connectWalletModal.errorFallback')
+  } else {
+    displayErrorMessage = errorMessage
+  }
   }
 
   const showErrorBox =
@@ -387,8 +377,43 @@ export default function ConnectWalletModal({
   const walletName = selectedAdapter?.name ?? 'Freighter'
   const installUrl = selectedAdapter?.installUrl ?? 'https://www.freighter.app/'
 
+  if (!isOpen) return null
+
+  // Translate at render time so the message follows the active locale.
+  const effectiveKind: WalletErrorKind | null = (() => {
+    if (errorKind) return errorKind
+    if (walletError && !onConnectRequest) {
+      return classifyWalletError(walletError, selectedAdapter?.name).kind
+    }
+    return null
+  })()
+
+  let displayErrorMessage: string | null = null
+
+  if (effectiveKind) {
+    if (effectiveKind === 'not_installed') {
+      displayErrorMessage = t('connectWalletModal.errorNotInstalled', {
+        walletName: selectedAdapter?.name ?? 'Freighter',
+      })
+    } else if (effectiveKind === 'permission') {
+      displayErrorMessage = t('connectWalletModal.errorPermission', {
+        walletName: selectedAdapter?.name ?? 'Freighter',
+      })
+    } else if (effectiveKind === 'stale') {
+      displayErrorMessage = t('connectWalletModal.errorStale')
+    } else if (errorMessage) {
+      displayErrorMessage = errorMessage
+    } else {
+      displayErrorMessage = t('connectWalletModal.errorFallback')
+    }
+  }
+
   return createPortal(
-    <div className="connect-wallet-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={false}>
+    <div
+      className="connect-wallet-dialog__backdrop"
+      onClick={handleBackdropClick}
+      aria-hidden={false}
+    >
       <div
         ref={dialogRef}
         role="dialog"
@@ -495,9 +520,7 @@ export default function ConnectWalletModal({
             {t('connectWalletModal.connect')}
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }
 

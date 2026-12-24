@@ -354,6 +354,30 @@ describe('Dashboard', () => {
     expect(localStorage.getItem(ONBOARDING_STEP_STORAGE_KEY)).toBeNull()
   })
 
+  it('focuses the tour heading on open and on each step, and announces progress', async () => {
+    const user = userEvent.setup()
+
+    renderDashboard()
+
+    expect(screen.getByRole('heading', { name: /welcome to your dashboard/i })).toHaveFocus()
+    expect(screen.getByText(/step 1 of \d+/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /next/i }))
+
+    expect(screen.getByRole('heading', { name: /review active bonds/i })).toHaveFocus()
+    expect(screen.getByText(/step 2 of \d+/i)).toBeInTheDocument()
+  })
+
+  it('completes the onboarding tour when Escape is pressed', async () => {
+    const user = userEvent.setup()
+
+    renderDashboard()
+    await user.keyboard('{Escape}')
+
+    expect(localStorage.getItem(ONBOARDING_COMPLETION_STORAGE_KEY)).toBeTruthy()
+    expect(screen.queryByText(/quick tour/i)).not.toBeInTheDocument()
+  })
+
   it('persists progress when advancing the onboarding tour', async () => {
     const user = userEvent.setup()
 

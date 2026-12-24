@@ -3,6 +3,8 @@ import { ApiResponseShapeError, type ApiResponseShapeIssue } from './client'
 import type {
   ActivityItem,
   ActivityList,
+  Attestation,
+  AttestationList,
   Bond,
   BondList,
   Transaction,
@@ -38,6 +40,18 @@ const BOND_STATUSES: ReadonlySet<string> = new Set<Bond['status']>([
   'settled',
   'slashed',
   'cancelled',
+])
+
+const ATTESTATION_TYPES: ReadonlySet<string> = new Set<Attestation['type']>([
+  'identity',
+  'peer-vouch',
+  'credential',
+])
+
+const ATTESTATION_STATUSES: ReadonlySet<string> = new Set<Attestation['status']>([
+  'accepted',
+  'needs-update',
+  'in-review',
 ])
 
 const ACTIVITY_TONES: ReadonlySet<string> = new Set(['success', 'warning', 'info'])
@@ -608,4 +622,85 @@ function validateActivityItemRecord(
  */
 export function validateActivityList(payload: unknown): ActivityList {
   return validateListEnvelope(payload, 'ActivityList', validateActivityItemRecord)
+}
+
+function validateAttestationRecord(
+  raw: unknown,
+  pathPrefix: string,
+  issues: ApiResponseShapeIssue[]
+): Attestation | null {
+  if (!isPlainObject(raw)) {
+    issues.push({ path: pathPrefix, message: 'expected an object' })
+    return null
+  }
+
+  const startCount = issues.length
+
+  for (const field of ['id', 'subject', 'evidence', 'actor'] as const) {
+    if (!isNonEmptyString(raw[field])) {
+      issues.push({ path: joinPath(pathPrefix, field), message: 'expected a non-empty string' })
+    }
+  }
+
+  if (typeof raw.type !== 'string' || !ATTESTATION_TYPES.has(raw.type)) {
+    issues.push({
+      path: joinPath(pathPrefix, 'type'),
+      message: 'expected one of identity, peer-vouch, credential',
+    })
+  }
+
+  if (typeof raw.status !== 'string' || !ATTESTATION_STATUSES.has(raw.status)) {
+    issues.push({
+      path: joinPath(pathPrefix, 'status'),
+      message: 'expected one of accepted, needs-update, in-review',
+    })
+  }
+
+  if (!isIsoDateTimeString(raw.createdAt)) {
+    issues.push({
+      path: joinPath(pathPrefix, 'createdAt'),
+      message: 'expected an ISO 8601 date-time string',
+    })
+  }
+
+  if (raw.meta !== undefined && typeof raw.meta !== 'string') {
+    issues.push({ path: joinPath(pathPrefix, 'meta'), message: 'expected a string when present' })
+  }
+
+  if (issues.length > startCount) return null
+
+  const attestation: Attestation = {
+    id: raw.id as string,
+    subject: raw.subject as string,
+    type: raw.type as Attestation['type'],
+    evidence: raw.evidence as string,
+    actor: raw.actor as string,
+    status: raw.status as Attestation['status'],
+    createdAt: raw.createdAt as string,
+  }
+  if (raw.meta !== undefined) attestation.meta = raw.meta as string
+  return attestation
+}
+
+/**
+ * Validates an untrusted API payload against the OpenAPI `Attestation` schema.
+ *
+ * @throws {ApiResponseShapeError} when the payload does not match the schema.
+ */
+export function validateAttestation(payload: unknown): Attestation {
+  const issues: ApiResponseShapeIssue[] = []
+  const attestation = validateAttestationRecord(payload, '', issues)
+  if (!attestation) {
+    throw new ApiResponseShapeError(formatShapeError('Attestation', issues), issues, payload)
+  }
+  return attestation
+}
+
+/**
+ * Validates an untrusted API payload against the OpenAPI `AttestationList` schema.
+ *
+ * @throws {ApiResponseShapeError} when the payload does not match the schema.
+ */
+export function validateAttestationList(payload: unknown): AttestationList {
+  return validateListEnvelope(payload, 'AttestationList', validateAttestationRecord)
 }

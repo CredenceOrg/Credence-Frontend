@@ -35,6 +35,8 @@ export type {
 
 export {
   validateActivityList,
+  validateAttestation,
+  validateAttestationList,
   validateBond,
   validateBondList,
   validateTransactionList,
@@ -68,6 +70,8 @@ export {
   listTransactions,
   listBonds,
   getBond,
+  listAttestations,
+  submitAttestation,
   getActivity,
   updateSettings,
   apiOperations,

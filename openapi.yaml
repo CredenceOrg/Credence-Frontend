@@ -41,6 +41,16 @@ components:
       enum: [pending, confirmed, failed]
       description: Settlement state of the on-chain operation.
 
+    AttestationType:
+      type: string
+      enum: [identity, peer-vouch, credential]
+      description: Category of evidence carried by an attestation.
+
+    AttestationStatus:
+      type: string
+      enum: [accepted, needs-update, in-review]
+      description: User-facing review state of an attestation.
+
     ActivityTone:
       type: string
       enum: [success, warning, info]
@@ -172,6 +182,49 @@ components:
           description: On-chain transaction hash for the Stellar explorer.
           example: b6d396a84d41bf162d05f32a51f8a846b0a6fb2abccedb441f71f11e9f1a2380
 
+    Attestation:
+      type: object
+      description: A single attestation record.
+      required: [id, subject, type, evidence, actor, status, createdAt]
+      properties:
+        id:
+          type: string
+          description: Stable unique identifier for this attestation record.
+        subject:
+          type: string
+          description: Stellar public key the attestation is about.
+        type:
+          $ref: "#/components/schemas/AttestationType"
+        evidence:
+          type: string
+          description: Human-readable description or reference to the evidence.
+        actor:
+          type: string
+          description: Wallet or validator that submitted the attestation.
+        status:
+          $ref: "#/components/schemas/AttestationStatus"
+        createdAt:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the attestation was created.
+        meta:
+          type: string
+          description: Optional short label or transaction reference shown in the UI.
+
+    SubmitAttestationRequest:
+      type: object
+      description: Request body for submitting a new attestation.
+      required: [subject, type, evidence]
+      properties:
+        subject:
+          type: string
+          description: Stellar public key the attestation is about.
+        type:
+          $ref: "#/components/schemas/AttestationType"
+        evidence:
+          type: string
+          description: Human-readable description or reference to the evidence.
+
     ActivityItem:
       type: object
       description: A single item in an address activity timeline.
@@ -241,6 +294,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Transaction"
+        nextCursor:
+          type: string
+          description: >
+            Opaque pagination cursor. Include as the `cursor` query parameter
+            in the next request to retrieve the following page. Absent when
+            there are no more results.
+
+    AttestationList:
+      type: object
+      description: Cursor-paginated list of Attestation records.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attestation"
         nextCursor:
           type: string
           description: >
@@ -556,6 +625,69 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /attestations:
+    get:
+      operationId: listAttestations
+      summary: List attestations
+      description: >
+        Returns a cursor-paginated list of attestations, ordered newest-first.
+      tags: [Attestations]
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Paginated attestation list returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttestationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: submitAttestation
+      summary: Submit a new attestation
+      description: >
+        Creates an attestation record for the given subject. Callers may send an
+        Idempotency-Key header so retries of the same submission are deduplicated.
+      tags: [Attestations]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: >
+            Client-generated key that uniquely identifies this submission so
+            retries do not create duplicate attestations.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitAttestationRequest"
+      responses:
+        "200":
+          description: Attestation submitted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attestation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "5XX":

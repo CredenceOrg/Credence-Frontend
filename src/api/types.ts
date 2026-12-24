@@ -37,27 +37,11 @@ export type Transaction = components['schemas']['Transaction']
 export type TransactionList = components['schemas']['TransactionList']
 export type ActivityItem = components['schemas']['ActivityItem']
 export type ActivityList = components['schemas']['ActivityList']
-export type AttestationType = 'identity' | 'peer-vouch' | 'credential'
-export type AttestationStatus = 'accepted' | 'needs-update' | 'in-review'
-export interface Attestation {
-  id: string
-  subject: string
-  type: AttestationType
-  evidence: string
-  actor: string
-  status: AttestationStatus
-  createdAt: string
-  meta?: string
-}
-export interface AttestationList {
-  items: Attestation[]
-  nextCursor?: string
-}
-export interface SubmitAttestationRequest {
-  subject: string
-  type: AttestationType
-  evidence: string
-}
+export type AttestationType = components['schemas']['AttestationType']
+export type AttestationStatus = components['schemas']['AttestationStatus']
+export type Attestation = components['schemas']['Attestation']
+export type AttestationList = components['schemas']['AttestationList']
+export type SubmitAttestationRequest = components['schemas']['SubmitAttestationRequest']
 export type ApiMessageResponse = components['schemas']['ApiMessageResponse']
 export type Tenant = components['schemas']['Tenant']
 

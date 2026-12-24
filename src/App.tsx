@@ -5,6 +5,7 @@ import Layout from './components/Layout'
 import RequireWallet from './components/RequireWallet'
 import RouteErrorPage from './pages/RouteErrorPage'
 import { lazyWithRetry } from './lib/lazyWithRetry'
+import { useTranslation } from 'react-i18next'
 import {
   Home,
   Dashboard,

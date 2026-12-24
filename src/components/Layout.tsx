@@ -29,6 +29,7 @@ import { THEME_CHANNEL_EVENT, getCurrentTheme, getNextTheme } from '../lib/theme
 import { usePwaUpdate } from '../hooks/usePwaUpdate'
 import { useRouteFocus } from '../hooks/useRouteFocus'
 import { useUnlockReminders } from '../hooks/useUnlockReminders'
+import { useStatusChangeFeed } from '../hooks/useStatusChangeFeed'
 import { useProductUpdates } from '../hooks/useProductUpdates'
 import { DOM_EVENTS } from '../events'
 import './Layout.css'
@@ -37,12 +38,21 @@ export default function Layout() {
   const { t } = useTranslation()
   const location = useLocation()
   const { needRefresh, isUpdateDeferred, updateError, applyUpdate } = usePwaUpdate()
+  
+  const themeNames = {
+    light: t('layout.themes.light'),
+    dark: t('layout.themes.dark'),
+  }
 
   useRouteFocus()
 
   // Opt-in background reminders for bonds that unlock soon. Inert unless the
   // user enabled them and granted the Notification permission.
   useUnlockReminders()
+
+  // Diff last-seen bond, transaction and attestation statuses so the user
+  // learns what changed while they were away.
+  useStatusChangeFeed()
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [launcherOpen, setLauncherOpen] = useState(false)
@@ -110,7 +120,7 @@ export default function Layout() {
       applyThemeMode(next)
       // Keep the header ThemeToggle's icon/label in sync.
       window.dispatchEvent(new CustomEvent(THEME_CHANNEL_EVENT, { detail: { theme: next } }))
-      setThemeAnnouncement(`Switched to ${next} mode`)
+      setThemeAnnouncement(t('layout.themeSwitched', { theme: themeNames[next] }))
     },
     [applyThemeMode]
   )
@@ -183,12 +193,12 @@ export default function Layout() {
         <div className="appInstallPrompt">
           <Banner
             severity="info"
-            title="Install Credence"
+            title={t('layout.installPrompt.title')}
             dismissible
             onDismiss={dismissInstallPrompt}
           >
             <p className="appInstallPrompt-copy">
-              Install this app for a faster, more reliable experience on your device.
+              {t('layout.installPrompt.message')}
             </p>
           </Banner>
         </div>
@@ -198,14 +208,14 @@ export default function Layout() {
         <div className="appInstallPrompt">
           <Banner
             severity="info"
-            title="Update available"
-            action={{ label: 'Reload', onClick: () => void applyUpdate() }}
+            title={t('layout.updateBanner.title')}
+            action={{ label: t('layout.updateBanner.reload'), onClick: () => void applyUpdate() }}
           >
             <p>
               {updateError ??
                 (isUpdateDeferred
-                  ? 'The update will reload when your current operation finishes.'
-                  : 'A new version is ready. Reload to use the latest version.')}
+                  ? t('layout.updateBanner.deferred')
+                  : t('layout.updateBanner.ready'))}
             </p>
           </Banner>
         </div>
@@ -227,11 +237,11 @@ export default function Layout() {
                 <ErrorState
                   type={isChunk ? 'network' : 'generic'}
                   severity="danger"
-                  title="Something went wrong"
+                  title={t('layout.routeError.title')}
                   message={
                     isChunk
-                      ? 'Failed to load this section of the app. Try again, or reload the page.'
-                      : 'An unexpected error occurred in this page. You can try again or return to the dashboard.'
+                      ? t('layout.routeError.chunkLoadMessage')
+                      : t('layout.routeError.genericMessage')
                   }
                   ariaLabel="Page error"
                   action={{
@@ -240,7 +250,7 @@ export default function Layout() {
                   }}
                 />
                 <Link to="/dashboard" className="error-fallback-secondary-link" onClick={reset}>
-                  Go to dashboard
+                  {t('layout.routeError.goToDashboard')}
                 </Link>
               </div>
             )

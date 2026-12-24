@@ -1,11 +1,16 @@
 /* ── Portal & backdrop ─────────────────────────────────────────────────────── */
 
-.attestationDrawer__backdrop {
+.attestationDrawer__root {
   position: fixed;
   inset: 0;
   z-index: 1100; /* above MobileNav drawer (1000) and BottomNav (900) */
   display: flex;
   justify-content: flex-end;
+}
+
+.attestationDrawer__backdrop {
+  position: fixed;
+  inset: 0;
   background: var(--credence-backdrop-light);
   animation: attestationDrawer-fade-in var(--credence-motion-duration-fast)
     var(--credence-motion-easing-decelerate);
@@ -147,7 +152,7 @@
 /* ── Mobile (BREAKPOINTS.SM, ≤767px): bottom sheet ───────────────────────────── */
 
 @media (max-width: 767px) {
-  .attestationDrawer__backdrop {
+  .attestationDrawer__root {
     align-items: flex-end;
   }
 

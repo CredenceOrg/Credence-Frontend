@@ -89,7 +89,10 @@ function mockConnecting() {
   } as unknown as ReturnType<typeof WalletContextModule.useWallet>)
 }
 
-function mockConnected(address = TEST_ADDRESS) {
+function mockConnected(
+  address = TEST_ADDRESS,
+  network: 'public' | 'test' | null = 'public'
+) {
   vi.mocked(WalletContextModule.useWallet).mockReturnValue({
     address,
     isConnected: true,
@@ -97,7 +100,7 @@ function mockConnected(address = TEST_ADDRESS) {
     error: null,
     connect: vi.fn(async () => {}),
     disconnect: DEFAULT_DISCONNECT,
-    network: 'public',
+    network,
     connected: true,
     lastReauthTime: Date.now(),
     reauth: vi.fn(async () => true),
@@ -400,7 +403,8 @@ describe('HeaderWallet', () => {
   // -------------------------------------------------------------------------
   describe('AC6 – settings network=test uses testnet explorer URL', () => {
     beforeEach(() => {
-      mockConnected(TEST_ADDRESS)
+      // Wallet reports no network, so the settings network is the fallback.
+      mockConnected(TEST_ADDRESS, null)
       mockSettingsTestnet()
       mockBalanceReady(100)
     })
@@ -431,6 +435,28 @@ describe('HeaderWallet', () => {
 
       const explorerLink = screen.getByRole('menuitem', { name: /view on explorer/i })
       expect(explorerLink).toHaveAttribute('href', expect.stringContaining('/explorer/public/account/'))
+    })
+  })
+
+  // Wallet-reported network takes precedence over the settings network
+  describe('conflicting wallet and settings networks', () => {
+    beforeEach(() => {
+      // Wallet on test, settings on public.
+      mockConnected(TEST_ADDRESS, 'test')
+      mockSettingsPublic()
+      mockBalanceReady(100)
+    })
+
+    it('explorer link follows the wallet network (testnet) when it differs from settings', () => {
+      render(<HeaderWallet />)
+
+      fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
+
+      const explorerLink = screen.getByRole('menuitem', { name: /view on explorer/i })
+      expect(explorerLink).toHaveAttribute(
+        'href',
+        `https://stellar.expert/explorer/testnet/account/${TEST_ADDRESS}`
+      )
     })
   })
 })

@@ -10,6 +10,8 @@ const mockAddToast = vi.fn()
 const mockConnect = vi.fn()
 const mockNavigate = vi.fn()
 const mockApiFetch = vi.fn()
+const mockWithdrawBond = vi.fn()
+const mockAddPendingTransaction = vi.fn()
 
 let mockConnected = true
 
@@ -20,6 +22,23 @@ vi.mock('../api/client', async (importOriginal) => {
     apiFetch: (...args: unknown[]) => mockApiFetch(...args),
   }
 })
+
+vi.mock('../hooks/useBondMutation', () => ({
+  useBondMutation: () => ({
+    withdrawBond: mockWithdrawBond,
+    createBond: vi.fn(),
+    isCreating: false,
+    isWithdrawing: false,
+    createError: null,
+    withdrawError: null,
+  }),
+}))
+
+vi.mock('../hooks/useTransactions', () => ({
+  useTransactions: () => ({
+    addPendingTransaction: mockAddPendingTransaction,
+  }),
+}))
 
 vi.mock('../components/ToastProvider', () => ({
   useToast: () => ({
@@ -60,11 +79,13 @@ vi.mock('../components/ConfirmDialog', () => ({
     title,
     onConfirm,
     onCancel,
+    isSubmitting,
   }: {
     open: boolean
     title: string
-    onConfirm: () => void
+    onConfirm: () => void | Promise<void>
     onCancel: () => void
+    isSubmitting?: boolean
   }) => {
     if (!open) return null
     return (
@@ -73,7 +94,14 @@ vi.mock('../components/ConfirmDialog', () => ({
         <label htmlFor="confirm-input">Type CONFIRM</label>
         <input id="confirm-input" type="text" aria-label="type confirm" />
         <button onClick={onCancel}>Cancel</button>
-        <button onClick={onConfirm}>Withdraw bond</button>
+        <button
+          disabled={isSubmitting}
+          onClick={() => {
+            void Promise.resolve(onConfirm()).catch(() => {})
+          }}
+        >
+          Withdraw bond
+        </button>
       </div>
     )
   },
@@ -129,6 +157,12 @@ describe('BondDetail Page', () => {
     mockConnect.mockClear()
     mockNavigate.mockClear()
     mockApiFetch.mockReset()
+    mockWithdrawBond.mockReset()
+    mockWithdrawBond.mockResolvedValue({
+      ok: true,
+      data: { bondId: 'bond-1', transactionHash: 'abc123hash' },
+    })
+    mockAddPendingTransaction.mockClear()
     // The shared query cache outlives a test; start each one cold.
     clearApiQueryCache()
     mockConnected = true
@@ -281,7 +315,7 @@ describe('BondDetail Page', () => {
     expect(screen.getByRole('dialog', { name: /connect freighter wallet/i })).toBeInTheDocument()
   })
 
-  it('confirm dialog allows confirming withdrawal with correct toast and redirects', async () => {
+  it('confirm dialog submits the withdrawal through useBondMutation and redirects with the real hash', async () => {
     render(
       <MemoryRouter>
         <BondDetail />
@@ -295,11 +329,92 @@ describe('BondDetail Page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Withdraw bond/i }))
 
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/bond')
+    })
+    expect(mockWithdrawBond).toHaveBeenCalledWith({
+      bondId: 'bond-1',
+      expectedAmount: 1000,
+    })
     expect(mockAddToast).toHaveBeenCalledWith(
       'warning',
-      'Bond withdrawn. 200 USDC was slashed per early withdrawal policy.'
+      'Bond withdrawn. 200 USDC was slashed per early withdrawal policy.',
+      { txHash: 'abc123hash', network: 'public' }
     )
-    expect(mockNavigate).toHaveBeenCalledWith('/bond')
+    expect(mockAddPendingTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'withdraw',
+        hash: 'abc123hash',
+        status: 'pending',
+      })
+    )
+  })
+
+  it('keeps the user on the detail page when the wallet rejects the withdrawal', async () => {
+    mockWithdrawBond.mockResolvedValueOnce({
+      ok: false,
+      code: 'rejected',
+      message: '',
+      retryable: false,
+    })
+
+    render(
+      <MemoryRouter>
+        <BondDetail />
+      </MemoryRouter>
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Withdraw$/i }))
+    fireEvent.change(screen.getByRole('textbox', { name: /type confirm/i }), {
+      target: { value: 'CONFIRM' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Withdraw bond/i }))
+
+    await waitFor(() => {
+      expect(mockWithdrawBond).toHaveBeenCalledTimes(1)
+    })
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockAddToast).not.toHaveBeenCalled()
+    expect(mockAddPendingTransaction).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed withdrawal and navigates after the retry succeeds', async () => {
+    mockWithdrawBond.mockResolvedValueOnce({
+      ok: false,
+      code: 'network',
+      message: 'Network error',
+      retryable: true,
+    })
+    mockWithdrawBond.mockResolvedValueOnce({
+      ok: true,
+      data: { bondId: 'bond-1', transactionHash: 'retryhash' },
+    })
+
+    render(
+      <MemoryRouter>
+        <BondDetail />
+      </MemoryRouter>
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Withdraw$/i }))
+    fireEvent.change(screen.getByRole('textbox', { name: /type confirm/i }), {
+      target: { value: 'CONFIRM' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Withdraw bond/i }))
+    await waitFor(() => {
+      expect(mockWithdrawBond).toHaveBeenCalledTimes(1)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /Withdraw bond/i }))
+    await waitFor(() => {
+      expect(mockWithdrawBond).toHaveBeenCalledTimes(2)
+      expect(mockNavigate).toHaveBeenCalledWith('/bond')
+    })
+    expect(mockAddToast).toHaveBeenCalledWith(
+      'warning',
+      'Bond withdrawn. 200 USDC was slashed per early withdrawal policy.',
+      { txHash: 'retryhash', network: 'public' }
+    )
   })
 
   it('renders not-found state for HTTP 404 responses', async () => {

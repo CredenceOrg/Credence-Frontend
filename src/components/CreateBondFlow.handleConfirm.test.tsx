@@ -150,7 +150,12 @@ describe('handleConfirm – success path', () => {
     await user.click(confirmButton())
 
     expect(onComplete).toHaveBeenCalledTimes(1)
-    expect(addToast).toHaveBeenCalledWith('success', 'Bond created successfully.')
+    expect(onComplete).toHaveBeenCalledWith({ amountUsdc: 1000, durationDays: 30 })
+    expect(addToast).toHaveBeenCalledWith(
+      'success',
+      'Bond created successfully.',
+      { txHash: 'abc123', network: 'public' }
+    )
     expectOnStep(1)
     expect(screen.getByPlaceholderText('0')).toHaveValue('')
   })

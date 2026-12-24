@@ -1,211 +1,283 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- test file: intentional wrong-type casts */
-import { vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import Bond from './Bond';
-import ToastProvider from '../components/ToastProvider';
-import { SettingsProvider } from '../context/SettingsContext';
-import * as useBondMutationModule from '../hooks/useBondMutation';
-import * as useWalletModule from '../hooks/useWallet';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { vi, describe, test, expect, beforeEach } from 'vitest'
+import Bond from './Bond'
+import ToastProvider from '../components/ToastProvider'
+import { SettingsProvider } from '../context/SettingsContext'
+import { useBonds } from '../hooks/useBonds'
+import { useBondMutation } from '../hooks/useBondMutation'
+import { useTransactions } from '../hooks/useTransactions'
+import { useWallet } from '../context/WalletContext'
+import type { Bond as ApiBond } from '../api/types'
 
-// Mock the bond mutation hook
+vi.mock('../hooks/useBonds', () => ({
+  useBonds: vi.fn(),
+}))
+
 vi.mock('../hooks/useBondMutation', () => ({
   useBondMutation: vi.fn(),
-}));
+}))
 
-// Mock the wallet hook
-vi.mock('../hooks/useWallet', () => ({
+vi.mock('../hooks/useTransactions', () => ({
+  useTransactions: vi.fn(),
+}))
+
+vi.mock('../context/WalletContext', () => ({
   useWallet: vi.fn(),
-}));
+}))
 
-const mockWithdrawBond = vi.fn();
+const mockWithdrawBond = vi.fn()
+const mockRefetchBonds = vi.fn()
+const mockAddPendingTransaction = vi.fn()
 
-function renderWithProviders(ui = <Bond />) {
+const MOCK_BONDS: ApiBond[] = [
+  {
+    id: '1',
+    borrower: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    amount: '1000.00',
+    asset: 'USDC',
+    status: 'pending',
+    createdAt: '2026-01-01T00:00:00Z',
+    maturesAt: '2099-01-01T00:00:00Z',
+  },
+  {
+    id: '2',
+    borrower: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    amount: '500.00',
+    asset: 'USDC',
+    status: 'active',
+    createdAt: '2026-01-02T00:00:00Z',
+  },
+]
+
+function renderBond() {
   return render(
-    <SettingsProvider>
-      <ToastProvider>{ui}</ToastProvider>
-    </SettingsProvider>
-  );
+    <MemoryRouter initialEntries={['/bond']}>
+      <SettingsProvider>
+        <ToastProvider>
+          <Bond />
+        </ToastProvider>
+      </SettingsProvider>
+    </MemoryRouter>
+  )
+}
+
+async function openWithdrawDialogForBond(amountLabel: string) {
+  const row = screen.getAllByText(amountLabel)[0].closest('li') as HTMLElement
+  const withdrawButton = within(row).getByRole('button', { name: /^withdraw$/i })
+  fireEvent.click(withdrawButton)
+  return screen.findByRole('dialog')
+}
+
+async function confirmWithdraw(dialog: HTMLElement) {
+  const input = within(dialog).getByRole('textbox')
+  fireEvent.change(input, { target: { value: 'CONFIRM' } })
+  const confirmButton = within(dialog).getByRole('button', { name: /withdraw bond/i })
+  fireEvent.click(confirmButton)
+  return confirmButton
+}
+
+async function findToastWithText(pattern: RegExp): Promise<HTMLElement> {
+  const matches = await screen.findAllByText(pattern)
+  const toast = matches.map((node) => node.closest('.toast')).find(Boolean)
+  expect(toast).toBeTruthy()
+  return toast as HTMLElement
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  mockWithdrawBond.mockReset();
-  (useBondMutationModule.useBondMutation as ReturnType<typeof vi.fn>).mockReturnValue({
-    withdrawBond: mockWithdrawBond,
-  });
-  (useWalletModule.useWallet as ReturnType<typeof vi.fn>).mockReturnValue({
-    connected: true,
-    address: 'GABCDEFGHIJKLMNOPQRSTUVWXYZ2345678901234567890',
-    network: 'public',
-  });
-});
+  vi.clearAllMocks()
+  mockWithdrawBond.mockReset()
+  mockRefetchBonds.mockReset().mockResolvedValue(undefined)
+  mockAddPendingTransaction.mockReset()
 
-async function openWithdrawDialogForBond(bondIdLabel: string) {
-  const card =
-    screen.getByText(new RegExp(bondIdLabel, 'i')).closest('[data-testid="bond-card"]') ||
-    screen.getByText(new RegExp(bondIdLabel, 'i')).closest('div');
-  const btn = within(card as HTMLElement).getByRole('button', { name: /^withdraw$/i });
-  fireEvent.click(btn);
-  await screen.findByRole('dialog');
-}
+  vi.mocked(useBonds).mockReturnValue({
+    data: MOCK_BONDS,
+    isLoading: false,
+    error: null,
+    refetch: mockRefetchBonds,
+    hasMore: false,
+    loadMore: vi.fn().mockResolvedValue(undefined),
+    isLoadingMore: false,
+    loadMoreError: null,
+    droppedCount: 0,
+  })
+
+  vi.mocked(useBondMutation).mockReturnValue({
+    withdrawBond: mockWithdrawBond,
+    createBond: vi.fn(),
+    isCreating: false,
+    isWithdrawing: false,
+    createError: null,
+    withdrawError: null,
+  })
+
+  vi.mocked(useTransactions).mockReturnValue({
+    addPendingTransaction: mockAddPendingTransaction,
+  } as ReturnType<typeof useTransactions>)
+
+  vi.mocked(useWallet).mockReturnValue({
+    isConnected: true,
+    address: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    isConnecting: false,
+    error: null,
+    network: 'public',
+  } as unknown as ReturnType<typeof useWallet>)
+})
 
 describe('Bond withdraw flow', () => {
-  test('success: closes dialog, shows toast with mutation hash, returns focus', async () => {
+  test('success: closes dialog, shows toast with the real mutation hash, and returns focus', async () => {
     mockWithdrawBond.mockResolvedValueOnce({
       ok: true,
       data: { bondId: '1', transactionHash: 'abc123' },
-    });
+    })
 
-    renderWithProviders();
-
-    await openWithdrawDialogForBond('1,000 USDC');
-
-    const input = screen.getByLabelText(/confirm phrase/i);
-    fireEvent.change(input, { target: { value: 'CONFIRM' } });
-
-    const confirmBtn = screen.getByRole('button', { name: /withdraw bond/i });
-    fireEvent.click(confirmBtn);
+    renderBond()
+    const dialog = await openWithdrawDialogForBond('1,000 USDC')
+    await confirmWithdraw(dialog)
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
 
-    expect(mockWithdrawBond).toHaveBeenCalledTimes(1);
-    expect(mockWithdrawBond).toHaveBeenCalledWith({ bondId: '1' });
+    expect(mockWithdrawBond).toHaveBeenCalledTimes(1)
+    expect(mockWithdrawBond).toHaveBeenCalledWith({ bondId: '1', expectedAmount: 1000 })
+    expect(mockRefetchBonds).toHaveBeenCalledTimes(1)
+    expect(mockAddPendingTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'withdraw',
+        hash: 'abc123',
+        status: 'pending',
+        amountUsdc: 1000,
+      })
+    )
 
-    const link = await screen.findByRole('link', { name: /view on explorer/i });
-    expect(link.getAttribute('href')).toMatch(/\/tx\/abc123$/);
+    const successToast = await findToastWithText(/Bond withdrawn/i)
+    const link = within(successToast).getByRole('link', { name: /stellar explorer/i })
+    expect(link.getAttribute('href')).toMatch(/\/tx\/abc123$/)
 
-    // Focus returns to the Withdraw button for bond 1
-    const withdrawBtn = screen.getAllByRole('button', { name: /^withdraw$/i })[0];
-    expect(document.activeElement).toBe(withdrawBtn);
-  });
+    const row = screen.getAllByText('1,000 USDC')[0].closest('li') as HTMLElement
+    const withdrawBtn = within(row).getByRole('button', { name: /^withdraw$/i })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(withdrawBtn)
+    })
+  })
 
-  test('rejection: keeps dialog open, shows error, re-enables buttons', async () => {
+  test('rejection: keeps dialog open, shows retryable error, and does not refetch or toast', async () => {
     mockWithdrawBond.mockResolvedValueOnce({
       ok: false,
       code: 'rejected',
+      message: '',
       retryable: false,
-    });
+    })
 
-    renderWithProviders();
+    renderBond()
+    const dialog = await openWithdrawDialogForBond('1,000 USDC')
+    await confirmWithdraw(dialog)
 
-    await openWithdrawDialogForBond('1,000 USDC');
+    expect(await within(dialog).findByText(/Request rejected in Freighter/i)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /retry/i })).toBeInTheDocument()
 
-    const input = screen.getByLabelText(/confirm phrase/i);
-    fireEvent.change(input, { target: { value: 'CONFIRM' } });
+    const confirmAgain = within(dialog).getByRole('button', { name: /withdraw bond/i })
+    expect(confirmAgain).not.toBeDisabled()
+    expect(screen.queryAllByText(/Bond withdrawn/i)).toHaveLength(0)
+    expect(mockRefetchBonds).not.toHaveBeenCalled()
+    expect(mockAddPendingTransaction).not.toHaveBeenCalled()
+  })
 
-    const confirmBtn = screen.getByRole('button', { name: /withdraw bond/i });
-    fireEvent.click(confirmBtn);
-
-    await screen.findByText(/Request rejected in Freighter/i);
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    const confirmAgain = screen.getByRole('button', { name: /withdraw bond/i });
-    expect(confirmAgain).not.toBeDisabled();
-    expect(screen.queryByText(/Bond withdrawn/i)).not.toBeInTheDocument();
-  });
-
-  test('network failure: retry calls withdrawBond again', async () => {
+  test('network failure: retry calls withdrawBond again and completes with the returned hash', async () => {
     mockWithdrawBond.mockResolvedValueOnce({
       ok: false,
-      code: 'unknown',
+      code: 'network',
+      message: 'Network error',
       retryable: true,
-    });
+    })
     mockWithdrawBond.mockResolvedValueOnce({
       ok: true,
-      data: { bondId: '1', transactionHash: 'abc123' },
-    });
+      data: { bondId: '1', transactionHash: 'retryhash' },
+    })
 
-    renderWithProviders();
+    renderBond()
+    const dialog = await openWithdrawDialogForBond('1,000 USDC')
+    await confirmWithdraw(dialog)
 
-    await openWithdrawDialogForBond('1,000 USDC');
-
-    const input = screen.getByLabelText(/confirm phrase/i);
-    fireEvent.change(input, { target: { value: 'CONFIRM' } });
-
-    fireEvent.click(screen.getByRole('button', { name: /withdraw bond/i }));
-
-    const retryBtn = await screen.findByRole('button', { name: /retry/i });
-    fireEvent.click(retryBtn);
+    const retryBtn = await within(dialog).findByRole('button', { name: /retry/i })
+    fireEvent.click(retryBtn)
 
     await waitFor(() => {
-      expect(mockWithdrawBond).toHaveBeenCalledTimes(2);
-    });
-  });
+      expect(mockWithdrawBond).toHaveBeenCalledTimes(2)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    const successToast = await findToastWithText(/Bond withdrawn/i)
+    const link = within(successToast).getByRole('link', { name: /stellar explorer/i })
+    expect(link.getAttribute('href')).toMatch(/\/tx\/retryhash$/)
+  })
 
   test('double-click confirm only calls withdrawBond once', async () => {
-    let resolve: (v: any) => void;
-    const pending = new Promise((r) => {
-      resolve = r;
-    });
-    mockWithdrawBond.mockReturnValue(pending);
+    let resolve!: (value: unknown) => void
+    mockWithdrawBond.mockReturnValue(
+      new Promise((res) => {
+        resolve = res
+      })
+    )
 
-    renderWithProviders();
-
-    await openWithdrawDialogForBond('1,000 USDC');
-
-    const input = screen.getByLabelText(/confirm phrase/i);
-    fireEvent.change(input, { target: { value: 'CONFIRM' } });
-
-    const confirmBtn = screen.getByRole('button', { name: /withdraw bond/i });
-    fireEvent.click(confirmBtn);
-    fireEvent.click(confirmBtn);
+    renderBond()
+    const dialog = await openWithdrawDialogForBond('1,000 USDC')
+    const input = within(dialog).getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'CONFIRM' } })
+    const confirmBtn = within(dialog).getByRole('button', { name: /withdraw bond/i })
+    fireEvent.click(confirmBtn)
+    fireEvent.click(confirmBtn)
 
     await waitFor(() => {
-      expect(mockWithdrawBond).toHaveBeenCalledTimes(1);
-    });
+      expect(mockWithdrawBond).toHaveBeenCalledTimes(1)
+    })
 
-    resolve!({ ok: true, data: { bondId: '1', transactionHash: 'abc123' } });
-  });
+    resolve({ ok: true, data: { bondId: '1', transactionHash: 'abc123' } })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
 
   test('after success, opening another bond dialog has enabled buttons', async () => {
     mockWithdrawBond.mockResolvedValueOnce({
       ok: true,
       data: { bondId: '1', transactionHash: 'abc123' },
-    });
+    })
 
-    renderWithProviders();
-
-    await openWithdrawDialogForBond('1,000 USDC');
-
-    const input = screen.getByLabelText(/confirm phrase/i);
-    fireEvent.change(input, { target: { value: 'CONFIRM' } });
-    fireEvent.click(screen.getByRole('button', { name: /withdraw bond/i }));
+    renderBond()
+    const dialog = await openWithdrawDialogForBond('1,000 USDC')
+    await confirmWithdraw(dialog)
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
 
-    // Open dialog for another bond
-    await openWithdrawDialogForBond('500 USDC');
+    const secondDialog = await openWithdrawDialogForBond('500 USDC')
+    const cancelBtn = within(secondDialog).getByRole('button', { name: /^cancel$/i })
+    expect(cancelBtn).not.toBeDisabled()
 
-    const cancelBtn = screen.getByRole('button', { name: /^cancel$/i });
-    expect(cancelBtn).not.toBeDisabled();
+    fireEvent.change(within(secondDialog).getByRole('textbox'), { target: { value: 'CONFIRM' } })
+    const confirmBtn = within(secondDialog).getByRole('button', { name: /withdraw bond/i })
+    expect(confirmBtn).not.toBeDisabled()
+    expect(confirmBtn.textContent).toMatch(/withdraw bond/i)
+  })
 
-    const confirmBtn = screen.getByRole('button', { name: /withdraw bond/i });
-    expect(confirmBtn).not.toBeDisabled();
-    // Not busy = not showing loading text
-    expect(confirmBtn.textContent).toMatch(/withdraw bond/i);
-  });
-
-  test('toast never contains the hard-coded hash', async () => {
+  test('toast shows the returned hash instead of any hard-coded literal', async () => {
     mockWithdrawBond.mockResolvedValueOnce({
       ok: true,
       data: { bondId: '1', transactionHash: 'abc123' },
-    });
+    })
 
-    renderWithProviders();
+    renderBond()
+    const dialog = await openWithdrawDialogForBond('1,000 USDC')
+    await confirmWithdraw(dialog)
 
-    await openWithdrawDialogForBond('1,000 USDC');
-
-    const input = screen.getByLabelText(/confirm phrase/i);
-    fireEvent.change(input, { target: { value: 'CONFIRM' } });
-    fireEvent.click(screen.getByRole('button', { name: /withdraw bond/i }));
-
-    await screen.findByText(/Bond withdrawn/i);
-
-    const toastContainer = screen.getByText(/Bond withdrawn/i).closest('[data-testid="toast"]') || document.body;
-    expect(toastContainer.textContent).not.toContain('b2c3d4e5f6a1');
-  });
-});
+    const successToast = await findToastWithText(/Bond withdrawn/i)
+    expect(successToast.textContent).toContain('Bond withdrawn')
+    expect(successToast.querySelector('a')?.getAttribute('href')).toMatch(/\/tx\/abc123$/)
+  })
+})

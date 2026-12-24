@@ -8,11 +8,21 @@ import {
   getBond,
   getTrustScore,
   getTrustScoreHistory,
+  listAttestations,
   listBonds,
   listTransactions,
+  submitAttestation,
   updateSettings,
 } from './operations'
-import type { Bond, BondList, TransactionList, TrustScore, TrustScoreHistory } from './types'
+import type {
+  Attestation,
+  AttestationList,
+  Bond,
+  BondList,
+  TransactionList,
+  TrustScore,
+  TrustScoreHistory,
+} from './types'
 
 vi.mock('./client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./client')>()
@@ -195,6 +205,70 @@ describe('typed API operation wrappers', () => {
       expect(result).toEqual(bond)
       expect(apiFetchMock).toHaveBeenCalledWith(`/bonds/${encodeURIComponent('bond/42?evil=1')}`, {
         signal: controller.signal,
+      })
+    })
+  })
+
+  describe('listAttestations', () => {
+    it('calls /attestations without a query string when no params are provided', async () => {
+      const list: AttestationList = { items: [] }
+      apiFetchMock.mockResolvedValueOnce(list)
+
+      const result = await listAttestations()
+
+      expect(result).toEqual(list)
+      expect(apiFetchMock).toHaveBeenCalledWith('/attestations', undefined)
+    })
+
+    it('encodes limit and cursor query params and omits undefined or empty values', async () => {
+      const list: AttestationList = { items: [], nextCursor: 'next-1' }
+      apiFetchMock.mockResolvedValueOnce(list).mockResolvedValueOnce(list)
+
+      await listAttestations({ limit: 100, cursor: undefined })
+      expect(apiFetchMock).toHaveBeenNthCalledWith(1, '/attestations?limit=100', undefined)
+
+      await listAttestations({ limit: 100, cursor: 'cur+1/2=3' }, { identityEpoch: 7 })
+      expect(apiFetchMock).toHaveBeenNthCalledWith(
+        2,
+        '/attestations?limit=100&cursor=cur%2B1%2F2%3D3',
+        { identityEpoch: 7 }
+      )
+
+      await listAttestations({ limit: 50, cursor: '' })
+      expect(apiFetchMock).toHaveBeenNthCalledWith(3, '/attestations?limit=50', undefined)
+    })
+  })
+
+  describe('submitAttestation', () => {
+    it('sends POST /attestations with the typed body and forwards the idempotency key', async () => {
+      const created: Attestation = {
+        id: 'att-1',
+        subject: 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWNA',
+        type: 'identity',
+        evidence: 'Proof document hash',
+        actor: 'Validator Node 12',
+        status: 'accepted',
+        createdAt: '2026-06-29T10:00:00Z',
+      }
+      apiFetchMock.mockResolvedValueOnce(created)
+      const controller = new AbortController()
+      const body = {
+        subject: created.subject,
+        type: 'identity' as const,
+        evidence: created.evidence,
+      }
+
+      const result = await submitAttestation(body, {
+        idempotencyKey: 'att-key-1',
+        signal: controller.signal,
+      })
+
+      expect(result).toEqual(created)
+      expect(apiFetchMock).toHaveBeenCalledWith('/attestations', {
+        idempotencyKey: 'att-key-1',
+        signal: controller.signal,
+        method: 'POST',
+        body,
       })
     })
   })

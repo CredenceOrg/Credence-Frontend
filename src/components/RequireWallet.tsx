@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useWallet } from '../context/WalletContext'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Layout route guard for private wallet-gated routes.
@@ -13,11 +14,12 @@ import { useWallet } from '../context/WalletContext'
 export default function RequireWallet() {
   const { isConnected, isRestoring } = useWallet()
   const location = useLocation()
+  const { t } = useTranslation()
 
   if (isRestoring) {
     return (
       <div role="status" aria-live="polite">
-        Restoring wallet session...
+        {t('common.restoringWalletSession')}
       </div>
     )
   }

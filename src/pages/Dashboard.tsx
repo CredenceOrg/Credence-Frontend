@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import ActionCard from '../components/ActionCard'
@@ -69,6 +69,7 @@ export default function Dashboard() {
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [onboardingCompleted, setOnboardingCompleted] = useState(false)
   const [widgetAnnouncement, setWidgetAnnouncement] = useState('')
+  const tourTitleRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     if (!connected) return
@@ -91,6 +92,12 @@ export default function Dashboard() {
     setShowOnboarding(true)
   }, [connected])
 
+  // Move focus to the tour heading when the tour opens and after each step change
+  const tourVisible = connected && !isConnecting && showOnboarding && !onboardingCompleted
+  useEffect(() => {
+    if (tourVisible) tourTitleRef.current?.focus()
+  }, [tourVisible, onboardingStep])
+
   const showTrustScore = !widgetParam || widgetParam === 'trust-score'
   const showActiveBonds = !widgetParam || widgetParam === 'active-bonds'
   const showRecentActivity = !widgetParam || widgetParam === 'recent-activity'
@@ -104,8 +111,13 @@ export default function Dashboard() {
     setOnboardingCompleted(true)
     setShowOnboarding(false)
     // Focus the first widget heading when tour completes/skips
-    const firstWidgetHeading = document.querySelector('.dashboard__widget:first-child h2')
-    if (firstWidgetHeading) firstWidgetHeading.focus()
+    const firstWidgetHeading = document.querySelector<HTMLElement>(
+      '.dashboard__widget:first-child h2'
+    )
+    if (firstWidgetHeading) {
+      firstWidgetHeading.tabIndex = -1
+      firstWidgetHeading.focus()
+    }
   }
 
   const skipOnboarding = () => {
@@ -434,19 +446,19 @@ export default function Dashboard() {
               role="dialog"
               onKeyDown={(e) => e.key === 'Escape' && skipOnboarding()}
             >
-              <div className="dashboard__onboardingHeader"
-                tabIndex={-1}
-                id="dashboard-tour-title"
-              >
+              <div className="dashboard__onboardingHeader">
                 <div>
                   <p className="dashboard__onboardingEyebrow">{t('dashboard.tour.eyebrow')}</p>
                   <h2
+                    id="dashboard-tour-title"
                     className="dashboard__onboardingTitle"
+                    tabIndex={-1}
+                    ref={tourTitleRef}
                   >
                     {t(`dashboard.onboarding.${currentOnboardingStep.key}.title`)}
                   </h2>
                 </div>
-                <span className="dashboard__onboardingProgress">
+                <span className="dashboard__onboardingProgress" role="status" aria-live="polite">
                   {t('dashboard.tour.progress', { current: onboardingStep + 1, total: onboardingSteps.length })}
                 </span>
               </div>
@@ -473,12 +485,6 @@ export default function Dashboard() {
               </div>
             </section>
           )}
-          useEffect(() => {
-            const titleRef = useRef<HTMLHeadingElement>(null)
-            useEffect(() => {
-              if (titleRef.current) titleRef.current.focus()
-            }, [onboardingStep])
-          }, [showOnboarding])
 
           <div className="dashboard__grid">
             {orderedWidgets.map((widget) => (

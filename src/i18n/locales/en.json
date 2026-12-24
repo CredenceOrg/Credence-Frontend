@@ -140,7 +140,8 @@
       "eyebrow": "Quick tour",
       "ariaLabel": "Dashboard tour",
       "skip": "Skip tour",
-      "finish": "Finish tour"
+      "finish": "Finish tour",
+      "progress": "Step {{current}} of {{total}}"
     },
     "createBond": "Create bond",
     "createBondDescription": "Lock more USDC into reputation bonds.",
@@ -753,7 +754,20 @@
     "network": "Network error",
     "backend": "Backend error",
     "validation": "Validation error",
-    "generic": "An error occurred"
+    "generic": "An error occurred",
+    "boundary": {
+      "somethingWentWrong": "Something went wrong",
+      "terminalMessage": "The app hit an unexpected error and couldn't recover on its own. Reload the page or head back to the home page.",
+      "chunkExhaustedMessage": "Failed to load this application resource. Please reload the page or head back to the home page.",
+      "retryMessage": "The app hit an unexpected error and couldn't recover on its own. Try again, and if it persists, head back to the home page.",
+      "technicalDetails": "Technical details",
+      "copyErrorId": "Copy error ID",
+      "copied": "Copied",
+      "errorIdLabel": "Error ID:",
+      "goToHomePage": "Go to home page",
+      "reloadPage": "Reload page",
+      "tryAgain": "Try again"
+    }
   },
   "notifications": {
     "unlockReminder": {
@@ -769,7 +783,16 @@
     "clear": "Clear",
     "empty": "No notifications yet.",
     "suppressedQuietHours": "Quiet hours",
-    "unread": "Unread"
+    "unread": "Unread",
+    "unreadCount_one": "{{count}} unread notification",
+    "unreadCount_other": "{{count}} unread notifications",
+    "statusChange": {
+      "bondMatured": "One of your bonds matured while you were away.",
+      "bondStatus": "Bond {{bondId}} is now {{status}}.",
+      "transactionStatus": "Transaction {{transactionId}} is now {{status}}.",
+      "attestationStatus": "An attestation is now {{status}}.",
+      "summary": "{{count}} updates happened since your last visit."
+    }
   },
   "notFound": {
     "documentTitle": "Page Not Found",
@@ -781,6 +804,13 @@
     "quickNavigation": "Quick Navigation"
   },
   "actionLauncher": {
+    "title": "Command launcher",
+    "description": "Navigate instantly with fuzzy search.",
+    "close": "Close command launcher",
+    "searchLabel": "Search actions",
+    "searchPlaceholder": "Search pages, paste a G… address, tx hash, or bond ID…",
+    "resultsLabel": "Command launcher results",
+    "noMatchingActions": "No matching actions",
     "lookup": {
       "sectionLookup": "Lookup",
       "sectionRecentLookups": "Recent lookups",
@@ -793,6 +823,12 @@
       "bondDescription": "View bond details",
       "recentTrustDescription": "Recent trust lookup"
     }
+  },
+  "mobileNav": {
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "drawerLabel": "Mobile navigation",
+    "errorFallback": "Navigation error — tap to retry"
   },
   "networkIndicator": {
     "active": "Active network: {{network}}",
@@ -815,7 +851,13 @@
       "hint": "Stellar public key format (56 characters, starts with G)",
       "valid": "Valid Stellar address",
       "recognized": "Recognized:",
-      "count": "{{count}} / {{max}} characters"
+      "count": "{{count}} / {{max}} characters",
+      "saveLabel": "Save to address book",
+      "save": "Save",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "labelRequired": "Label is required",
+      "labelPlaceholder": "Give this address a name"
     },
     "amount": {
       "overBalance": "Amount exceeds available balance.",

@@ -182,15 +182,18 @@ export function readApiRateLimitOverrides(env: {
   VITE_API_RATE_LIMIT_MAX?: unknown
   VITE_API_RATE_LIMIT_WINDOW_MS?: unknown
   VITE_API_RATE_LIMIT_ENABLED?: unknown
+  VITE_API_RETRY_AFTER_MAX_MS?: unknown
 }): {
   maxRequests: number | null
   windowMs: number | null
   enabled: boolean | null
+  retryAfterMaxMs: number | null
 } {
   const max = readPositiveNumber(env.VITE_API_RATE_LIMIT_MAX)
   const window = readPositiveNumber(env.VITE_API_RATE_LIMIT_WINDOW_MS)
   const enabled = readBoolean(env.VITE_API_RATE_LIMIT_ENABLED)
-  return { maxRequests: max, windowMs: window, enabled }
+  const retryAfterMaxMs = readPositiveNumber(env.VITE_API_RETRY_AFTER_MAX_MS)
+  return { maxRequests: max, windowMs: window, enabled, retryAfterMaxMs }
 }
 
 /**
@@ -201,21 +204,28 @@ export function readApiRateLimitOverrides(env: {
  * values fall back to the default window so the caller always receives a
  * usable positive duration.
  */
-export function retryAfterMsFromResponse(
+export const MAX_RETRY_AFTER_MS = 5 * 60_000 // 5 minutes
+
+/**
+ * Resolves a server's `Retry-After` header to milliseconds.
+ * Clamps the parsed duration to maxMs (defaults to MAX_RETRY_AFTER_MS = 5 min).
+ * Accepts an optional third parameter maxMs for callers that want a different cap.
+ */ export function retryAfterMsFromResponse(
   response: Pick<Response, 'headers'>,
-  now: number = Date.now()
+  now: number = Date.now(),
+  maxMs: number = MAX_RETRY_AFTER_MS
 ): number {
   const raw = response.headers.get('Retry-After')
   if (!raw) return DEFAULT_API_RATE_LIMIT.windowMs
 
   const seconds = Number(raw)
   if (Number.isFinite(seconds) && seconds >= 0) {
-    return Math.max(0, seconds * 1000)
+    return Math.min(Math.max(0, seconds * 1000), maxMs)
   }
 
   const dateMs = Date.parse(raw)
   if (Number.isNaN(dateMs)) return DEFAULT_API_RATE_LIMIT.windowMs
-  return Math.max(0, dateMs - now)
+  return Math.min(Math.max(0, dateMs - now), maxMs)
 }
 
 function readPositiveNumber(value: unknown): number | null {

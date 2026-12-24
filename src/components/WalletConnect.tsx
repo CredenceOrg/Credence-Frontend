@@ -11,6 +11,7 @@ import Button from './Button'
 import useCopyToClipboard from '../hooks/useCopyToClipboard'
 import { setRef } from '../hooks/useForwardRef'
 import { formatAddressForDisplay } from '../lib/stellar'
+import { explorerUrl } from '../lib/explorerUrl'
 import './WalletConnect.css'
 
 /** Spec-only demo address — no Freighter / SDK calls (issue #832 UI/UX scope). */
@@ -35,11 +36,6 @@ export interface WalletConnectProps {
   /** Optional ref merged onto the active connect/menu trigger button. */
   triggerRef?: Ref<HTMLButtonElement>
   className?: string
-}
-
-function explorerAccountUrl(network: 'public' | 'test', address: string): string {
-  const path = network === 'test' ? 'testnet' : 'public'
-  return `https://stellar.expert/explorer/${path}/account/${encodeURIComponent(address)}`
 }
 
 /** Deterministic pastel hue from an address — jazzicon stand-in without new deps. */
@@ -289,7 +285,7 @@ export default function WalletConnect({
           <a
             role="menuitem"
             className="walletConnect__menuItem"
-            href={explorerAccountUrl(network, address)}
+            href={explorerUrl(network, address, 'address')}
             target="_blank"
             rel="noopener noreferrer"
             onClick={closeMenu}

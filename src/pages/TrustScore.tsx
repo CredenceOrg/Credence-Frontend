@@ -10,6 +10,7 @@ import Disclaimer from '../components/Disclaimer'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
 import AddressInput from '../components/AddressInput'
+import AddressDisplay from '../components/AddressDisplay'
 import ConnectGate from '../components/ConnectGate'
 import TierLadder from '../components/TierLadder'
 import TrustGauge from '../components/TrustGauge'
@@ -35,20 +36,6 @@ import { addRecentLookup, removeRecentLookup, sanitizeRecentLookups } from '../l
 export interface RecentLookupItem {
   address: string
   timestamp: number
-}
-
-function formatAddress(addr: string, addressDisplay: string, walletAddress?: string): string {
-  if (addressDisplay === 'full') {
-    return addr
-  }
-  if (addressDisplay === 'friendly') {
-    if (walletAddress && addr.toLowerCase() === walletAddress.toLowerCase()) {
-      return 'My Wallet'
-    }
-    return truncateAddress(addr)
-  }
-  // Default is 'short'
-  return truncateAddress(addr)
 }
 
 function trustScoreErrorType(error: ApiError): 'network' | 'backend' | 'validation' | 'generic' {
@@ -326,9 +313,7 @@ export default function TrustScore() {
               </div>
 
               <div className="trustScore__heroFooter">
-                <span className="trustScore__heroFooterItem">
-                  {formatAddress(data.address, addressDisplay, walletAddress)}
-                </span>
+                <AddressDisplay address={data.address} showCopyButton={false} />
                 <span className="trustScore__heroFooterSep" aria-hidden="true">
                   &middot;
                 </span>
@@ -404,8 +389,6 @@ export default function TrustScore() {
                 </div>
                 <ul className="trustScore__recentList" aria-labelledby="recent-lookups-heading">
                   {safeHistory.map((item: RecentLookupItem, index: number) => {
-                    const displayLabel = formatAddress(item.address, addressDisplay, walletAddress)
-                    const truncatedAddress = truncateAddress(item.address)
                     return (
                       <li key={item.address} className="trustScore__recentListItem">
                         <button
@@ -419,10 +402,10 @@ export default function TrustScore() {
                           type="button"
                           className="trustScore__recentItemBtn"
                           onClick={() => handleSelectRecent(item)}
-                          aria-label={`Look up address ${displayLabel}`}
+                          aria-label={`Look up address ${item.address}`}
                           disabled={!isConnected}
                         >
-                          {displayLabel}
+                          <AddressDisplay address={item.address} showCopyButton={false} />
                         </button>
                         <button
                           type="button"
@@ -435,7 +418,7 @@ export default function TrustScore() {
                               addToast('danger', 'Could not copy address. Please copy it manually.')
                             }
                           }}
-                          aria-label={copied ? 'Copied' : `Copy address ${displayLabel}`}
+                          aria-label={copied ? 'Copied' : `Copy address ${item.address}`}
                           disabled={!isConnected}
                         >
                           {copied ? (

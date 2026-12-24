@@ -225,12 +225,18 @@ export default function AddressInput({
 }: AddressInputProps) {
   const { t } = useTranslation()
   const { addressDisplay } = useSettings()
-  const { entries: addressBookEntries } = useAddressBook()
+  const { entries: addressBookEntries, addEntry } = useAddressBook()
+  
+  // For detecting if the address is already saved
+  const getLabelForAddress = (addr: string): string | undefined => {
+    return addressBookEntries.find((e) => e.address === addr)?.label
+  }
 
   const wrapperRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const toggleButtonRef = useRef<HTMLButtonElement>(null)
   const comboboxInputRef = useRef<HTMLInputElement>(null)
+  const labelInputRef = useRef<HTMLInputElement>(null)
 
   const [focused, setFocused] = useState(false)
   const [attempted, setAttempted] = useState(false)
@@ -241,6 +247,12 @@ export default function AddressInput({
   const [filterQuery, setFilterQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const [scannerOpen, setScannerOpen] = useState(false)
+
+  // Save flow state
+  const [saveMode, setSaveMode] = useState(false)
+  const [saveLabel, setSaveLabel] = useState('')
+  const [saveError, setSaveError] = useState<string | undefined>(undefined)
+  const [isSaving, setIsSaving] = useState(false)
 
   const hasAddressBook = addressBookEntries.length > 0
   const listboxId = `${id}-address-book-listbox`
@@ -269,6 +281,13 @@ export default function AddressInput({
     }
   }, [pickerOpen])
 
+  // Focus label input when save mode is activated
+  useEffect(() => {
+    if (saveMode && labelInputRef.current) {
+      labelInputRef.current.focus()
+    }
+  }, [saveMode])
+
   // Close picker on outside click
   useEffect(() => {
     if (!pickerOpen) return
@@ -286,6 +305,10 @@ export default function AddressInput({
   const looksLikeFormatValid = /^G[A-Z0-9]{55}$/.test(value)
   const showError = attempted && !isValid && !isEmpty
   const showSuccess = attempted && isValid && !sanitizationError
+
+  // Check if address is already in address book
+  const existingLabel = getLabelForAddress(value)
+  const canSave = showSuccess && !existingLabel
 
   // Notify parent of validation state change
   useEffect(() => {
@@ -393,6 +416,9 @@ export default function AddressInput({
     setAttempted(true)
     setPickerOpen(false)
     setFilterQuery('')
+    setSaveMode(false)
+    setSaveLabel('')
+    setSaveError(undefined)
     inputRef.current?.focus()
   }
 
@@ -405,6 +431,55 @@ export default function AddressInput({
       }
       return next
     })
+  }
+
+  const handleSaveLabel = async () => {
+    if (!saveLabel.trim()) {
+      setSaveError(t('forms.address.labelRequired'))
+      return
+    }
+
+    if (!isValid || !value) {
+      setSaveError('Invalid address')
+      return
+    }
+
+    setIsSaving(true)
+    setSaveError(undefined)
+
+    try {
+      const result = addEntry(saveLabel.trim(), value)
+      if (result.ok) {
+        // Success: reset save mode
+        setSaveMode(false)
+        setSaveLabel('')
+        setSaveError(undefined)
+        inputRef.current?.focus()
+      } else {
+        setSaveError(result.error)
+      }
+    } catch (err) {
+      setSaveError('Failed to save address')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleCancelSave = () => {
+    setSaveMode(false)
+    setSaveLabel('')
+    setSaveError(undefined)
+    inputRef.current?.focus()
+  }
+
+  const handleSaveLabelKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      void handleSaveLabel()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      handleCancelSave()
+    }
   }
 
   const handleComboboxKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -448,6 +523,8 @@ export default function AddressInput({
   const hint = t('forms.address.hint')
   // Visual + FormField success only when format is valid and no external/sanitization error.
   const successMessage = !error && showSuccess ? t('forms.address.valid') : undefined
+  const isDisabledField = disabled || isLoading
+
 
   const activeOptionId =
     pickerOpen && filteredEntries[activeIndex]
@@ -470,7 +547,7 @@ export default function AddressInput({
           onPaste={handleNativePaste}
           onBlur={handleBlur}
           onFocus={handleFocus}
-          disabled={isDisabled}
+          disabled={isDisabledField}
           handlePaste={handlePaste}
           focused={focused}
           showError={Boolean(error)}
@@ -547,13 +624,70 @@ export default function AddressInput({
         </div>
       )}
 
-      {/* Address echo display when valid */}
+      {/* Address echo display when valid or save affordance */}
       {showSuccess && value && (
         <div className="address-input-echo">
-          <span className="address-input-echo-label">{t('forms.address.recognized')}</span>
-          <code className="address-input-echo-value">
-            {formatAddressForDisplay(value, addressDisplay as AddressDisplayMode)}
-          </code>
+          {!saveMode ? (
+            <>
+              <div className="address-input-echo-content">
+                <span className="address-input-echo-label">{t('forms.address.recognized')}</span>
+                <code className="address-input-echo-value">
+                  {formatAddressForDisplay(value, addressDisplay as AddressDisplayMode)}
+                </code>
+              </div>
+              {canSave && (
+                <button
+                  type="button"
+                  onClick={() => setSaveMode(true)}
+                  className="address-input-save-button"
+                  disabled={isSaving}
+                  aria-label={t('forms.address.saveLabel')}
+                >
+                  {t('forms.address.save')}
+                </button>
+              )}
+            </>
+          ) : (
+            <div className="address-input-save-form">
+              <input
+                ref={labelInputRef}
+                type="text"
+                value={saveLabel}
+                onChange={(e) => {
+                  setSaveLabel(e.target.value)
+                  if (saveError) setSaveError(undefined)
+                }}
+                onKeyDown={handleSaveLabelKeyDown}
+                placeholder={t('forms.address.labelPlaceholder')}
+                className="address-input-label-input"
+                disabled={isSaving}
+                maxLength={64}
+              />
+              <button
+                type="button"
+                onClick={handleCancelSave}
+                className="address-input-save-cancel"
+                disabled={isSaving}
+                aria-label={t('forms.address.cancel')}
+              >
+                {t('forms.address.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveLabel()}
+                className="address-input-save-submit"
+                disabled={isSaving || !saveLabel.trim()}
+                aria-label={t('forms.address.save')}
+              >
+                {isSaving ? t('forms.address.saving') : t('forms.address.save')}
+              </button>
+              {saveError && (
+                <span className="address-input-save-error" role="alert">
+                  {saveError}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
 

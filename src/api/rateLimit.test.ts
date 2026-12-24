@@ -260,6 +260,55 @@ describe('retryAfterMsFromResponse', () => {
       DEFAULT_API_RATE_LIMIT.windowMs
     )
   })
+
+  it('clamps delta-seconds to maxMs', () => {
+    const response = withHeader('31536000') // 1 year in seconds
+    const result = retryAfterMsFromResponse(response)
+    // Should be capped at 5 minutes
+    expect(result).toBeLessThanOrEqual(5 * 60_000)
+    expect(result).toBeGreaterThanOrEqual(0)
+  })
+
+  it('clamps HTTP-date far in the future to maxMs', () => {
+    const response = withHeader('Wed, 21 Oct 2030 07:28:00 GMT')
+    const now = Date.parse('2026-10-21T07:27:30Z')
+    const result = retryAfterMsFromResponse(response, now)
+    // Should be capped at 5 minutes
+    expect(result).toBeLessThanOrEqual(5 * 60_000)
+    expect(result).toBeGreaterThanOrEqual(0)
+  })
+
+  it('uses exact cap value when at the boundary', () => {
+    // Test with a value exactly at the cap (5 min = 300000ms)
+    const response = withHeader('300') // 300 seconds = 300000ms
+    const result = retryAfterMsFromResponse(response)
+    expect(result).toBe(300_000)
+  })
+
+  it('readApiRateLimitOverrides includes retryAfterMaxMs', () => {
+    expect(
+      readApiRateLimitOverrides({
+        VITE_API_RATE_LIMIT_MAX: '30',
+        VITE_API_RATE_LIMIT_WINDOW_MS: '1500',
+        VITE_API_RATE_LIMIT_ENABLED: 'false',
+        VITE_API_RETRY_AFTER_MAX_MS: '120000',
+      })
+    ).toEqual({
+      maxRequests: 30,
+      windowMs: 1500,
+      enabled: false,
+      retryAfterMaxMs: 120000,
+    })
+  })
+
+  it('readApiRateLimitOverrides defaults retryAfterMaxMs when not set', () => {
+    expect(readApiRateLimitOverrides({})).toEqual({
+      maxRequests: null,
+      windowMs: null,
+      enabled: null,
+      retryAfterMaxMs: null,
+    })
+  })
 })
 
 describe('readApiRateLimitOverrides', () => {

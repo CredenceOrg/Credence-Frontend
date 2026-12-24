@@ -223,6 +223,7 @@ export default function ActionLauncher({
         return
       }
       if (item.action === 'open-whats-new') {
+        onOpenWhatsNew?.()
         return
       }
       if (item.href) {
@@ -233,7 +234,7 @@ export default function ActionLauncher({
         navigate(item.to)
       }
     },
-    [navigate, onClose, onOpenKeyboardShortcuts, updateRecent]
+    [navigate, onClose, onOpenKeyboardShortcuts, onOpenWhatsNew, updateRecent]
   )
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -269,17 +270,17 @@ export default function ActionLauncher({
         <header className="action-launcher__header">
           <div>
             <h2 id={titleId} className="action-launcher__title">
-              Command launcher
+              {t('actionLauncher.title')}
             </h2>
             <p id={descId} className="action-launcher__description">
-              Navigate instantly with fuzzy search.
+              {t('actionLauncher.description')}
             </p>
           </div>
           <Button
             type="button"
             variant="ghost"
             className="action-launcher__close"
-            aria-label="Close command launcher"
+            aria-label={t('actionLauncher.close')}
             onClick={onClose}
           >
             <span aria-hidden="true">×</span>
@@ -288,7 +289,7 @@ export default function ActionLauncher({
 
         <div className="action-launcher__body">
           <label htmlFor="action-launcher-search" className="sr-only">
-            Search actions
+            {t('actionLauncher.searchLabel')}
           </label>
           <input
             ref={inputRef}
@@ -301,7 +302,7 @@ export default function ActionLauncher({
               setActiveIndex(0)
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Search pages, paste a G… address, tx hash, or bond ID…"
+            placeholder={t('actionLauncher.searchPlaceholder')}
             className="action-launcher__input"
           />
 
@@ -312,7 +313,7 @@ export default function ActionLauncher({
                 itemHeight={72}
                 height={360}
                 role="listbox"
-                ariaLabel="Command launcher results"
+                ariaLabel={t('actionLauncher.resultsLabel')}
                 className="action-launcher__list"
                 containerClassName="action-launcher__list-container"
                 getKey={(row) => row.id}
@@ -341,10 +342,12 @@ export default function ActionLauncher({
                     </div>
                   )
                 }}
-                emptyMessage={<p className="action-launcher__empty">No matching actions</p>}
+                emptyMessage={
+                  <p className="action-launcher__empty">{t('actionLauncher.noMatchingActions')}</p>
+                }
               />
             ) : (
-              <p className="action-launcher__empty">No matching actions</p>
+              <p className="action-launcher__empty">{t('actionLauncher.noMatchingActions')}</p>
             )}
           </section>
         </div>

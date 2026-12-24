@@ -21,6 +21,8 @@ import { DOM_EVENTS } from '../../events'
  *  - The error is diagnosable via the data-error-boundary attribute and console log.
  */
 function MobileNavFallback({ error, reset }: { error: Error; reset: () => void }) {
+  const { t } = useTranslation()
+
   useEffect(() => {
     // Restore body overflow in case the drawer was open when the error occurred.
     try {
@@ -36,7 +38,7 @@ function MobileNavFallback({ error, reset }: { error: Error; reset: () => void }
     <button
       type="button"
       className="mobileNav-hamburger"
-      aria-label="Navigation error — tap to retry"
+      aria-label={t('mobileNav.errorFallback')}
       data-error-boundary="mobilenav"
       onClick={reset}
     >
@@ -48,7 +50,7 @@ function MobileNavFallback({ error, reset }: { error: Error; reset: () => void }
           strokeLinecap="round"
         />
       </svg>
-      <span className="sr-only">Navigation error — tap to retry</span>
+      <span className="sr-only">{t('mobileNav.errorFallback')}</span>
     </button>
   )
 }
@@ -146,7 +148,7 @@ function MobileNavInner() {
         ref={hamburgerRef}
         type="button"
         className="mobileNav-hamburger"
-        aria-label="Open navigation menu"
+        aria-label={t('mobileNav.openMenu')}
         aria-expanded={isOpen}
         aria-controls="mobile-nav-drawer"
         onClick={() => setIsOpen(true)}
@@ -159,7 +161,7 @@ function MobileNavInner() {
             strokeLinecap="round"
           />
         </svg>
-        <span className="sr-only">Open navigation menu</span>
+        <span className="sr-only">{t('mobileNav.openMenu')}</span>
       </button>
 
       {isOpen && <div className="mobileNav-backdrop" onClick={close} aria-hidden="true" />}
@@ -168,7 +170,7 @@ function MobileNavInner() {
         ref={drawerRef}
         id="mobile-nav-drawer"
         className={`mobileNav-drawer${isOpen ? ' mobileNav-drawer--open' : ''}`}
-        aria-label="Mobile navigation"
+        aria-label={t('mobileNav.drawerLabel')}
         aria-hidden={!isOpen}
         role="dialog"
         aria-modal="true"
@@ -179,7 +181,7 @@ function MobileNavInner() {
             ref={closeButtonRef}
             type="button"
             className="mobileNav-close"
-            aria-label="Close navigation menu"
+            aria-label={t('mobileNav.closeMenu')}
             onClick={close}
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -190,7 +192,7 @@ function MobileNavInner() {
                 strokeLinecap="round"
               />
             </svg>
-            <span className="sr-only">Close navigation menu</span>
+            <span className="sr-only">{t('mobileNav.closeMenu')}</span>
           </button>
         </div>
 

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import useCopyToClipboard from '../hooks/useCopyToClipboard'
 import { useToast } from './ToastProvider'
-import { truncateAddress } from '../lib/stellar'
+import { truncateAddress, formatAddressForDisplay, type AddressDisplayMode } from '../lib/stellar'
 import TooltipOnOverflow from './TooltipOnOverflow'
+import { useAddressLabel } from '../hooks/useAddressLabel'
+import { useSettings } from '../context/SettingsContext'
 import './AddressDisplay.css'
 
 export interface AddressDisplayProps {
@@ -14,6 +16,7 @@ export interface AddressDisplayProps {
   onRetry?: () => void
   isStale?: boolean
   hasPermission?: boolean
+  showLabel?: boolean
 }
 
 export default function AddressDisplay({
@@ -25,9 +28,12 @@ export default function AddressDisplay({
   onRetry,
   isStale = false,
   hasPermission = true,
+  showLabel = true,
 }: AddressDisplayProps) {
   const { copy, copied } = useCopyToClipboard()
   const { addToast } = useToast()
+  const { addressDisplay } = useSettings()
+  const label = useAddressLabel(address)
   const [isHovered, setIsHovered] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
 
@@ -64,6 +70,7 @@ export default function AddressDisplay({
   }
 
   const safeAddress = address || ''
+  const shouldShowLabel = showLabel && label
 
   const handleCopy = async () => {
     if (!safeAddress) return
@@ -74,22 +81,28 @@ export default function AddressDisplay({
   }
 
   const showFull = isHovered || isFocused
-  const displayText = showFull ? safeAddress : truncateAddress(safeAddress)
+  const formattedAddress = formatAddressForDisplay(safeAddress, addressDisplay as AddressDisplayMode)
+  const displayText = showFull ? safeAddress : formattedAddress
+  
+  // For screen readers: announce label and address when both are present
+  const ariaLabel = shouldShowLabel ? `${label}, ${safeAddress}` : safeAddress
+  const tooltipContent = shouldShowLabel ? `${label}\n${safeAddress}` : safeAddress
 
   return (
     <div className={`address-display ${isStale ? 'address-display--stale' : ''} ${className}`}>
-      <TooltipOnOverflow content={safeAddress} forceShow>
+      <TooltipOnOverflow content={tooltipContent} forceShow>
         <code
           className="address-display__address"
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- <code> is keyboard-focusable for copy-on-focus UX
           tabIndex={0}
-          title={safeAddress}
+          title={tooltipContent}
+          aria-label={ariaLabel}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
         >
-          {displayText}
+          {shouldShowLabel ? `${label} · ` : ''}{displayText}
         </code>
       </TooltipOnOverflow>
       {showCopyButton && safeAddress && (

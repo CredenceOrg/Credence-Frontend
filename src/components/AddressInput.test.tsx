@@ -535,3 +535,217 @@ describe('address book picker', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 })
+
+// --- Save to address book flow ---
+describe('save to address book', () => {
+  const THIRD_KEY = 'GCVBUQWEMHOA4N3EOQFH6WFSW63UJXPJ5TQNXLZRK7ZCQCPZS2J7LHCD'
+
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
+  it('shows save button when valid address is not in address book', async () => {
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={vi.fn()} />)
+
+    // Trigger attempted state so echo appears
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+
+    expect(screen.getByRole('button', { name: /^Save$/ })).toBeInTheDocument()
+  })
+
+  it('hides save button when address is already in address book', async () => {
+    window.localStorage.setItem(
+      'credence:address-book:v1:public:anonymous',
+      JSON.stringify({
+        schemaVersion: 1,
+        entries: [
+          {
+            id: 'e1',
+            label: 'Existing',
+            address: VALID_KEY,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      })
+    )
+
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={vi.fn()} />)
+
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+
+    expect(screen.queryByRole('button', { name: /^Save$/ })).toBeNull()
+  })
+
+  it('expands label input when Save button is clicked', async () => {
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={vi.fn()} />)
+
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+
+    expect(screen.queryByPlaceholderText(/give this address a name/i)).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    expect(screen.getByPlaceholderText(/give this address a name/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Cancel$/ })).toBeInTheDocument()
+  })
+
+  it('saves entry and resets save mode on successful save', async () => {
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={vi.fn()} />)
+
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    const labelInput = screen.getByPlaceholderText(/give this address a name/i)
+    await user.type(labelInput, 'My Wallet')
+
+    const submitBtn = screen.getAllByRole('button', { name: /^Save$/ })[1] // The form submit button
+    await user.click(submitBtn)
+
+    // Check that the entry was saved to localStorage
+    const stored = JSON.parse(
+      window.localStorage.getItem('credence:address-book:v1:public:anonymous') || '{}'
+    )
+    expect(stored.entries).toContainEqual(
+      expect.objectContaining({
+        label: 'My Wallet',
+        address: VALID_KEY,
+      })
+    )
+
+    // Save mode should close
+    expect(screen.queryByPlaceholderText(/give this address a name/i)).toBeNull()
+    expect(screen.getByRole('button', { name: /^Save$/ })).toBeInTheDocument()
+  })
+
+  it('shows error when label is empty', async () => {
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={vi.fn()} />)
+
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    const submitBtn = screen.getAllByRole('button', { name: /^Save$/ })[1]
+    await user.click(submitBtn)
+
+    // Should show label required error
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(/label.*required/i)
+  })
+
+  it('shows error when label is duplicate', async () => {
+    window.localStorage.setItem(
+      'credence:address-book:v1:public:anonymous',
+      JSON.stringify({
+        schemaVersion: 1,
+        entries: [
+          {
+            id: 'e1',
+            label: 'Treasury',
+            address: 'GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      })
+    )
+
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={vi.fn()} />)
+
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    const labelInput = screen.getByPlaceholderText(/give this address a name/i)
+    await user.type(labelInput, 'Treasury')
+
+    const submitBtn = screen.getAllByRole('button', { name: /^Save$/ })[1]
+    await user.click(submitBtn)
+
+    // Should show duplicate label error
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(/already in your address book/i)
+  })
+
+  it('allows pressing Enter to submit label save and Escape to cancel', async () => {
+    const user = userEvent.setup()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={vi.fn()} />)
+
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    const labelInput = screen.getByPlaceholderText(/give this address a name/i)
+    await user.type(labelInput, 'Test')
+
+    // Press Enter to submit
+    await user.keyboard('{Enter}')
+
+    // Should save successfully
+    const stored = JSON.parse(
+      window.localStorage.getItem('credence:address-book:v1:public:anonymous') || '{}'
+    )
+    expect(stored.entries).toContainEqual(
+      expect.objectContaining({
+        label: 'Test',
+      })
+    )
+
+    // Enter save mode again
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+    const labelInput2 = screen.getByPlaceholderText(/give this address a name/i)
+    await user.type(labelInput2, 'Test2')
+
+    // Press Escape to cancel
+    await user.keyboard('{Escape}')
+
+    // Save mode should close without saving
+    expect(screen.queryByPlaceholderText(/give this address a name/i)).toBeNull()
+    const stored2 = JSON.parse(
+      window.localStorage.getItem('credence:address-book:v1:public:anonymous') || '{}'
+    )
+    expect(stored2.entries).not.toContainEqual(
+      expect.objectContaining({
+        label: 'Test2',
+      })
+    )
+  })
+
+  it('updates picker after saving a new address', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<AddressInput id="addr" value={VALID_KEY} onChange={onChange} />)
+
+    // Initially no picker button (empty address book)
+    expect(screen.queryByRole('button', { name: /choose from address book/i })).toBeNull()
+
+    // Save the address
+    await user.click(screen.getByRole('textbox'))
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    const labelInput = screen.getByPlaceholderText(/give this address a name/i)
+    await user.type(labelInput, 'NewEntry')
+
+    const submitBtn = screen.getAllByRole('button', { name: /^Save$/ })[1]
+    await user.click(submitBtn)
+
+    // Now the picker should be visible
+    const pickerBtn = screen.getByRole('button', { name: /choose from address book/i })
+    expect(pickerBtn).toBeInTheDocument()
+
+    // Open picker and verify the new entry appears
+    await user.click(pickerBtn)
+    expect(screen.getByRole('option')).toHaveTextContent('NewEntry')
+  })
+})

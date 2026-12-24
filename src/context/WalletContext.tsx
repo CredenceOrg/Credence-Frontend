@@ -8,13 +8,14 @@ import React, {
   useRef,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { advanceIdentityEpoch } from '../api'
 import { useSettings } from './SettingsContext'
 import { useWallet as useWalletState, type UseWalletState } from '../hooks/useWallet'
 import { useIdleTimeout } from '../hooks/useIdleTimeout'
 import { useToast } from '../components/ToastProvider'
 import SessionTimeoutDialog from '../components/SessionTimeoutDialog'
-import ReauthPrompt from '../components/ReauthPrompt'
+import ReauthPrompt, { type ReauthReason } from '../components/ReauthPrompt'
 import { emitWalletSessionEvent, generateCorrelationId } from '../lib/walletAudit'
 import { clearDraft } from '../components/createBondDraft'
 import { purgeSessionStorage, requestServiceWorkerApiCachePurge } from '../lib/storageRegistry'
@@ -43,7 +44,7 @@ export type WalletActionsValue = Pick<
   'connect' | 'disconnect' | 'selectAdapter' | 'signTransaction'
 > & {
   reauth: () => Promise<boolean>
-  requestReauth: () => Promise<boolean>
+  requestReauth: (reason?: ReauthReason) => Promise<boolean>
   isReauthRequired: () => boolean
 }
 
@@ -127,6 +128,7 @@ interface WalletDialogsProps {
   onLogout: () => void
   onReauthConfirm: () => Promise<void>
   onReauthCancel: () => void
+  reauthReason: ReauthReason | undefined
   registerControls: (controls: {
     dismissWarning: () => void
     setReauthPromptOpen: (open: boolean) => void
@@ -143,6 +145,7 @@ function WalletSessionDialogs({
   onLogout,
   onReauthConfirm,
   onReauthCancel,
+  reauthReason,
   registerControls,
 }: WalletDialogsProps) {
   const [showWarning, setShowWarning] = useState(false)
@@ -193,6 +196,7 @@ function WalletSessionDialogs({
         open={showReauthPrompt}
         onConfirm={onReauthConfirm}
         onCancel={onReauthCancel}
+        reason={reauthReason}
       />
     </>
   )
@@ -212,6 +216,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const reauthThresholdMinutes = REAUTH_THRESHOLD_MINUTES
   const wallet = useWalletState(network)
   const { addToast } = useToast()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [lastReauthTime, setLastReauthTime] = useState<number | null>(null)
   const logoutGenRef = useRef(0)
@@ -240,11 +245,17 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     promise: Promise<boolean>
     resolve: (success: boolean) => void
   } | null>(null)
+  const pendingReauthReasonRef = useRef<ReauthReason | undefined>(undefined)
+  const [reauthReason, setReauthReason] = useState<ReauthReason | undefined>(undefined)
 
   const finishReauthPrompt = useCallback((success: boolean) => {
     dialogControlsRef.current.setReauthPromptOpen(false)
     const pending = pendingReauthRef.current
     pendingReauthRef.current = null
+    if (pendingReauthReasonRef.current !== undefined) {
+      pendingReauthReasonRef.current = undefined
+      setReauthReason(undefined)
+    }
     pending?.resolve(success)
   }, [])
 
@@ -288,17 +299,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       requestServiceWorkerApiCachePurge()
       dialogControlsRef.current.dismissWarning()
 
-      emitWalletSessionEvent('session_expired', {
-        address: null,
-        network: null,
-        adapterId: currentWallet.adapterId ?? null,
-        correlationId: generateCorrelationId('session-idle-expiry'),
-        metadata: {
-          previousAddress: prevAddress || null,
-          previousNetwork: prevNetwork || null,
-          reason: 'inactivity',
-        },
-      })
       const expired = options.reason === 'idle-lock'
       emitWalletSessionEvent(expired ? 'session_expired' : 'session_disconnected', {
         address: null,
@@ -320,12 +320,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
       navigate('/signin')
       if (options.remote) {
-        addToast('warning', 'Your wallet session ended in another tab. Please sign in again.')
+        addToast('warning', t('session.toasts.endedInAnotherTab'))
       } else if (expired) {
-        addToast('warning', 'Logged out due to inactivity.')
+        addToast('warning', t('session.toasts.loggedOutInactivity'))
       }
     },
-    [navigate, addToast, finishReauthPrompt]
+    [navigate, addToast, finishReauthPrompt, t]
   )
 
   const handleLogout = useCallback(() => {
@@ -423,12 +423,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       setLastReauthTime(Date.now())
       return true
     } catch {
-      addToast('danger', 'Unable to verify your wallet. Please try again.')
+      addToast('danger', t('session.toasts.unableToVerify'))
       return false
     }
-  }, [addToast, disconnect])
+  }, [addToast, disconnect, t])
 
-  const requestReauth = useCallback(() => {
+  const requestReauth = useCallback((reason?: ReauthReason) => {
     if (!isReauthRequired()) return Promise.resolve(true)
     if (pendingReauthRef.current) return pendingReauthRef.current.promise
 
@@ -437,6 +437,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       resolve = yes
     })
     pendingReauthRef.current = { promise, resolve }
+    pendingReauthReasonRef.current = reason
+    setReauthReason(reason)
     dialogControlsRef.current.setReauthPromptOpen(true)
     return promise
   }, [isReauthRequired])
@@ -506,6 +508,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           onLogout={handleLogout}
           onReauthConfirm={handleReauthConfirm}
           onReauthCancel={handleReauthCancel}
+          reauthReason={reauthReason}
           registerControls={registerDialogControls}
         />
       </WalletStateContext.Provider>

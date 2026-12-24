@@ -507,6 +507,39 @@
       "securityWarning": "Por tu seguridad, se cierra la sesión automáticamente después de un período de inactividad. Los cambios no guardados se pueden perder.",
       "extensionError": "No se puede extender tu sesión. Reintentar o cerrar sesión.",
       "announceCountdown": "La sesión expirará en {{seconds}} segundos."
+    },
+    "reauth": {
+      "generic": {
+        "announcement": "Se requiere reautenticación",
+        "title": "Reautenticarse",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para continuar.",
+        "subtitle": "Por tu seguridad, necesitamos verificar tu conexión de cartera de nuevo."
+      },
+      "create-bond": {
+        "announcement": "Se requiere reautenticación para crear un bono",
+        "title": "Reautenticarse para crear un bono",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para confirmar el bono.",
+        "subtitle": "Necesitamos verificar tu conexión de cartera antes de crear este bono."
+      },
+      "withdraw-bond": {
+        "announcement": "Se requiere reautenticación para retirar un bono",
+        "title": "Reautenticarse para retirar un bono",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para confirmar el retiro.",
+        "subtitle": "Necesitamos verificar tu conexión de cartera antes de procesar este retiro."
+      },
+      "sensitive-action": {
+        "announcement": "Se requiere reautenticación",
+        "title": "Reautenticarse para continuar",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para realizar esta acción.",
+        "subtitle": "Por tu seguridad, necesitamos verificar tu conexión de cartera de nuevo."
+      },
+      "cancel": "Cancelar",
+      "confirm": "Reconectar cartera"
+    },
+    "toasts": {
+      "endedInAnotherTab": "Tu sesión de cartera finalizó en otra pestaña. Vuelve a iniciar sesión.",
+      "loggedOutInactivity": "Sesión cerrada por inactividad.",
+      "unableToVerify": "No se pudo verificar tu cartera. Inténtalo de nuevo."
     }
   },
   "activityTimeline": {

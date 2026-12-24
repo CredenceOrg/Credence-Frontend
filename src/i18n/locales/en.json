@@ -769,7 +769,16 @@
     "clear": "Clear",
     "empty": "No notifications yet.",
     "suppressedQuietHours": "Quiet hours",
-    "unread": "Unread"
+    "unread": "Unread",
+    "unreadCount_one": "{{count}} unread notification",
+    "unreadCount_other": "{{count}} unread notifications",
+    "statusChange": {
+      "bondMatured": "One of your bonds matured while you were away.",
+      "bondStatus": "Bond {{bondId}} is now {{status}}.",
+      "transactionStatus": "Transaction {{transactionId}} is now {{status}}.",
+      "attestationStatus": "An attestation is now {{status}}.",
+      "summary": "{{count}} updates happened since your last visit."
+    }
   },
   "notFound": {
     "documentTitle": "Page Not Found",

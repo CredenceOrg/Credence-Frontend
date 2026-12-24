@@ -619,5 +619,16 @@
     "fullTerms": "Términos y condiciones completos",
     "learnMore": "Más información",
     "learnMoreAriaLabel": "Más información sobre los términos"
+  },
+  "notifications": {
+    "unreadCount_one": "{{count}} notificación sin leer",
+    "unreadCount_other": "{{count}} notificaciones sin leer",
+    "statusChange": {
+      "bondMatured": "Uno de tus bonos venció mientras no estabas.",
+      "bondStatus": "El bono {{bondId}} ahora está {{status}}.",
+      "transactionStatus": "La transacción {{transactionId}} ahora está {{status}}.",
+      "attestationStatus": "Una atestación ahora está {{status}}.",
+      "summary": "{{count}} actualizaciones desde tu última visita."
+    }
   }
 }

@@ -29,6 +29,7 @@ import { THEME_CHANNEL_EVENT, getCurrentTheme, getNextTheme } from '../lib/theme
 import { usePwaUpdate } from '../hooks/usePwaUpdate'
 import { useRouteFocus } from '../hooks/useRouteFocus'
 import { useUnlockReminders } from '../hooks/useUnlockReminders'
+import { useStatusChangeFeed } from '../hooks/useStatusChangeFeed'
 import { useProductUpdates } from '../hooks/useProductUpdates'
 import { DOM_EVENTS } from '../events'
 import './Layout.css'
@@ -43,6 +44,10 @@ export default function Layout() {
   // Opt-in background reminders for bonds that unlock soon. Inert unless the
   // user enabled them and granted the Notification permission.
   useUnlockReminders()
+
+  // Diff last-seen bond, transaction and attestation statuses so the user
+  // learns what changed while they were away.
+  useStatusChangeFeed()
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [launcherOpen, setLauncherOpen] = useState(false)

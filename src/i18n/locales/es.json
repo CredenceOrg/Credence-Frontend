@@ -138,7 +138,8 @@
       "eyebrow": "Recorrido rápido",
       "ariaLabel": "Recorrido del panel",
       "skip": "Omitir recorrido",
-      "finish": "Finalizar recorrido"
+      "finish": "Finalizar recorrido",
+      "progress": "Paso {{current}} de {{total}}"
     },
     "createBond": "Crear bono",
     "createBondDescription": "Bloquea más USDC en bonos de reputación.",

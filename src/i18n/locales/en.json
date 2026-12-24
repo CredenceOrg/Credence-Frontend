@@ -140,7 +140,8 @@
       "eyebrow": "Quick tour",
       "ariaLabel": "Dashboard tour",
       "skip": "Skip tour",
-      "finish": "Finish tour"
+      "finish": "Finish tour",
+      "progress": "Step {{current}} of {{total}}"
     },
     "createBond": "Create bond",
     "createBondDescription": "Lock more USDC into reputation bonds.",

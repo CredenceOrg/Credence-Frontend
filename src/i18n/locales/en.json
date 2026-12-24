@@ -753,7 +753,20 @@
     "network": "Network error",
     "backend": "Backend error",
     "validation": "Validation error",
-    "generic": "An error occurred"
+    "generic": "An error occurred",
+    "boundary": {
+      "somethingWentWrong": "Something went wrong",
+      "terminalMessage": "The app hit an unexpected error and couldn't recover on its own. Reload the page or head back to the home page.",
+      "chunkExhaustedMessage": "Failed to load this application resource. Please reload the page or head back to the home page.",
+      "retryMessage": "The app hit an unexpected error and couldn't recover on its own. Try again, and if it persists, head back to the home page.",
+      "technicalDetails": "Technical details",
+      "copyErrorId": "Copy error ID",
+      "copied": "Copied",
+      "errorIdLabel": "Error ID:",
+      "goToHomePage": "Go to home page",
+      "reloadPage": "Reload page",
+      "tryAgain": "Try again"
+    }
   },
   "notifications": {
     "unlockReminder": {

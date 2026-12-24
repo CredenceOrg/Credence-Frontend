@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
+import { useTranslation, Trans } from 'react-i18next'
 import AddressInput from './AddressInput'
 import Select from './controls/Select'
 import { FormField, Textarea } from './forms'
@@ -43,6 +44,7 @@ export default function AttestationForm({
   onSubmitSuccess,
   disabled = false,
 }: AttestationFormProps) {
+  const { t } = useTranslation()
   const { addToast } = useToast()
   const { copy, copied } = useCopyToClipboard()
   const reducedMotion = useReducedMotion()
@@ -96,7 +98,7 @@ export default function AttestationForm({
       setHashProgress(100)
     }).catch((error: unknown) => {
       if (error instanceof Error && error.name === 'AbortError') return
-      setFileError(error instanceof Error ? error.message : 'Unable to hash evidence file.')
+      setFileError(error instanceof Error ? error.message : t('attestationForm.hashingError'))
       setHashProgress(null)
     })
   }
@@ -107,17 +109,17 @@ export default function AttestationForm({
     const newErrors: { subject?: string; evidence?: string } = {}
 
     if (!subject.trim()) {
-      newErrors.subject = 'Subject address is required.'
+      newErrors.subject = t('attestationForm.subjectRequired')
     } else if (!isSubjectValid) {
-      newErrors.subject = 'Invalid address. Stellar public keys are 56 characters starting with G.'
+      newErrors.subject = t('attestationForm.subjectInvalid')
     }
 
     if (!evidence.trim() && evidenceFiles.length === 0) {
-      newErrors.evidence = 'Evidence is required: enter text or attach a file.'
+      newErrors.evidence = t('attestationForm.evidenceRequired')
     } else if (evidence.length > 2000) {
-      newErrors.evidence = 'Evidence cannot exceed 2,000 characters.'
+      newErrors.evidence = t('attestationForm.evidenceTooLong')
     } else if (evidenceFiles.length > 0 && !evidenceHash) {
-      newErrors.evidence = 'Wait for the evidence file hash before submitting.'
+      newErrors.evidence = t('attestationForm.evidenceHashPending')
     }
 
     setErrors(newErrors)
@@ -136,7 +138,7 @@ export default function AttestationForm({
     const payload: AttestationPayload = {
       subject,
       type,
-      evidence: evidence.trim() || `Attached evidence file: ${file?.name ?? ''}`,
+      evidence: evidence.trim() || t('attestationForm.attachedFile', { name: file?.name ?? '' }),
       ...(file && evidenceHash
         ? {
             evidenceHash,
@@ -152,7 +154,7 @@ export default function AttestationForm({
 
     try {
       await onSubmitSuccess?.(payload)
-      addToast('success', 'Attestation submitted successfully.')
+      addToast('success', t('attestationForm.toastSuccess'))
       setSubject('')
       setEvidence('')
       hashControllerRef.current?.abort()
@@ -181,11 +183,11 @@ export default function AttestationForm({
       <form
         onSubmit={handleSubmit}
         className="attestationForm"
-        aria-label="Submit Attestation"
+        aria-label={t('attestationForm.formAriaLabel')}
       >
         <AddressInput
           id="subject-input"
-          label="Subject Address"
+          label={t('attestationForm.subjectLabel')}
           value={subject}
           onChange={handleSubjectChange}
           onValidationChange={setIsSubjectValid}
@@ -193,15 +195,15 @@ export default function AttestationForm({
           error={errors.subject}
         />
 
-        <FormField id="type-select" label="Attestation Type" hint="Category of trust payload">
+        <FormField id="type-select" label={t('attestationForm.typeLabel')} hint={t('attestationForm.typeHint')}>
           <Select
             id="type-select"
             value={type}
             onChange={setType}
             options={[
-              { value: ATTESTATION_EVENTS.TYPES.IDENTITY, label: 'Identity Verification' },
-              { value: ATTESTATION_EVENTS.TYPES.PEER_VOUCH, label: 'Peer Vouch' },
-              { value: ATTESTATION_EVENTS.TYPES.CREDENTIAL, label: 'Credential / Certification' },
+              { value: ATTESTATION_EVENTS.TYPES.IDENTITY, label: t('attestationForm.typeIdentity') },
+              { value: ATTESTATION_EVENTS.TYPES.PEER_VOUCH, label: t('attestationForm.typePeerVouch') },
+              { value: ATTESTATION_EVENTS.TYPES.CREDENTIAL, label: t('attestationForm.typeCredential') },
             ]}
           />
         </FormField>
@@ -209,27 +211,27 @@ export default function AttestationForm({
         <div className="attestationForm__evidenceField">
           <FormField
             id="evidence-input"
-            label="Evidence"
-            hint="Add supporting proof or description (max 2,000 chars), or attach a file"
+            label={t('attestationForm.evidenceLabel')}
+            hint={t('attestationForm.evidenceHint')}
             error={errors.evidence}
           >
             <Textarea
               value={evidence}
               onChange={handleEvidenceChange}
               disabled={disabled}
-              placeholder="Provide proof or verification details..."
+              placeholder={t('attestationForm.evidencePlaceholder')}
               rows={4}
             />
           </FormField>
           <div className="attestationForm__charCount" aria-live="polite">
-            {evidence.length} / 2,000 chars
+            {t('attestationForm.charCount', { count: evidence.length })}
           </div>
         </div>
 
         <FilePicker
           id="attestation-evidence-file"
-          label="Evidence file"
-          hint="PDF, PNG, JPEG, or plain text. Maximum 10 MB. The file stays in your browser."
+          label={t('attestationForm.fileLabel')}
+          hint={t('attestationForm.fileHint')}
           files={evidenceFiles}
           onChange={handleFilesChange}
           onValidationError={setFileError}
@@ -241,38 +243,38 @@ export default function AttestationForm({
         {hashProgress !== null && (
           <div>
             <p role="status" aria-live="polite">
-              {hashProgress < 100 ? `Hashing evidence file: ${hashProgress}%` : 'Evidence file SHA-256 ready.'}
+              {hashProgress < 100
+                ? t('attestationForm.hashingProgress', { progress: hashProgress })
+                : t('attestationForm.hashingReady')}
             </p>
             {evidenceHash && <code aria-label="Evidence SHA-256">{evidenceHash}</code>}
           </div>
         )}
 
         <Button ref={submitButtonRef} type="submit" variant="primary" disabled={disabled} fullWidth>
-          Submit Attestation
+          {t('attestationForm.submitButton')}
         </Button>
       </form>
 
       {confirmOpen && (
         <ConfirmDialog
           open
-          title="Confirm Attestation Submission"
-          subtitle="Please review the attestation details below before signing."
+          title={t('attestationForm.confirmTitle')}
+          subtitle={t('attestationForm.confirmSubtitle')}
           onConfirm={handleConfirm}
           onCancel={handleCancel}
-          confirmLabel="Submit Attestation"
+          confirmLabel={t('attestationForm.confirmLabel')}
           returnFocusRef={submitButtonRef}
           variant="info"
           confirmInputLabel={
-            <>
-              Type <strong>CONFIRM</strong> to submit attestation
-            </>
+            <Trans i18nKey="attestationForm.confirmInputLabel" />
           }
-          confirmInputHint="Submitting this attestation records it on your trust profile. This action cannot be undone."
+          confirmInputHint={t('attestationForm.confirmInputHint')}
         >
           <div className="attestationConfirm">
             <div>
               <strong className="attestationConfirm__label">
-                Subject
+                {t('attestationForm.confirmSubjectLabel')}
               </strong>
               <div className="attestationConfirm__subjectRow">
                 <code className="attestationConfirm__subjectCode">
@@ -283,10 +285,10 @@ export default function AttestationForm({
                   onClick={async () => {
                     const success = await copy(subject)
                     if (success) {
-                      addToast('success', 'Subject address copied to clipboard')
+                      addToast('success', t('attestationForm.toastCopied'))
                     }
                   }}
-                  aria-label={copied ? 'Copied' : 'Copy subject address'}
+                  aria-label={copied ? t('common.copied') : t('common.copy')}
                   className={
                     'attestationConfirm__copyButton' +
                     (reducedMotion ? ' attestationConfirm__copyButton--reducedMotion' : '')
@@ -321,22 +323,22 @@ export default function AttestationForm({
             </div>
             <div>
               <strong className="attestationConfirm__label">
-                Type
+                {t('attestationForm.confirmTypeLabel')}
               </strong>
               <span className="attestationConfirm__typeValue">
                 {type === ATTESTATION_EVENTS.TYPES.IDENTITY
-                  ? 'Identity Verification'
+                  ? t('attestationForm.typeIdentity')
                   : type === ATTESTATION_EVENTS.TYPES.PEER_VOUCH
-                    ? 'Peer Vouch'
-                    : 'Credential / Certification'}
+                    ? t('attestationForm.typePeerVouch')
+                    : t('attestationForm.typeCredential')}
               </span>
             </div>
             <div>
               <strong className="attestationConfirm__label">
-                Evidence
+                {t('attestationForm.confirmEvidenceLabel')}
               </strong>
               <p className="attestationConfirm__evidenceText">
-                {evidence || (evidenceFiles[0] ? `Attached evidence file: ${evidenceFiles[0].name}` : '')}
+                {evidence || (evidenceFiles[0] ? t('attestationForm.attachedFile', { name: evidenceFiles[0].name }) : '')}
               </p>
               {evidenceFiles[0] && evidenceHash && (
                 <>

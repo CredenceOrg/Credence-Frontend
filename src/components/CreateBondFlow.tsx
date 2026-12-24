@@ -393,7 +393,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       // guards so a subsequent attempt is not blocked.
       submittingRef.current = false
       correlationIdRef.current = ''
-      setResetError('Failed to reset bond flow.')
+      setResetError(t('createBondFlow.errorResetFailed'))
       return false
     }
   }
@@ -401,7 +401,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   // Recheck funding at navigation and submission; a previously loaded balance
   // or connected wallet is not authorization for a later mutation.
   const validateFunding = (): string => {
-    if (!isConnected) return 'Wallet disconnected. Reconnect your wallet and try again.'
+    if (!isConnected) return t('createBondFlow.errorWalletDisconnected')
     if (isReauthRequired?.()) {
       void requestReauth().then((success) => {
         if (success && stepRef.current === BOND_FLOW_STEP_AMOUNT) {
@@ -409,10 +409,10 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
           setError('')
         }
       })
-      return 'Wallet session expired. Reauthenticate and try again.'
+      return t('createBondFlow.errorSessionExpired')
     }
     if (balanceStatus !== 'ready')
-      return 'Wait for an available balance. Retry loading your balance if needed.'
+      return t('createBondFlow.errorBalanceLoading')
     const numericAmount = Number(amount)
     if (
       !amount ||
@@ -420,10 +420,10 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       numericAmount <= 0 ||
       numericAmount > Number.MAX_SAFE_INTEGER
     ) {
-      return 'Please enter a valid amount greater than 0.'
+      return t('createBondFlow.errorAmountInvalid')
     }
     if (!Number.isFinite(balance) || balance < 0 || numericAmount > balance) {
-      return 'Amount exceeds available balance.'
+      return t('createBondFlow.errorInsufficientBalance')
     }
     return ''
   }
@@ -451,8 +451,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     }
     if (currentStep === BOND_FLOW_STEP_DURATION) {
       if (!duration) {
-        setError('Please select a lock duration.')
-        triggerErrorSummaryFocus()
+setError(t('createBondFlow.durationRequired'))
         return
       }
     }
@@ -544,10 +543,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     if (submittingRef.current) return
 
     if (!acknowledged) {
-      setConfirmError(
-        'Please acknowledge the slashing terms and lock conditions before creating a bond.'
-      )
-      triggerErrorSummaryFocus()
+setConfirmError(t('createBondFlow.errorAckRequired'))
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'ACKNOWLEDGEMENT_REQUIRED')
       return
@@ -563,22 +559,19 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     }
 
     if (stepRef.current !== BOND_FLOW_STEP_CONFIRM || ![30, 90, 180].includes(duration ?? 0)) {
-      setConfirmError('Review a valid amount and lock duration before creating a bond.')
-      triggerErrorSummaryFocus()
+setConfirmError(t('createBondFlow.errorInvalidState'))
       return
     }
     if (consentIdentityRef.current !== walletIdentity) {
       setAcknowledged(false)
-      setConfirmError('Wallet or network changed. Review and acknowledge the terms again.')
-      triggerErrorSummaryFocus()
+setConfirmError(t('createBondFlow.errorWalletChanged'))
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_REJECTED', 'WALLET_CHANGED')
       return
     }
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setConfirmError('Network offline. Reconnect your network and try again.')
-      triggerErrorSummaryFocus()
+setConfirmError(t('createBondFlow.errorOffline'))
       correlationIdRef.current = createCorrelationId()
       recordAudit('BOND_CREATE_FAILED', 'NETWORK_OFFLINE')
       return
@@ -596,16 +589,13 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       if (address && network) clearDraft(address, network)
       recordAudit('BOND_CREATE_COMMITTED', undefined, result || undefined)
       try {
-        if (mountedRef.current) addToast('success', 'Bond created successfully.')
+        if (mountedRef.current) addToast('success', t('createBondFlow.toastSuccess'))
       } catch {
         console.warn('[CreateBondFlow] Success notification failed')
       }
       if (mountedRef.current) safeReset()
     } catch {
-      if (mountedRef.current) {
-        setConfirmError('Bond creation failed. Please try again.')
-        triggerErrorSummaryFocus()
-      }
+if (mountedRef.current) setConfirmError(t('createBondFlow.errorCreationFailed'))
       recordAudit('BOND_CREATE_FAILED', 'MUTATION_FAILED')
     } finally {
       submittingRef.current = false
@@ -647,7 +637,8 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const StepIndicator = () => (
     <ol
       className="createBondFlow__stepIndicator"
-      aria-label={`Step ${step} of ${BOND_FLOW_STEP_COUNT}`}
+role="group"
+aria-label={t('createBondFlow.stepIndicatorAriaLabel', { step, total: BOND_FLOW_STEP_COUNT })}
     >
       {BOND_FLOW_STEPS.map((i) => (
         <li
@@ -735,18 +726,18 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       {step === BOND_FLOW_STEP_AMOUNT && (
         <div className="createBondFlow__step">
           <h2 ref={step1Ref} tabIndex={-1} className="createBondFlow__heading">
-            Step 1: Enter Bond Amount
+            {t('createBondFlow.step1Heading')}
           </h2>
 
           <Banner severity="info">
-            Bonds are locked for a minimum of 30 days. Early withdrawal incurs a slash penalty.
+            {t('createBondFlow.step1Banner')}
           </Banner>
 
           {/* ── Balance display ── */}
           <div className="createBondFlow__balanceRow" aria-live="polite" aria-atomic="true">
             {!isConnected ? (
               <span className="createBondFlow__balanceText">
-                Connect your wallet to see your available balance.
+                {t('createBondFlow.balanceConnect')}
               </span>
             ) : balanceStatus === 'loading' ? (
               <LoadingSkeleton variant="text" rows={1} width="12rem" />
@@ -756,22 +747,22 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
                   className="createBondFlow__balanceText createBondFlow__balanceText--error"
                   role="alert"
                 >
-                  Could not load balance.
+                  {t('createBondFlow.balanceError')}
                 </span>
                 <Button
                   type="button"
                   onClick={handleBalanceRetry}
                   className="createBondFlow__retryButton"
                 >
-                  Retry
+                  {t('createBondFlow.balanceRetry')}
                 </Button>
               </span>
             ) : (
-              <span className="createBondFlow__balanceText">Available: {formatUsdc(balance)}</span>
+              <span className="createBondFlow__balanceText">{t('createBondFlow.balanceAvailable', { balance: formatUsdc(balance) })}</span>
             )}
           </div>
 
-          <FormField id="bond-amount" label="Amount (USDC)" error={error || undefined}>
+          <FormField id="bond-amount" label={t('createBondFlow.amountLabel')} error={error || undefined}>
             <AmountInput
               value={amount}
               error={error || undefined}
@@ -795,10 +786,10 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       {step === BOND_FLOW_STEP_DURATION && (
         <div className="createBondFlow__step">
           <h2 ref={step2Ref} tabIndex={-1} className="createBondFlow__heading">
-            Step 2: Choose Lock Duration
+            {t('createBondFlow.step2Heading')}
           </h2>
           <p className="createBondFlow__stepDescription">
-            Select how long you want to lock your USDC:
+            {t('createBondFlow.step2Description')}
           </p>
 
           <div
@@ -825,7 +816,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
                   }
                   style={{ transition: durationButtonTransition }}
                 >
-                  {d} Days
+                  {t('createBondFlow.durationDays', { days: d })}
                 </Button>
               )
             })}
@@ -837,19 +828,18 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       {step === BOND_FLOW_STEP_REVIEW && (
         <div className="createBondFlow__step">
           <h2 ref={step3Ref} tabIndex={-1} className="createBondFlow__heading">
-            Step 3: Review Terms
+            {t('createBondFlow.step3Heading')}
           </h2>
 
-          <Banner severity="warn" title="Early withdrawal — slash exposure">
-            Withdrawing before lock maturity incurs a slash penalty on your principal. The figures
-            below show exactly what you would receive if you exit early.
+          <Banner severity="warn" title={t('createBondFlow.step3BannerTitle')}>
+            {t('createBondFlow.step3BannerBody')}
           </Banner>
 
           {/* ── Bond summary card ── */}
           <div className="createBondFlow__reviewCard">
             {/* Bond amount */}
             <div className="createBondFlow__reviewRow">
-              <span className="createBondFlow__reviewLabel">Bond Amount:</span>
+              <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewBondAmount')}</span>
               <strong className="createBondFlow__reviewValue" data-testid="review-bond-amount">
                 {formatUsdc(Number(amount))}
               </strong>
@@ -857,15 +847,15 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
             {/* Lock duration */}
             <div className="createBondFlow__reviewRow">
-              <span className="createBondFlow__reviewLabel">Lock Duration:</span>
+              <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewLockDuration')}</span>
               <strong className="createBondFlow__reviewValue" data-testid="review-duration">
-                {duration} Days
+                {t('createBondFlow.durationDays', { days: duration })}
               </strong>
             </div>
 
             {/* Unlock date */}
             <div className="createBondFlow__reviewRow">
-              <span className="createBondFlow__reviewLabel">Estimated Unlock Date:</span>
+              <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewUnlockDate')}</span>
               <strong className="createBondFlow__reviewValue" data-testid="review-unlock-date">
                 {duration ? calcUnlockDate(duration) : ''}
               </strong>
@@ -875,7 +865,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
             {/* ── Early-withdrawal slash section ── */}
             <div className="createBondFlow__reviewSectionHeader">
-              <span className="createBondFlow__reviewBadgeLabel">If you withdraw early</span>
+              <span className="createBondFlow__reviewBadgeLabel">{t('createBondFlow.reviewEarlyWithdraw')}</span>
             </div>
 
             {slashBreakdown ? (
@@ -883,7 +873,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
                 {/* Slash penalty % + amount */}
                 <div className="createBondFlow__penaltyRow">
                   <span className="createBondFlow__penaltyLabel">
-                    Slash Penalty ({slashBreakdown.penaltyPercent}%):
+                    {t('createBondFlow.reviewSlashPenalty', { percent: slashBreakdown.penaltyPercent })}
                   </span>
                   <strong
                     className="createBondFlow__penaltyAmount"
@@ -895,7 +885,9 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
                 {/* Resulting balance */}
                 <div className="createBondFlow__reviewResult">
-                  <span className="createBondFlow__resultLabel">You would receive:</span>
+<span className="createBondFlow__resultLabel">
+  {t('createBondFlow.reviewYouReceive')}
+</span>
 
                   <strong
                     className={`createBondFlow__resultValue ${
@@ -912,8 +904,8 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             ) : (
               /* Fallback: breakdown unavailable (should not normally be reached in step 3) */
               <div className="createBondFlow__reviewRow">
-                <span className="createBondFlow__reviewLabel">Slash Terms:</span>
-                <strong className="createBondFlow__penaltyAmount">Penalties Apply</strong>
+                <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewSlashTerms')}</span>
+                <strong className="createBondFlow__penaltyAmount">{t('createBondFlow.reviewPenaltiesApply')}</strong>
               </div>
             )}
           </div>
@@ -924,11 +916,11 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       {step === BOND_FLOW_STEP_CONFIRM && (
         <div className="createBondFlow__step">
           <h2 ref={step4Ref} tabIndex={-1} className="createBondFlow__heading">
-            Step 4: Confirm Bond
+            {t('createBondFlow.step4Heading')}
           </h2>
 
           <Disclaimer
-            context="Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply."
+            context={t('bond.disclaimerContext')}
             termsHref="#"
           />
           <label className="createBondFlow__ackLabel" htmlFor="bond-ack-checkbox">
@@ -942,7 +934,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
                 setAcknowledged(e.target.checked)
               }}
             />
-            <span>I explicitly acknowledge the slashing terms and lock conditions.</span>
+            <span>{t('createBondFlow.ackLabel')}</span>
           </label>
         </div>
       )}
@@ -956,7 +948,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             disabled={submitting}
             className="createBondFlow__navButton createBondFlow__backButton"
           >
-            Back
+            {t('createBondFlow.navBack')}
           </Button>
         )}
 
@@ -967,7 +959,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             disabled={submitting || Boolean(savedDraft)}
             className="createBondFlow__navButton createBondFlow__nextButton"
           >
-            Next
+            {t('createBondFlow.navNext')}
           </Button>
         ) : (
           <Button
@@ -976,7 +968,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
             disabled={!acknowledged || submitting}
             className="createBondFlow__navButton createBondFlow__confirmButton"
           >
-            {submitting ? 'Creating Bond…' : 'Confirm & Create Bond'}
+            {submitting ? t('createBondFlow.navCreating') : t('createBondFlow.navConfirm')}
           </Button>
         )}
 
@@ -986,7 +978,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
           disabled={submitting}
           className="createBondFlow__navButton createBondFlow__cancelButton"
         >
-          Cancel
+          {t('createBondFlow.navCancel')}
         </Button>
       </div>
     </div>

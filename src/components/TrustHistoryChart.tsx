@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useTranslation, Trans } from 'react-i18next'
 import type { TrustScoreHistoryPoint } from '../api/types'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
@@ -21,6 +22,7 @@ export default function TrustHistoryChart({
   isLoading = false,
   error,
 }: TrustHistoryChartProps) {
+  const { t } = useTranslation()
   const [showTable, setShowTable] = useState(false)
   const [activePoint, setActivePoint] = useState<number | null>(null)
   const reducedMotion = useReducedMotion()
@@ -35,15 +37,15 @@ export default function TrustHistoryChart({
 
   if (isLoading) {
     return (
-      <section className="trustHistory" aria-label="Trust score history" aria-busy="true">
-        <p role="status">Loading trust score history</p>
+      <section className="trustHistory" aria-label={t('trustHistoryChart.sectionAriaLabel')} aria-busy="true">
+        <p role="status">{t('trustHistoryChart.loadingStatus')}</p>
       </section>
     )
   }
 
   if (error) {
     return (
-      <section className="trustHistory" aria-label="Trust score history">
+      <section className="trustHistory" aria-label={t('trustHistoryChart.sectionAriaLabel')}>
         <p role="alert">{error}</p>
       </section>
     )
@@ -51,9 +53,9 @@ export default function TrustHistoryChart({
 
   if (points.length === 0) {
     return (
-      <section className="trustHistory" aria-label="Trust score history">
-        <h3 className="trustHistory__title">Trust Score History</h3>
-        <p>No trust score history is available yet.</p>
+      <section className="trustHistory" aria-label={t('trustHistoryChart.sectionAriaLabel')}>
+        <h3 className="trustHistory__title">{t('trustHistoryChart.title')}</h3>
+        <p>{t('trustHistoryChart.empty')}</p>
       </section>
     )
   }
@@ -61,13 +63,31 @@ export default function TrustHistoryChart({
   if (points.length === 1) {
     const point = points[0]
     return (
-      <section className="trustHistory" aria-label="Trust score history">
-        <h3 className="trustHistory__title">Trust Score History</h3>
-        <p>Only one score has been recorded: <strong>{point.score}</strong> on {formatDate(point.recordedAt)}.</p>
+      <section className="trustHistory" aria-label={t('trustHistoryChart.sectionAriaLabel')}>
+        <h3 className="trustHistory__title">{t('trustHistoryChart.title')}</h3>
+        <p>
+          <Trans
+            i18nKey="trustHistoryChart.singlePoint"
+            values={{ score: point.score, date: formatDate(point.recordedAt) }}
+            components={{ strong: <strong /> }}
+          />
+        </p>
         <table className="trustHistory__table">
-          <caption>Trust score history</caption>
-          <thead><tr><th scope="col">Date</th><th scope="col">Score</th><th scope="col">Tier</th></tr></thead>
-          <tbody><tr><td>{formatDate(point.recordedAt)}</td><td>{point.score}</td><td>{tierForScore(point.score)}</td></tr></tbody>
+          <caption>{t('trustHistoryChart.tableCaption')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('trustHistoryChart.colDate')}</th>
+              <th scope="col">{t('trustHistoryChart.colScore')}</th>
+              <th scope="col">{t('trustHistoryChart.colTier')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{formatDate(point.recordedAt)}</td>
+              <td>{point.score}</td>
+              <td>{tierForScore(point.score)}</td>
+            </tr>
+          </tbody>
         </table>
       </section>
     )
@@ -90,7 +110,7 @@ export default function TrustHistoryChart({
   return (
     <section className="trustHistory" aria-labelledby={titleId}>
       <div className="trustHistory__header">
-        <h3 id={titleId} className="trustHistory__title">Trust Score History</h3>
+        <h3 id={titleId} className="trustHistory__title">{t('trustHistoryChart.title')}</h3>
         <button
           type="button"
           className="trustHistory__tableToggle"
@@ -98,7 +118,7 @@ export default function TrustHistoryChart({
           aria-controls={tableId}
           onClick={() => setShowTable((visible) => !visible)}
         >
-          {showTable ? 'Hide data table' : 'Show data table'}
+          {showTable ? t('trustHistoryChart.hideTable') : t('trustHistoryChart.showTable')}
         </button>
       </div>
 
@@ -109,7 +129,7 @@ export default function TrustHistoryChart({
         aria-labelledby={`${titleId} ${descriptionId}`}
         aria-describedby={descriptionId}
       >
-        <desc id={descriptionId}>Line chart of trust score observations across four tier bands.</desc>
+        <desc id={descriptionId}>{t('trustHistoryChart.chartDesc')}</desc>
         {bands.map((band) => {
           const top = y(band.max)
           const bottom = y(band.min)
@@ -121,7 +141,7 @@ export default function TrustHistoryChart({
               y={top}
               width={plotWidth}
               height={Math.max(0, bottom - top)}
-              aria-label={`${band.name} tier band`}
+              aria-label={t('trustHistoryChart.bandAriaLabel', { name: band.name })}
             />
           )
         })}
@@ -145,7 +165,11 @@ export default function TrustHistoryChart({
               r="7"
               tabIndex={0}
               role="button"
-              aria-label={`${formatDate(point.recordedAt)}, score ${point.score}, ${tierForScore(point.score)} tier`}
+              aria-label={t('trustHistoryChart.pointAriaLabel', {
+                date: formatDate(point.recordedAt),
+                score: point.score,
+                tier: tierForScore(point.score),
+              })}
               onFocus={() => setActivePoint(index)}
               onBlur={() => setActivePoint(null)}
               onMouseEnter={() => setActivePoint(index)}
@@ -165,8 +189,14 @@ export default function TrustHistoryChart({
 
       {showTable && (
         <table id={tableId} className="trustHistory__table">
-          <caption>Trust score history data</caption>
-          <thead><tr><th scope="col">Date</th><th scope="col">Score</th><th scope="col">Tier</th></tr></thead>
+          <caption>{t('trustHistoryChart.tableDataCaption')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('trustHistoryChart.colDate')}</th>
+              <th scope="col">{t('trustHistoryChart.colScore')}</th>
+              <th scope="col">{t('trustHistoryChart.colTier')}</th>
+            </tr>
+          </thead>
           <tbody>
             {points.map((point, index) => (
               <tr key={`${point.recordedAt}-${index}`}>

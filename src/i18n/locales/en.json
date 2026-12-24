@@ -392,44 +392,48 @@
     "noEarlyWithdrawalPenalty": "No early-withdrawal penalty",
     "confirmWithdrawal": "Confirm bond withdrawal",
     "withdrawalSubtitle": "You are withdrawing bond #{{id}} ({{amount}}).",
-    "list": {
-      "sortLabel": "Sort bonds by",
-      "sort": {
-        "created": "Created",
-        "matures": "Matures",
-        "amount": "Amount"
-      },
-      "statusLabel": "Filter bonds by status",
-      "status": {
-        "all": "All statuses",
-        "active": "Active",
-        "pending": "Pending",
-        "matured": "Matured",
-        "settled": "Settled",
-        "slashed": "Slashed",
-        "cancelled": "Cancelled"
-      },
-      "count": "Showing {{shown}} of {{total}} bonds",
-      "countMore": "Showing {{shown}} of {{total}} loaded bonds. More are available.",
-      "dropped_one": "{{count}} bond could not be read and is not shown.",
-      "dropped_other": "{{count}} bonds could not be read and are not shown.",
-      "loadMore": "Load more",
-      "loadingMore": "Loading more…",
-      "loadMoreError": "Unable to load more bonds. Please try again.",
-      "clearFilter": "Show all bonds",
-      "empty": {
-        "all": "No bonds to show",
-        "active": "No active bonds",
-        "pending": "No pending bonds",
-        "matured": "No matured bonds",
-        "settled": "No settled bonds",
-        "slashed": "No slashed bonds",
-        "cancelled": "No cancelled bonds"
-      },
-      "emptyDescription": "None of your bonds match this view.",
-      "emptyMoreDescription": "None of the bonds loaded so far match this view. Load more to keep looking."
-    },
-    "disclaimerContext": "Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply."
+"list": {
+  "sortLabel": "Sort bonds by",
+  "sort": {
+    "created": "Created",
+    "matures": "Matures",
+    "amount": "Amount"
+  },
+  "statusLabel": "Filter bonds by status",
+  "status": {
+    "all": "All statuses",
+    "active": "Active",
+    "pending": "Pending",
+    "matured": "Matured",
+    "settled": "Settled",
+    "slashed": "Slashed",
+    "cancelled": "Cancelled"
+  },
+  "count": "Showing {{shown}} of {{total}} bonds",
+  "countMore": "Showing {{shown}} of {{total}} loaded bonds. More are available.",
+  "dropped_one": "{{count}} bond could not be read and is not shown.",
+  "dropped_other": "{{count}} bonds could not be read and are not shown.",
+  "loadMore": "Load more",
+  "loadingMore": "Loading more…",
+  "loadMoreError": "Unable to load more bonds. Please try again.",
+  "clearFilter": "Show all bonds",
+  "empty": {
+    "all": "No bonds to show",
+    "active": "No active bonds",
+    "pending": "No pending bonds",
+    "matured": "No matured bonds",
+    "settled": "No settled bonds",
+    "slashed": "No slashed bonds",
+    "cancelled": "No cancelled bonds"
+  },
+  "emptyDescription": "None of your bonds match this view.",
+  "emptyMoreDescription": "None of the bonds loaded so far match this view. Load more to keep looking."
+},
+"disclaimerContext": "Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply.",
+"toastSubmitting": "Submitting transaction\u2026",
+"toastTransactionFailed": "Transaction failed. Please try again.",
+"toastWithdrawnPenalty": "Bond withdrawn. {{penalty}} was slashed per early withdrawal policy.",
+"toastWithdrawnSuccess": "Bond withdrawn successfully."
   },
   "trustScore": {
     "title": "Trust Score",
@@ -780,103 +784,50 @@
     "goBack": "Go Back",
     "quickNavigation": "Quick Navigation"
   },
-  "actionLauncher": {
-    "lookup": {
-      "sectionLookup": "Lookup",
-      "sectionRecentLookups": "Recent lookups",
-      "sectionPages": "Pages",
-      "trustScoreLabel": "View trust score for {{address}}",
-      "trustScoreDescription": "Open trust profile",
-      "transactionLabel": "Open transaction {{hash}} in explorer",
-      "transactionDescription": "Inspect on Stellar Expert ({{network}})",
-      "bondLabel": "Open bond #{{id}}",
-      "bondDescription": "View bond details",
-      "recentTrustDescription": "Recent trust lookup"
-    }
-  },
-  "networkIndicator": {
-    "active": "Active network: {{network}}",
-    "mismatch": "Wallet on {{actual}}, app on {{expected}}",
-    "fix": "Change network in Settings"
-  },
-  "forms": {
-    "address": {
-      "label": "Stellar Address",
-      "placeholder": "Enter Stellar address (G...)",
-      "chooseFromAddressBook": "Choose from address book",
-      "pasteFromClipboard": "Paste address from clipboard",
-      "filterAddressBook": "Filter address book",
-      "filterPlaceholder": "Filter saved addresses...",
-      "entries": "Address book entries",
-      "noMatches": "No matching addresses",
-      "invalidChecksum": "Invalid address checksum. Please double-check the Stellar public key.",
-      "invalidFormat": "Invalid address. Stellar public keys are 56 characters starting with G.",
-      "clipboardError": "Unable to read clipboard. Please paste manually.",
-      "hint": "Stellar public key format (56 characters, starts with G)",
-      "valid": "Valid Stellar address",
-      "recognized": "Recognized:",
-      "count": "{{count}} / {{max}} characters"
-    },
-    "amount": {
-      "overBalance": "Amount exceeds available balance.",
-      "belowMin": "Amount must be at least {{min}} {{currency}}.",
-      "presetsLabel": "Quick amount presets",
-      "setMax": "Set max amount ({{currency}})",
-      "setPreset": "Set amount to {{amount}} {{currency}}",
-      "retryMax": "Retry getting max amount ({{currency}})",
-      "retry": "Retry",
-      "max": "Max",
-      "maxError": {
-        "permission": "Permission denied getting max amount.",
-        "stale": "Max amount data is stale.",
-        "error": "Failed to get max amount."
-      }
-    }
-  },
-  "trust": {
-    "tiers": {
-      "bronze": "Bronze",
-      "silver": "Silver",
-      "gold": "Gold",
-      "platinum": "Platinum"
-    },
-    "gauge": {
-      "title": "Trust Score Gauge",
-      "description": "Visual representation of your trust score across tier bands from Bronze to Platinum",
-      "permissionDenied": "You do not have permission to view this trust score.",
-      "retry": "Retry",
-      "staleData": "Displaying offline or cached data.",
-      "loading": "Loading",
-      "ariaLabel": "Trust score: {{score}} out of {{maxScore}}, {{tier}} tier",
-      "markerTitle": "{{tier}}: {{min}}-{{max}} points",
-      "maxScoreAchieved": "Platinum tier — maximum score achieved",
-      "pointsToNextTier": "{{count}} points to {{tier}}",
-      "tierRanges": "Tier Ranges"
-    },
-    "ladder": {
-      "errorHeading": "Tier ladder data error",
-      "configError": "Configuration error:",
-      "heading": "How trust is earned",
-      "hint": "Tier thresholds and benefits",
-      "intro": "Your trust score (0–1000) is computed from bond amount, bond duration, and attestations. Tiers unlock as your score crosses each threshold at epoch settlement.",
-      "scoreRange": "Score range",
-      "tierName": "{{tier}} tier"
-    }
-  },
-  "disclaimer": {
-    "ariaLabel": "Risk disclaimer",
-    "body": "This is not financial advice. Credence protocol interactions involve smart contract risk and potential loss of funds. Participate only with amounts you can afford to lose.",
-    "comingSoon": "Coming soon",
-    "fullTerms": "Full terms & conditions",
-    "learnMore": "Learn more",
-    "learnMoreAriaLabel": "Learn more about the terms"
-  },
-  "whatsNew": {
-    "title": "What's New",
-    "unread": "{{count}} unread",
-    "close": "Close What's New",
-    "loading": "Loading changelog...",
-    "loadError": "Unable to load product updates.",
-    "retry": "Retry"
+"tiers": {
+  "bronze": "Bronze",
+  "silver": "Silver",
+  "gold": "Gold",
+  "platinum": "Platinum"
+},
+"gauge": {
+  "title": "Trust Score Gauge",
+  "description": "Visual representation of your trust score across tier bands from Bronze to Platinum",
+  "permissionDenied": "You do not have permission to view this trust score.",
+  "retry": "Retry",
+  "staleData": "Displaying offline or cached data.",
+  "loading": "Loading",
+  "ariaLabel": "Trust score: {{score}} out of {{maxScore}}, {{tier}} tier",
+  "markerTitle": "{{tier}}: {{min}}-{{max}} points",
+  "maxScoreAchieved": "Platinum tier — maximum score achieved",
+  "pointsToNextTier": "{{count}} points to {{tier}}",
+  "tierRanges": "Tier Ranges"
+},
+"ladder": {
+  "errorHeading": "Tier ladder data error",
+  "configError": "Configuration error:",
+  "heading": "How trust is earned",
+  "hint": "Tier thresholds and benefits",
+  "intro": "Your trust score (0–1000) is computed from bond amount, bond duration, and attestations. Tiers unlock as your score crosses each threshold at epoch settlement.",
+  "scoreRange": "Score range",
+  "tierName": "{{tier}} tier"
+}
+},
+"disclaimer": {
+  "ariaLabel": "Risk disclaimer",
+  "body": "This is not financial advice. Credence protocol interactions involve smart contract risk and potential loss of funds. Participate only with amounts you can afford to lose.",
+  "comingSoon": "Coming soon",
+  "fullTerms": "Full terms & conditions",
+  "learnMore": "Learn more",
+  "learnMoreAriaLabel": "Learn more about the terms"
+},
+"whatsNew": {
+  "title": "What's New",
+  "unread": "{{count}} unread",
+  "close": "Close What's New",
+  "loading": "Loading changelog...",
+  "loadError": "Unable to load product updates.",
+  "retry": "Retry"
+}
   }
 }

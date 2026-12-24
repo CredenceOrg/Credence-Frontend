@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useTranslation, Trans } from 'react-i18next'
+import { useFocusTrap } from '../hooks/useFocusTrap'
+import { useScrollPreserver } from '../hooks/useScrollPreserver'
 import { useWallet } from '../context/WalletContext'
 import { DEFAULT_WALLET_ADAPTER_ID, getWalletAdapters } from '../lib/wallet/registry'
 import Button from './Button'
@@ -179,6 +183,7 @@ export default function ConnectWalletModal({
   onSuccess,
   onError,
 }: ConnectWalletModalProps) {
+  const { t } = useTranslation()
   const {
     connect,
     isConnecting: walletIsConnecting,
@@ -332,11 +337,37 @@ export default function ConnectWalletModal({
     [isConnectingOrLoading, selectAdapter]
   )
 
-  // Determine effective display error
-  let displayErrorMessage = errorMessage
-  if (!displayErrorMessage && walletError && !onConnectRequest) {
-    const classification = classifyWalletError(walletError, selectedAdapter?.name)
-    displayErrorMessage = classification.message
+  if (!isOpen) return null
+
+  // Determine effective display error and translate at render time
+  // so the message tracks the active locale.
+  const effectiveKind: WalletErrorKind | null = (() => {
+    if (errorKind) return errorKind
+
+    if (walletError && !onConnectRequest) {
+      return classifyWalletError(walletError, selectedAdapter?.name).kind
+    }
+
+    return null
+  })()
+
+  let displayErrorMessage: string | null = null
+
+  if (effectiveKind === 'not_installed') {
+    displayErrorMessage = t('connectWalletModal.errorNotInstalled', {
+      walletName: selectedAdapter?.name ?? 'Freighter',
+    })
+  } else if (effectiveKind === 'permission') {
+    displayErrorMessage = t('connectWalletModal.errorPermission', {
+      walletName: selectedAdapter?.name ?? 'Freighter',
+    })
+  } else if (effectiveKind === 'stale') {
+    displayErrorMessage = t('connectWalletModal.errorStale')
+  } else if (effectiveKind) {
+    displayErrorMessage = errorMessage ?? t('connectWalletModal.errorFallback')
+  } else {
+    displayErrorMessage = errorMessage
+  }
   }
 
   const showErrorBox =
@@ -346,21 +377,55 @@ export default function ConnectWalletModal({
   const walletName = selectedAdapter?.name ?? 'Freighter'
   const installUrl = selectedAdapter?.installUrl ?? 'https://www.freighter.app/'
 
-  return (
-    <Modal
-      open={isOpen}
-      onClose={handleClose}
-      labelledBy={titleId}
-      describedBy={descId}
-      className="connect-wallet-dialog"
-      backdropClassName="connect-wallet-dialog__backdrop"
-      initialFocusRef={cancelRef}
-      returnFocusRef={returnFocusRef}
-      busy={isConnectingOrLoading}
+  if (!isOpen) return null
+
+  // Translate at render time so the message follows the active locale.
+  const effectiveKind: WalletErrorKind | null = (() => {
+    if (errorKind) return errorKind
+    if (walletError && !onConnectRequest) {
+      return classifyWalletError(walletError, selectedAdapter?.name).kind
+    }
+    return null
+  })()
+
+  let displayErrorMessage: string | null = null
+
+  if (effectiveKind) {
+    if (effectiveKind === 'not_installed') {
+      displayErrorMessage = t('connectWalletModal.errorNotInstalled', {
+        walletName: selectedAdapter?.name ?? 'Freighter',
+      })
+    } else if (effectiveKind === 'permission') {
+      displayErrorMessage = t('connectWalletModal.errorPermission', {
+        walletName: selectedAdapter?.name ?? 'Freighter',
+      })
+    } else if (effectiveKind === 'stale') {
+      displayErrorMessage = t('connectWalletModal.errorStale')
+    } else if (errorMessage) {
+      displayErrorMessage = errorMessage
+    } else {
+      displayErrorMessage = t('connectWalletModal.errorFallback')
+    }
+  }
+
+  return createPortal(
+    <div
+      className="connect-wallet-dialog__backdrop"
+      onClick={handleBackdropClick}
+      aria-hidden={false}
     >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        tabIndex={-1}
+        className="connect-wallet-dialog"
+      >
         <header className="connect-wallet-dialog__header">
           <h2 id={titleId} className="connect-wallet-dialog__title">
-            Connect {walletName} Wallet
+            {t('connectWalletModal.title', { walletName })}
           </h2>
         </header>
 
@@ -368,7 +433,7 @@ export default function ConnectWalletModal({
           {adapters.length > 1 && (
             <div
               role="radiogroup"
-              aria-label="Choose a Stellar wallet"
+              aria-label={t('connectWalletModal.chooseWallet')}
               className="connect-wallet-dialog__providers"
             >
               {adapters.map((adapter) => {
@@ -393,8 +458,11 @@ export default function ConnectWalletModal({
           )}
 
           <p id={descId} className="connect-wallet-dialog__description">
-            {walletName} is a Stellar wallet browser extension. Clicking <strong>Connect</strong>{' '}
-            will open the {walletName} extension and ask you to approve access for this session.
+            <Trans
+              i18nKey="connectWalletModal.description"
+              values={{ walletName }}
+              components={{ strong: <strong /> }}
+            />
           </p>
 
           {showErrorBox && (
@@ -414,7 +482,7 @@ export default function ConnectWalletModal({
                     rel="noopener noreferrer"
                     className="connect-wallet-dialog__install-link"
                   >
-                    Install {walletName}
+                    {t('connectWalletModal.installLink', { walletName })}
                   </a>
                 )}
               </div>
@@ -424,9 +492,9 @@ export default function ConnectWalletModal({
                   className="connect-wallet-dialog__retry-button"
                   onClick={executeConnect}
                   disabled={isConnectingOrLoading}
-                  aria-label="Retry connection"
+                  aria-label={t('connectWalletModal.retryAriaLabel')}
                 >
-                  Retry
+                  {t('connectWalletModal.retry')}
                 </button>
               </div>
             </div>
@@ -441,7 +509,7 @@ export default function ConnectWalletModal({
             onClick={handleClose}
             disabled={isConnectingOrLoading}
           >
-            Cancel
+            {t('connectWalletModal.cancel')}
           </Button>
           <Button
             type="button"
@@ -449,7 +517,7 @@ export default function ConnectWalletModal({
             onClick={executeConnect}
             isLoading={isConnectingOrLoading}
           >
-            Connect
+            {t('connectWalletModal.connect')}
           </Button>
         </footer>
     </Modal>

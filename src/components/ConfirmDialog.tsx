@@ -187,17 +187,22 @@ export default function ConfirmDialog({
     handleConfirm()
   }
 
-  return (
-    <Modal
-      open={open}
-      onClose={handleCancel}
-      labelledBy={titleId}
-      describedBy={descId}
-      className={`confirm-dialog confirm-dialog--${variant}`}
-      backdropClassName="confirm-dialog__backdrop"
-      initialFocusRef={cancelRef}
-      returnFocusRef={returnFocusRef}
-      busy={isSubmitting}
+  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (isSubmittingRef.current || isSubmitting) return
+    if (event.button !== 0) return
+    if (event.defaultPrevented) return
+    if (event.target !== event.currentTarget) return
+    handleCancel()
+  }
+
+  if (!open) return null
+
+  return createPortal(
+    <div
+      className="confirm-dialog__backdrop"
+      onClick={handleBackdropClick}
+      onMouseDown={(e) => e.stopPropagation()}
+      aria-hidden={false}
     >
         <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
           {announcement}

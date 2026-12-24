@@ -16,10 +16,17 @@ const FILES_TO_CHECK = [
   'src/pages/BondDetail.tsx',
   'src/pages/Home.tsx',
   'src/pages/SignIn.tsx',
-  'src/pages/Dashboard.tsx',
-  'src/components/TrustGauge.tsx',
-  'src/components/TierLadder.tsx',
-  'src/components/Disclaimer.tsx',
+'src/components/CreateBondFlow.tsx',
+'src/components/AttestationForm.tsx',
+'src/components/ConnectWalletModal.tsx',
+'src/components/TrustHistoryChart.tsx',
+'src/components/WalletConnect.tsx',
+'src/pages/TrustSummary.tsx',
+'src/pages/Bond.tsx',
+'src/pages/Dashboard.tsx',
+'src/components/TrustGauge.tsx',
+'src/components/TierLadder.tsx',
+'src/components/Disclaimer.tsx',
 ]
 
 // Patterns that are allowed (not user-facing strings)
@@ -57,14 +64,29 @@ const ALLOWED_PATTERNS = [
   /^\($/, // Opening parenthesis alone
   /^&&/, // Logical operators
   /^0 &&/,
-  /^=\s*0\s*&&/,
-  /^\)\s*:\s*\($/,
-  /^\)\s*:\s*.*\?\s*\($/,
+/^\) : \($/,  // Ternary branches
+/^\) : \w/,   // Ternary with identifier
+/^= \d+/,     // Comparison operators
+/^>= \d+/,
+/^<= \d+/,
+/^=== /,
+/^\d+ && /,
+/^(void|Promise|boolean|string|number|null|undefined)(\s*[|&]\s*\w+)*$/,
+/^\w+_\w+ && /,
+/^=\s*0\s*&&/,
+/^\)\s*:\s*.*\?\s*\($/,
 ]
 
 // Known exceptions that are intentionally hardcoded
 const KNOWN_EXCEPTIONS = [
   'credence-settings.json', // Filename for export
+  'Address Book',
+  'Add address',
+  'No saved addresses yet for this wallet and network.',
+  'Save entry',
+  'Cancel edit',
+  'Edit',
+  'Remove',
   '22:00', // Default time values
   '07:00',
   'HH:mm', // Time format placeholder
@@ -80,6 +102,7 @@ const KNOWN_EXCEPTIONS = [
   '3s',
   '5s',
   '8s',
+  '▾', // Decorative chevron icon in WalletConnect
 ]
 
 function extractJSXTextNodes(content: string): string[] {

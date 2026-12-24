@@ -15,11 +15,18 @@ import ConnectWalletDialog from './ConnectWalletDialog'
  * - Connect → opens the real Freighter dialog (via ConnectWalletDialog)
  * - Disconnect → calls WalletContext.disconnect(), ending the real session
  * - Balance → shows the actual USDC balance from Horizon, never a placeholder
- * - Network → uses the app's selected network for the explorer link
+ * - Network → uses the wallet-reported network for the explorer link, falling
+ *   back to the app's selected network when the wallet reports none
  */
 export default function HeaderWallet({ className }: { className?: string }) {
-  const { address, isConnected, isConnecting, disconnect } = useWallet()
-  const { network } = useSettings()
+  const {
+    address,
+    isConnected,
+    isConnecting,
+    disconnect,
+    network: walletNetwork,
+  } = useWallet()
+  const { network: settingsNetwork } = useSettings()
   const { balance, status: balanceStatus } = useUsdcBalance()
 
   const [connectOpen, setConnectOpen] = useState(false)
@@ -52,9 +59,11 @@ export default function HeaderWallet({ className }: { className?: string }) {
   // so WalletConnect renders no balance text at all.
   const balanceHint = balanceStatus === 'ready' ? formatUsdc(balance) : undefined
 
-  // WalletContext.network is CredenceNetwork ('public' | 'test' | null).
-  // WalletConnect only accepts 'public' | 'test', so fall back to 'public' when null.
-  const walletConnectNetwork: 'public' | 'test' = network === 'test' ? 'test' : 'public'
+  // Prefer the network the wallet reports; fall back to the settings network,
+  // then to 'public' when neither is available. WalletConnect only accepts
+  // 'public' | 'test'.
+  const linkNetwork = walletNetwork ?? settingsNetwork
+  const walletConnectNetwork: 'public' | 'test' = linkNetwork === 'test' ? 'test' : 'public'
 
   return (
     <>

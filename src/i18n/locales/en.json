@@ -781,6 +781,13 @@
     "quickNavigation": "Quick Navigation"
   },
   "actionLauncher": {
+    "title": "Command launcher",
+    "description": "Navigate instantly with fuzzy search.",
+    "close": "Close command launcher",
+    "searchLabel": "Search actions",
+    "searchPlaceholder": "Search pages, paste a G… address, tx hash, or bond ID…",
+    "resultsLabel": "Command launcher results",
+    "noMatchingActions": "No matching actions",
     "lookup": {
       "sectionLookup": "Lookup",
       "sectionRecentLookups": "Recent lookups",
@@ -793,6 +800,12 @@
       "bondDescription": "View bond details",
       "recentTrustDescription": "Recent trust lookup"
     }
+  },
+  "mobileNav": {
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "drawerLabel": "Mobile navigation",
+    "errorFallback": "Navigation error — tap to retry"
   },
   "networkIndicator": {
     "active": "Active network: {{network}}",

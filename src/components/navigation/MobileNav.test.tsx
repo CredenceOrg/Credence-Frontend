@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import i18n, { loadLocale } from '../../i18n/config'
 import MobileNav from './MobileNav'
 import ErrorBoundary from '../ErrorBoundary'
 
@@ -25,7 +26,7 @@ function getDrawer() {
 }
 
 function openDrawer() {
-  fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }))
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') }))
 }
 
 describe('MobileNav', () => {
@@ -34,15 +35,18 @@ describe('MobileNav', () => {
     sessionStorage.clear()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     document.body.style.overflow = ''
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
   })
 
   // --- render ---
 
   it('renders a hamburger button', () => {
     renderNav()
-    expect(screen.getByRole('button', { name: /open navigation menu/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })).toBeInTheDocument()
   })
 
   it('drawer is hidden on initial render', () => {
@@ -69,7 +73,7 @@ describe('MobileNav', () => {
     openDrawer()
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /close navigation menu/i })).toHaveFocus()
+      expect(screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') })).toHaveFocus()
     })
   })
 
@@ -78,7 +82,7 @@ describe('MobileNav', () => {
   it('closes the drawer when close button is clicked', () => {
     renderNav()
     openDrawer()
-    fireEvent.click(screen.getByRole('button', { name: /close navigation menu/i }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') }))
     expect(getDrawer()).toHaveAttribute('aria-hidden', 'true')
   })
 
@@ -94,7 +98,7 @@ describe('MobileNav', () => {
   it('close is idempotent when called repeatedly', () => {
     renderNav()
     openDrawer()
-    const closeBtn = screen.getByRole('button', { name: /close navigation menu/i })
+    const closeBtn = screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') })
     fireEvent.click(closeBtn)
     expect(() => fireEvent.click(closeBtn)).not.toThrow()
     expect(getDrawer()).toHaveAttribute('aria-hidden', 'true')
@@ -103,7 +107,7 @@ describe('MobileNav', () => {
   it('close handles concurrent dispatches without throwing', () => {
     renderNav()
     openDrawer()
-    const closeBtn = screen.getByRole('button', { name: /close navigation menu/i })
+    const closeBtn = screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') })
     const backdrop = document.querySelector('.mobileNav-backdrop') as HTMLElement
     expect(() => {
       fireEvent.click(closeBtn)
@@ -132,7 +136,7 @@ describe('MobileNav', () => {
 
   it('hamburger aria-expanded is false when closed', () => {
     renderNav()
-    expect(screen.getByRole('button', { name: /open navigation menu/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })).toHaveAttribute(
       'aria-expanded',
       'false'
     )
@@ -141,7 +145,7 @@ describe('MobileNav', () => {
   it('hamburger aria-expanded is true when open', () => {
     renderNav()
     openDrawer()
-    expect(screen.getByRole('button', { name: /open navigation menu/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })).toHaveAttribute(
       'aria-expanded',
       'true'
     )
@@ -149,7 +153,7 @@ describe('MobileNav', () => {
 
   it('hamburger aria-controls points to the drawer id', () => {
     renderNav()
-    expect(screen.getByRole('button', { name: /open navigation menu/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })).toHaveAttribute(
       'aria-controls',
       'mobile-nav-drawer'
     )
@@ -205,7 +209,7 @@ describe('MobileNav', () => {
   it('removes backdrop after drawer is closed', () => {
     renderNav()
     openDrawer()
-    fireEvent.click(screen.getByRole('button', { name: /close navigation menu/i }))
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') }))
     expect(document.querySelector('.mobileNav-backdrop')).toBeNull()
   })
 
@@ -310,7 +314,7 @@ describe('MobileNav', () => {
     fireEvent.keyDown(drawer, { key: 'Escape' })
     expect(document.body.style.overflow).toBe('')
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /open navigation menu/i })).toHaveFocus()
+      expect(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })).toHaveFocus()
     })
   })
 
@@ -341,7 +345,7 @@ describe('MobileNav', () => {
           fallback={(error, reset) => (
             <button
               data-error-boundary="mobilenav"
-              aria-label="Navigation error — tap to retry"
+              aria-label={i18n.t('mobileNav.errorFallback')}
               onClick={reset}
             >
               {error.message}
@@ -353,7 +357,7 @@ describe('MobileNav', () => {
       )
 
       // The fallback should show with the error message
-      const retryButton = screen.getByRole('button', { name: /navigation error/i })
+      const retryButton = screen.getByRole('button', { name: i18n.t('mobileNav.errorFallback') })
       expect(retryButton).toBeInTheDocument()
       expect(retryButton).toHaveAttribute('data-error-boundary', 'mobilenav')
       expect(retryButton.textContent).toContain('Simulated MobileNav render crash')
@@ -379,7 +383,7 @@ describe('MobileNav', () => {
               fallback={(_error, reset) => (
                 <button
                   data-error-boundary="mobilenav"
-                  aria-label="Navigation error — tap to retry"
+                  aria-label={i18n.t('mobileNav.errorFallback')}
                   onClick={reset}
                 >
                   Retry
@@ -398,7 +402,9 @@ describe('MobileNav', () => {
       expect(screen.getByTestId('main-content')).toBeInTheDocument()
 
       // The fallback should be shown instead of the crashed component
-      expect(screen.getByRole('button', { name: /navigation error/i })).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: i18n.t('mobileNav.errorFallback') })
+      ).toBeInTheDocument()
 
       throwOnRender = false
       consoleSpy.mockRestore()
@@ -408,14 +414,12 @@ describe('MobileNav', () => {
       renderNav()
 
       // Normal operation — boundary wrapper should be invisible
-      expect(
-        screen.getByRole('button', { name: /open navigation menu/i })
-      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })).toBeInTheDocument()
       expect(getDrawer()).toHaveAttribute('aria-hidden', 'true')
 
       // No error boundary fallback should be present
       expect(
-        screen.queryByRole('button', { name: /navigation error/i })
+        screen.queryByRole('button', { name: i18n.t('mobileNav.errorFallback') })
       ).not.toBeInTheDocument()
       expect(document.querySelector('[data-error-boundary="mobilenav"]')).toBeNull()
     })
@@ -435,9 +439,7 @@ describe('MobileNav', () => {
 
       // Should render normally with drawer closed
       expect(getDrawer()).toHaveAttribute('aria-hidden', 'true')
-      expect(
-        screen.getByRole('button', { name: /open navigation menu/i })
-      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })).toBeInTheDocument()
 
       vi.restoreAllMocks()
     })
@@ -462,7 +464,7 @@ describe('MobileNav', () => {
       renderNav()
       openDrawer()
       expect(() =>
-        fireEvent.click(screen.getByRole('button', { name: /close navigation menu/i }))
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') }))
       ).not.toThrow()
       expect(getDrawer()).toHaveAttribute('aria-hidden', 'true')
 
@@ -523,7 +525,7 @@ describe('MobileNav', () => {
       renderNav()
       openDrawer()
       expect(getDrawer()).toHaveAttribute('data-mobilenav-state', 'open')
-      fireEvent.click(screen.getByRole('button', { name: /close navigation menu/i }))
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') }))
       expect(getDrawer()).toHaveAttribute('data-mobilenav-state', 'closed')
     })
   })
@@ -538,7 +540,7 @@ describe('MobileNav', () => {
 
       // Rapid sequence
       openDrawer()
-      fireEvent.click(screen.getByRole('button', { name: /close navigation menu/i }))
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('mobileNav.closeMenu') }))
       openDrawer()
 
       expect(getDrawer()).toHaveAttribute('aria-hidden', 'false')
@@ -564,7 +566,7 @@ describe('MobileNav', () => {
 
     it('double-clicking the hamburger does not produce inconsistent state', () => {
       renderNav()
-      const hamburger = screen.getByRole('button', { name: /open navigation menu/i })
+      const hamburger = screen.getByRole('button', { name: i18n.t('mobileNav.openMenu') })
 
       fireEvent.click(hamburger)
       fireEvent.click(hamburger)
@@ -621,5 +623,19 @@ describe('MobileNav', () => {
       fireEvent.keyDown(getDrawer(), { key: 'Esc' })
       expect(getDrawer()).toHaveAttribute('aria-hidden', 'false')
     })
+  })
+
+  it('renders Spanish labels when the language is es', async () => {
+    await act(async () => {
+      await loadLocale('es')
+      await i18n.changeLanguage('es')
+    })
+
+    renderNav()
+    const openButton = screen.getByRole('button', { name: 'Abrir menú de navegación' })
+    fireEvent.click(openButton)
+
+    expect(getDrawer()).toHaveAttribute('aria-label', 'Navegación móvil')
+    expect(screen.getByRole('button', { name: 'Cerrar menú de navegación' })).toBeInTheDocument()
   })
 })

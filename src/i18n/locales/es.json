@@ -517,6 +517,13 @@
     "quickNavigation": "Navegación rápida"
   },
   "actionLauncher": {
+    "title": "Lanzador de comandos",
+    "description": "Navega al instante con búsqueda difusa.",
+    "close": "Cerrar lanzador de comandos",
+    "searchLabel": "Buscar acciones",
+    "searchPlaceholder": "Busca páginas, pega una dirección G…, hash de tx o ID de bono…",
+    "resultsLabel": "Resultados del lanzador de comandos",
+    "noMatchingActions": "No hay acciones coincidentes",
     "lookup": {
       "sectionLookup": "Búsqueda",
       "sectionRecentLookups": "Búsquedas recientes",
@@ -529,6 +536,12 @@
       "bondDescription": "Ver detalles del bono",
       "recentTrustDescription": "Búsqueda de confianza reciente"
     }
+  },
+  "mobileNav": {
+    "openMenu": "Abrir menú de navegación",
+    "closeMenu": "Cerrar menú de navegación",
+    "drawerLabel": "Navegación móvil",
+    "errorFallback": "Error de navegación — toca para reintentar"
   },
   "networkIndicator": {
     "active": "Red activa: {{network}}",

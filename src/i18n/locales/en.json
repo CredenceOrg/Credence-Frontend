@@ -850,7 +850,13 @@
       "hint": "Stellar public key format (56 characters, starts with G)",
       "valid": "Valid Stellar address",
       "recognized": "Recognized:",
-      "count": "{{count}} / {{max}} characters"
+      "count": "{{count}} / {{max}} characters",
+      "saveLabel": "Save to address book",
+      "save": "Save",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "labelRequired": "Label is required",
+      "labelPlaceholder": "Give this address a name"
     },
     "amount": {
       "overBalance": "Amount exceeds available balance.",

@@ -28,7 +28,15 @@
     "title": "Sign In",
     "heading": "Sign in to continue",
     "description": "Connect your Freighter wallet to access your dashboard, bonds, and trust score.",
-    "connectWallet": "Connect wallet"
+    "connectWallet": "Connect wallet",
+    "errors": {
+      "notInstalled": "Freighter wallet extension is not installed.",
+      "installFreighter": "Install Freighter",
+      "rejected": "Connection request was rejected. Click Connect wallet to try again.",
+      "timeout": "Connection request timed out. Please try again.",
+      "networkMismatch": "Your wallet is on a different Stellar network. Switch networks in Freighter and try again.",
+      "unknown": "Could not connect to your wallet. Please try again."
+    }
   },
   "home": {
     "title": "Credence — Economic Trust",

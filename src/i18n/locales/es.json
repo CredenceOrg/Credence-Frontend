@@ -22,6 +22,20 @@
     "settings": "Ajustes",
     "bottomNavigation": "Navegación inferior"
   },
+  "signIn": {
+    "title": "Iniciar sesión",
+    "heading": "Inicia sesión para continuar",
+    "description": "Conecta tu cartera Freighter para acceder a tu panel, bonos y puntuación de confianza.",
+    "connectWallet": "Conectar cartera",
+    "errors": {
+      "notInstalled": "La extensión de cartera Freighter no está instalada.",
+      "installFreighter": "Instalar Freighter",
+      "rejected": "La solicitud de conexión fue rechazada. Haz clic en Conectar cartera para intentarlo de nuevo.",
+      "timeout": "La solicitud de conexión agotó el tiempo de espera. Inténtalo de nuevo.",
+      "networkMismatch": "Tu cartera está en una red de Stellar diferente. Cambia de red en Freighter e inténtalo de nuevo.",
+      "unknown": "No se pudo conectar con tu cartera. Inténtalo de nuevo."
+    }
+  },
   "dashboard": {
     "title": "Panel",
     "description": "Supervisa la puntuación de confianza, los bonos activos y la actividad reciente del protocolo desde un solo lugar.",

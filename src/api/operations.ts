@@ -89,6 +89,29 @@ export function getBond(
   )
 }
 
+/** `GET /attestations` — List attestations. */
+export function listAttestations(
+  params?: ApiQueryParams<operations['listAttestations']>,
+  options?: OperationOptions<ApiResponse<operations['listAttestations']>>
+): Promise<ApiResponse<operations['listAttestations']>> {
+  return apiFetch<ApiResponse<operations['listAttestations']>>(
+    `/attestations${buildQueryString(params)}`,
+    options
+  )
+}
+
+/** `POST /attestations` — Submit a new attestation. */
+export function submitAttestation(
+  body: ApiRequestBody<operations['submitAttestation']>,
+  options?: OperationOptions<ApiResponse<operations['submitAttestation']>>
+): Promise<ApiResponse<operations['submitAttestation']>> {
+  return apiFetch<ApiResponse<operations['submitAttestation']>>('/attestations', {
+    ...options,
+    method: 'POST',
+    body: { ...body },
+  })
+}
+
 /** `PATCH /settings` — Update authenticated wallet settings. */
 export function updateSettings(
   body: ApiRequestBody<operations['updateSettings']>,
@@ -111,5 +134,7 @@ export const apiOperations = {
   listTransactions,
   listBonds,
   getBond,
+  listAttestations,
+  submitAttestation,
   updateSettings,
 } as const satisfies Record<keyof operations, (...args: never[]) => Promise<unknown>>

@@ -1,4 +1,5 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import ErrorState from '../components/states/ErrorState'
 import './Errors.css'
 
@@ -11,6 +12,7 @@ import './Errors.css'
  * ErrorBoundary's fallback and page-level error surfaces elsewhere in the app.
  */
 export default function RouteErrorPage() {
+  const { t } = useTranslation()
   const error = useRouteError()
   const isNotFound = isRouteErrorResponse(error) && error.status === 404
 
@@ -19,22 +21,22 @@ export default function RouteErrorPage() {
       <ErrorState
         type={isNotFound ? 'pageNotFound' : 'generic'}
         severity={isNotFound ? 'info' : 'danger'}
-        title={isNotFound ? 'Page not found' : undefined}
+        title={isNotFound ? t('routeError.notFoundTitle') : t('routeError.genericTitle')}
         message={
           isNotFound
-            ? 'The page you were looking for could not be found. It may have moved or been renamed.'
-            : 'An unexpected router error occurred. Try again in a moment.'
+            ? t('routeError.notFoundMessage')
+            : t('routeError.genericMessage')
         }
-        ariaLabel={isNotFound ? 'Route not found' : 'Router error'}
+        ariaLabel={isNotFound ? t('routeError.notFoundAriaLabel') : t('routeError.routerErrorAriaLabel')}
         action={{
-          label: 'Go home',
+          label: t('routeError.goHome'),
           onClick: () => {
             window.location.href = '/'
           },
         }}
       />
       <a className="error-fallback-secondary-link" href="/">
-        Return to home page
+        {t('routeError.returnToHomePage')}
       </a>
     </div>
   )

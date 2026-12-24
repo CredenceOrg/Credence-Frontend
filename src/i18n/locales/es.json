@@ -10,6 +10,30 @@
       "documentation": "Documentación",
       "termsOfService": "Términos de servicio",
       "privacyPolicy": "Política de privacidad"
+    },
+    "installPrompt": {
+      "title": "Instalar Credence",
+      "message": "Instala esta aplicación para una experiencia más rápida y fiable en tu dispositivo."
+    },
+    "updateBanner": {
+      "title": "Actualización disponible",
+      "reload": "Recargar",
+      "deferred": "La actualización se recargará cuando termine tu operación actual.",
+      "ready": "Hay una nueva versión lista. Recarga para usar la versión más reciente.",
+      "error": "Error al actualizar"
+    },
+    "routeError": {
+      "title": "Algo ha ido mal",
+      "chunkLoadMessage": "No se ha podido cargar esta sección de la aplicación. Inténtalo de nuevo o recarga la página.",
+      "genericMessage": "Se ha producido un error inesperado en esta página. Puedes intentarlo de nuevo o volver al panel.",
+      "reloadPage": "Recargar página",
+      "tryAgain": "Intentar de nuevo",
+      "goToDashboard": "Ir al panel"
+    },
+    "themeSwitched": "Cambiado a modo {{theme}}",
+    "themes": {
+      "light": "claro",
+      "dark": "oscuro"
     }
   },
   "nav": {
@@ -517,6 +541,13 @@
     "quickNavigation": "Navegación rápida"
   },
   "actionLauncher": {
+    "title": "Lanzador de comandos",
+    "description": "Navega al instante con búsqueda difusa.",
+    "close": "Cerrar lanzador de comandos",
+    "searchLabel": "Buscar acciones",
+    "searchPlaceholder": "Busca páginas, pega una dirección G…, hash de tx o ID de bono…",
+    "resultsLabel": "Resultados del lanzador de comandos",
+    "noMatchingActions": "No hay acciones coincidentes",
     "lookup": {
       "sectionLookup": "Búsqueda",
       "sectionRecentLookups": "Búsquedas recientes",
@@ -529,6 +560,12 @@
       "bondDescription": "Ver detalles del bono",
       "recentTrustDescription": "Búsqueda de confianza reciente"
     }
+  },
+  "mobileNav": {
+    "openMenu": "Abrir menú de navegación",
+    "closeMenu": "Cerrar menú de navegación",
+    "drawerLabel": "Navegación móvil",
+    "errorFallback": "Error de navegación — toca para reintentar"
   },
   "networkIndicator": {
     "active": "Red activa: {{network}}",
@@ -612,5 +649,16 @@
     "fullTerms": "Términos y condiciones completos",
     "learnMore": "Más información",
     "learnMoreAriaLabel": "Más información sobre los términos"
+  },
+  "notifications": {
+    "unreadCount_one": "{{count}} notificación sin leer",
+    "unreadCount_other": "{{count}} notificaciones sin leer",
+    "statusChange": {
+      "bondMatured": "Uno de tus bonos venció mientras no estabas.",
+      "bondStatus": "El bono {{bondId}} ahora está {{status}}.",
+      "transactionStatus": "La transacción {{transactionId}} ahora está {{status}}.",
+      "attestationStatus": "Una atestación ahora está {{status}}.",
+      "summary": "{{count}} actualizaciones desde tu última visita."
+    }
   }
 }

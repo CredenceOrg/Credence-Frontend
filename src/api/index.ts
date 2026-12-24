@@ -61,6 +61,8 @@ export {
   listTransactions,
   listBonds,
   getBond,
+  listAttestations,
+  submitAttestation,
   updateSettings,
   apiOperations,
 } from './operations'

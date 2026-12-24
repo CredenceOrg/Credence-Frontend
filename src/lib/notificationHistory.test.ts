@@ -117,4 +117,26 @@ describe('notificationHistory', () => {
     window.localStorage.setItem(getNotificationStorageKey(WALLET_B), '{corrupt json')
     expect(loadNotificationHistory(WALLET_B)).toEqual([])
   })
+
+  it('persists safe in-app links and drops unsafe ones', () => {
+    appendNotification(
+      { type: 'info', message: 'Bond matured', link: '/bond/b-1', timestamp: 3000 },
+      WALLET_A
+    )
+    appendNotification(
+      { type: 'info', message: 'Bad link', link: 'https://evil.example', timestamp: 4000 },
+      WALLET_A
+    )
+    appendNotification(
+      { type: 'info', message: 'Protocol relative', link: '//evil.example', timestamp: 5000 },
+      WALLET_A
+    )
+
+    const items = loadNotificationHistory(WALLET_A)
+    expect(items).toHaveLength(3)
+    expect(items[2].link).toBe('/bond/b-1')
+    expect(items[1].link).toBeUndefined()
+    expect(items[0].link).toBeUndefined()
+    expect(items.every((item) => item.read === false)).toBe(true)
+  })
 })

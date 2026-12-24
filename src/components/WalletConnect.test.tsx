@@ -86,6 +86,40 @@ describe('WalletConnect (controlled mode)', () => {
     expect(screen.getByRole('menuitem', { name: /disconnect/i })).toBeInTheDocument()
   })
 
+  it('builds the explorer link for the test network using testnet', () => {
+    render(
+      <WalletConnect
+        status="connected"
+        address={WALLET_CONNECT_DEMO_ADDRESS}
+        network="test"
+      />
+    )
+    fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
+
+    const explorer = screen.getByRole('menuitem', { name: /view on explorer/i })
+    expect(explorer).toHaveAttribute(
+      'href',
+      `https://stellar.expert/explorer/testnet/account/${WALLET_CONNECT_DEMO_ADDRESS}`
+    )
+  })
+
+  it('builds the explorer link for the public network using public', () => {
+    render(
+      <WalletConnect
+        status="connected"
+        address={WALLET_CONNECT_DEMO_ADDRESS}
+        network="public"
+      />
+    )
+    fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
+
+    const explorer = screen.getByRole('menuitem', { name: /view on explorer/i })
+    expect(explorer).toHaveAttribute(
+      'href',
+      `https://stellar.expert/explorer/public/account/${WALLET_CONNECT_DEMO_ADDRESS}`
+    )
+  })
+
   it('calls onDisconnect and closes the menu', () => {
     const onDisconnect = vi.fn()
     render(

@@ -23,6 +23,9 @@ type Bond = components['schemas']['Bond']
 type BondList = components['schemas']['BondList']
 type Transaction = components['schemas']['Transaction']
 type TransactionList = components['schemas']['TransactionList']
+type Attestation = components['schemas']['Attestation']
+type AttestationList = components['schemas']['AttestationList']
+type SubmitAttestationRequest = components['schemas']['SubmitAttestationRequest']
 type Settings = components['schemas']['Settings']
 type ApiMessageResponse = components['schemas']['ApiMessageResponse']
 type Tenant = components['schemas']['Tenant']
@@ -264,6 +267,32 @@ function _assertListBondsOp(): operations['listBonds'] {
 function _assertUpdateSettingsOp(): operations['updateSettings'] {
   return undefined as unknown as operations['updateSettings']
 }
+function _assertListAttestationsOp(): operations['listAttestations'] {
+  return undefined as unknown as operations['listAttestations']
+}
+function _assertSubmitAttestationOp(): operations['submitAttestation'] {
+  return undefined as unknown as operations['submitAttestation']
+}
+const _attestationList: AttestationList = { items: [] }
+const _attestationBody: SubmitAttestationRequest = {
+  subject: VALID_G_ADDRESS,
+  type: 'identity',
+  evidence: 'proof',
+}
+const _attestationSample: Attestation = {
+  id: 'att-1',
+  subject: VALID_G_ADDRESS,
+  type: 'identity',
+  evidence: 'proof',
+  actor: VALID_G_ADDRESS,
+  status: 'in-review',
+  createdAt: '2026-01-01T00:00:00Z',
+}
+void _assertListAttestationsOp
+void _assertSubmitAttestationOp
+void _attestationList
+void _attestationBody
+void _attestationSample
 
 void _assertPathsTrustScore
 void _assertListTxOp

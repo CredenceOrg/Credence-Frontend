@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { useWallet } from '../context/WalletContext'
 import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import {
@@ -170,9 +171,14 @@ export default function NotificationCenter() {
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="notification-center__badge" aria-hidden="true">
-            {badgeText}
-          </span>
+          <>
+            <span className="notification-center__badge" aria-hidden="true">
+              {badgeText}
+            </span>
+            <span className="sr-only">
+              {t('notifications.unreadCount', { count: unreadCount })}
+            </span>
+          </>
         )}
       </button>
 
@@ -250,7 +256,17 @@ export default function NotificationCenter() {
                         <span className="sr-only">{t('notifications.unread')}</span>
                       )}
                     </div>
-                    <p className="notification-center__message">{item.message}</p>
+                    {item.link ? (
+                      <Link
+                        className="notification-center__message notification-center__link"
+                        to={item.link}
+                        onClick={() => handleMarkItemRead(item.id)}
+                      >
+                        {item.message}
+                      </Link>
+                    ) : (
+                      <p className="notification-center__message">{item.message}</p>
+                    )}
                   </div>
                   {!item.read && (
                     <button

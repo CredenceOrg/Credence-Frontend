@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import NotificationCenter from './NotificationCenter'
 import ToastProvider, { useToast } from './ToastProvider'
 import {
   appendNotification,
+  loadNotificationHistory,
   setActiveNotificationWallet,
 } from '../lib/notificationHistory'
 import * as WalletContextModule from '../context/WalletContext'
@@ -56,6 +58,14 @@ function mockSettings(overrides: Record<string, unknown> = {}) {
   } as ReturnType<typeof SettingsContextModule.useSettings>)
 }
 
+function renderCenter() {
+  return render(
+    <MemoryRouter>
+      <NotificationCenter />
+    </MemoryRouter>
+  )
+}
+
 describe('NotificationCenter', () => {
   beforeEach(() => {
     window.localStorage.clear()
@@ -68,7 +78,7 @@ describe('NotificationCenter', () => {
     appendNotification({ id: '1', type: 'info', message: 'First event', timestamp: 1000 }, WALLET_A)
     appendNotification({ id: '2', type: 'success', message: 'Second event', timestamp: 2000 }, WALLET_A)
 
-    render(<NotificationCenter />)
+    renderCenter()
 
     const trigger = screen.getByRole('button', { name: /notifications/i })
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
@@ -92,7 +102,7 @@ describe('NotificationCenter', () => {
   it('handles Escape key and returns focus to the bell trigger button', async () => {
     appendNotification({ id: '1', type: 'warning', message: 'Watch out', timestamp: 1000 }, WALLET_A)
 
-    render(<NotificationCenter />)
+    renderCenter()
 
     const trigger = screen.getByRole('button', { name: /notifications/i })
     fireEvent.click(trigger)
@@ -110,7 +120,7 @@ describe('NotificationCenter', () => {
   it('traps Tab focus inside the open dialog', () => {
     appendNotification({ id: '1', type: 'info', message: 'Trap test', timestamp: 1000 }, WALLET_A)
 
-    render(<NotificationCenter />)
+    renderCenter()
     fireEvent.click(screen.getByRole('button', { name: /notifications/i }))
 
     const dialog = screen.getByRole('dialog')
@@ -172,14 +182,39 @@ describe('NotificationCenter', () => {
     appendNotification({ id: 'a1', type: 'info', message: 'Wallet A only', timestamp: 1000 }, WALLET_A)
     appendNotification({ id: 'b1', type: 'info', message: 'Wallet B only', timestamp: 2000 }, WALLET_B)
 
-    const { rerender } = render(<NotificationCenter />)
+    const { rerender } = render(<MemoryRouter><NotificationCenter /></MemoryRouter>)
     fireEvent.click(screen.getByRole('button', { name: /notifications/i }))
     expect(screen.getByText('Wallet A only')).toBeInTheDocument()
     expect(screen.queryByText('Wallet B only')).not.toBeInTheDocument()
 
     mockWallet(WALLET_B, true)
-    rerender(<NotificationCenter />)
+    rerender(
+      <MemoryRouter>
+        <NotificationCenter />
+      </MemoryRouter>
+    )
     expect(screen.getByText('Wallet B only')).toBeInTheDocument()
     expect(screen.queryByText('Wallet A only')).not.toBeInTheDocument()
+  })
+
+  it('renders a linked entry as an in-app link and marks it read when opened', () => {
+    appendNotification(
+      {
+        id: 'linked',
+        type: 'success',
+        message: 'Your bond matured',
+        timestamp: 1000,
+        link: '/bond/b-1',
+      },
+      WALLET_A
+    )
+
+    renderCenter()
+    fireEvent.click(screen.getByRole('button', { name: /notifications/i }))
+
+    const link = screen.getByRole('link', { name: /your bond matured/i })
+    expect(link).toHaveAttribute('href', '/bond/b-1')
+    fireEvent.click(link)
+    expect(loadNotificationHistory(WALLET_A)[0].read).toBe(true)
   })
 })

@@ -223,7 +223,6 @@ export default function ActionLauncher({
         return
       }
       if (item.action === 'open-whats-new') {
-        onOpenWhatsNew?.()
         return
       }
       if (item.href) {
@@ -234,7 +233,7 @@ export default function ActionLauncher({
         navigate(item.to)
       }
     },
-    [navigate, onClose, onOpenKeyboardShortcuts, onOpenWhatsNew, updateRecent]
+    [navigate, onClose, onOpenKeyboardShortcuts, updateRecent]
   )
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {

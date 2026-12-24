@@ -127,6 +127,15 @@ export interface UseApiQueryOptions<T = unknown> {
   /** Response validator passed through to `apiFetch` (see `ApiFetchOptions.validate`). */
   validate?: ApiFetchOptions<T>['validate']
   /**
+   * Optional request function for typed operation wrappers. When provided it
+   * replaces the raw `apiFetch(path, …)` call while the `path` argument is
+   * still used as the cache key.
+   */
+  fetcher?: (options: {
+    signal: AbortSignal
+    identityEpoch?: number
+  }) => Promise<T>
+  /**
    * Maps the (validated, PII-scrubbed) response to the cached value. Throwing
    * surfaces the error (an `ApiError` is kept as is) and nothing is cached.
    */
@@ -189,8 +198,18 @@ export function useApiQuery<T>(
     identityKey,
   } = options
   // Callbacks are read through a ref so inline functions do not re-trigger fetches.
-  const callbacksRef = useRef({ validate: options.validate, transform: options.transform, mapError: options.mapError })
-  callbacksRef.current = { validate: options.validate, transform: options.transform, mapError: options.mapError }
+  const callbacksRef = useRef({
+    validate: options.validate,
+    transform: options.transform,
+    mapError: options.mapError,
+    fetcher: options.fetcher,
+  })
+  callbacksRef.current = {
+    validate: options.validate,
+    transform: options.transform,
+    mapError: options.mapError,
+    fetcher: options.fetcher,
+  }
   const queryKey = makeCacheKey(path, identityKey)
 
   const [dataState, setDataState] = useState<{ key: string; value: T } | undefined>(() => {
@@ -269,13 +288,18 @@ export function useApiQuery<T>(
       const identityEpoch =
         identityKeyRef.current === undefined ? undefined : getIdentityEpoch()
 
-      const { validate, transform, mapError } = callbacksRef.current
+      const { validate, transform, mapError, fetcher } = callbacksRef.current
       try {
-        const result = await apiFetch<T>(currentPath, {
-          signal: controller.signal,
-          ...(identityEpoch === undefined ? {} : { identityEpoch }),
-          ...(validate === undefined ? {} : { validate }),
-        })
+        const result = fetcher
+          ? await fetcher({
+              signal: controller.signal,
+              ...(identityEpoch === undefined ? {} : { identityEpoch }),
+            })
+          : await apiFetch<T>(currentPath, {
+              signal: controller.signal,
+              ...(identityEpoch === undefined ? {} : { identityEpoch }),
+              ...(validate === undefined ? {} : { validate }),
+            })
         if (controller.signal.aborted) return
         // Keep the cache as a safe boundary: callers receive the same
         // sanitized value that is stored, so PII cannot leak through the

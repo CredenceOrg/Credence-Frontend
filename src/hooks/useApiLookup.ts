@@ -9,6 +9,11 @@ export interface UseApiLookupOptions<T> {
   isValidTarget: (target: string) => boolean
   /** Cache identity scope (for example the network). Changing it resets the lookup. */
   identityKey?: string
+  /** Optional typed operation wrapper for the looked-up target. */
+  fetcher?: (
+    target: string,
+    options: { signal: AbortSignal; identityEpoch?: number }
+  ) => Promise<T>
   validate?: UseApiQueryOptions<T>['validate']
   transform?: UseApiQueryOptions<T>['transform']
   mapError?: UseApiQueryOptions<T>['mapError']
@@ -39,10 +44,15 @@ export function useApiLookup<T>(
 ): UseApiLookupResult<T> {
   const { buildPath, isValidTarget, identityKey } = options
   const [requested, setRequested] = useState<string | null>(null)
+  const fetcher = options.fetcher
 
   const query = useApiQuery<T>(requested === null ? '' : buildPath(requested), {
     enabled: requested !== null,
     identityKey,
+    fetcher:
+      fetcher && requested !== null
+        ? (clientOptions) => fetcher(requested, clientOptions)
+        : undefined,
     validate: options.validate,
     transform: options.transform,
     mapError: options.mapError,

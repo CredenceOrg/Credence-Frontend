@@ -35,6 +35,8 @@ export type Bond = components['schemas']['Bond']
 export type BondList = components['schemas']['BondList']
 export type Transaction = components['schemas']['Transaction']
 export type TransactionList = components['schemas']['TransactionList']
+export type ActivityItem = components['schemas']['ActivityItem']
+export type ActivityList = components['schemas']['ActivityList']
 export type AttestationType = 'identity' | 'peer-vouch' | 'credential'
 export type AttestationStatus = 'accepted' | 'needs-update' | 'in-review'
 export interface Attestation {

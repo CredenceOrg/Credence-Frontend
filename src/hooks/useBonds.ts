@@ -73,15 +73,6 @@ export interface UseBondsOptions {
   fetchAll?: boolean
 }
 
-/** The payload is untrusted: check the fields the UI cannot render without. */
-function isValidBond(bond: Bond | null | undefined): bond is Bond {
-  if (!bond || typeof bond.id !== 'string' || bond.id === '') return false
-  if (typeof bond.status !== 'string') return false
-  if (typeof bond.amount !== 'string' || bond.amount.trim() === '') return false
-  const amount = Number(bond.amount)
-  return Number.isFinite(amount) && amount >= 0
-}
-
 function canLoadMore(pages: LoadedPages): boolean {
   return pages.nextCursor !== undefined && pages.pageCount < MAX_PAGES
 }
@@ -91,22 +82,18 @@ async function fetchNextPage(pages: LoadedPages, signal: AbortSignal): Promise<L
     { limit: PAGE_SIZE, cursor: pages.nextCursor },
     { signal, identityEpoch: getIdentityEpoch() }
   )
-  if (!Array.isArray(response?.items)) {
-    throw new ApiError(502, 'Invalid bond list response')
-  }
-
-  const valid = response.items.filter(isValidBond)
   // Pages can overlap when bonds are created between requests (or the server
-  // repeats a cursor), so keep one row per id.
+  // repeats a cursor), so keep one row per id. The wrapper's validator has
+  // already rejected any malformed payloads.
   const byId = new Map(pages.bonds.map((bond) => [bond.id, bond]))
-  for (const bond of valid) {
+  for (const bond of response.items) {
     if (!byId.has(bond.id)) byId.set(bond.id, bond)
   }
 
   return {
     key: pages.key,
     bonds: [...byId.values()],
-    droppedCount: pages.droppedCount + response.items.length - valid.length,
+    droppedCount: pages.droppedCount,
     pageCount: pages.pageCount + 1,
     nextCursor: response.nextCursor || undefined,
   }

@@ -51,6 +51,16 @@ components:
       enum: [accepted, needs-update, in-review]
       description: User-facing review state of an attestation.
 
+    ActivityTone:
+      type: string
+      enum: [success, warning, info]
+      description: Visual severity token rendered for an activity item.
+
+    ActivityStatus:
+      type: string
+      enum: [accepted, needs-update, in-review]
+      description: User-facing attestation status attached to an activity item.
+
     # ── Domain objects ────────────────────────────────────────────────────────
 
     TrustScore:
@@ -215,6 +225,64 @@ components:
           type: string
           description: Human-readable description or reference to the evidence.
 
+    ActivityItem:
+      type: object
+      description: A single item in an address activity timeline.
+      required: [id, timestamp, title, description, actor, statusLabel, tone, meta]
+      properties:
+        id:
+          type: string
+          description: Stable unique identifier for this activity item.
+        eventVersion:
+          type: string
+          description: Schema version stamped onto the originating event.
+        correlationId:
+          type: string
+          description: Identifier linking related activity events.
+        timestamp:
+          type: string
+          description: Timestamp string shown in the timeline.
+        title:
+          type: string
+          description: Short heading for the activity item.
+        description:
+          type: string
+          description: Longer explanation of the activity item.
+        actor:
+          type: string
+          description: Wallet or validator that produced the event.
+        statusLabel:
+          type: string
+          description: Human-readable status label.
+        tone:
+          $ref: "#/components/schemas/ActivityTone"
+        meta:
+          type: string
+          description: Secondary metadata shown with the item.
+        amountUsdc:
+          type: number
+          description: Optional USDC amount attached to the activity.
+        status:
+          $ref: "#/components/schemas/ActivityStatus"
+        evidenceHash:
+          type: string
+          description: Optional hash of attached evidence.
+        evidenceFile:
+          type: object
+          description: Optional metadata for an uploaded evidence file.
+          required: [name, size, type, lastModified]
+          properties:
+            name:
+              type: string
+            size:
+              type: integer
+              minimum: 0
+            type:
+              type: string
+            lastModified:
+              type: integer
+              minimum: 0
+
     # ── Paginated list wrappers ───────────────────────────────────────────────
 
     TransactionList:
@@ -242,6 +310,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Attestation"
+        nextCursor:
+          type: string
+          description: >
+            Opaque pagination cursor. Include as the `cursor` query parameter
+            in the next request to retrieve the following page. Absent when
+            there are no more results.
+
+    ActivityList:
+      type: object
+      description: Cursor-paginated list of ActivityItem records.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
         nextCursor:
           type: string
           description: >
@@ -604,6 +688,32 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+
+  /activity/{address}:
+    get:
+      operationId: getActivity
+      summary: Retrieve activity timeline for a Stellar address
+      description: >
+        Returns the activity timeline items for the given Stellar public key.
+        Results are ordered newest-first.
+      tags: [Activity]
+      parameters:
+        - $ref: "#/components/parameters/StellarAddress"
+      responses:
+        "200":
+          description: Activity timeline returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "5XX":

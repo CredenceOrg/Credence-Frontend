@@ -11,6 +11,16 @@
  */
 
 import { apiFetch, type ApiFetchOptions } from './client'
+import {
+  validateActivityList,
+  validateAttestation,
+  validateAttestationList,
+  validateBond,
+  validateBondList,
+  validateTransactionList,
+  validateTrustScore,
+  validateTrustScoreHistory,
+} from './validators'
 import type {
   ApiPathParams,
   ApiQueryParams,
@@ -41,7 +51,7 @@ export function getTrustScore(
 ): Promise<ApiResponse<operations['getTrustScore']>> {
   return apiFetch<ApiResponse<operations['getTrustScore']>>(
     `/trust-score/${encodeURIComponent(params.address)}`,
-    options
+    { ...options, validate: validateTrustScore }
   )
 }
 
@@ -52,7 +62,7 @@ export function getTrustScoreHistory(
 ): Promise<ApiResponse<operations['getTrustScoreHistory']>> {
   return apiFetch<ApiResponse<operations['getTrustScoreHistory']>>(
     `/trust-score/${encodeURIComponent(params.address)}/history`,
-    options
+    { ...options, validate: validateTrustScoreHistory }
   )
 }
 
@@ -63,7 +73,7 @@ export function listTransactions(
 ): Promise<ApiResponse<operations['listTransactions']>> {
   return apiFetch<ApiResponse<operations['listTransactions']>>(
     `/transactions${buildQueryString(params)}`,
-    options
+    { ...options, validate: validateTransactionList }
   )
 }
 
@@ -74,7 +84,7 @@ export function listBonds(
 ): Promise<ApiResponse<operations['listBonds']>> {
   return apiFetch<ApiResponse<operations['listBonds']>>(
     `/bonds${buildQueryString(params)}`,
-    options
+    { ...options, validate: validateBondList }
   )
 }
 
@@ -85,7 +95,18 @@ export function getBond(
 ): Promise<ApiResponse<operations['getBond']>> {
   return apiFetch<ApiResponse<operations['getBond']>>(
     `/bonds/${encodeURIComponent(params.id)}`,
-    options
+    { ...options, validate: validateBond }
+  )
+}
+
+/** `GET /activity/{address}` — Retrieve activity timeline for a Stellar address. */
+export function getActivity(
+  params: ApiPathParams<operations['getActivity']>,
+  options?: OperationOptions<ApiResponse<operations['getActivity']>>
+): Promise<ApiResponse<operations['getActivity']>> {
+  return apiFetch<ApiResponse<operations['getActivity']>>(
+    `/activity/${encodeURIComponent(params.address)}`,
+    { ...options, validate: validateActivityList }
   )
 }
 
@@ -96,7 +117,7 @@ export function listAttestations(
 ): Promise<ApiResponse<operations['listAttestations']>> {
   return apiFetch<ApiResponse<operations['listAttestations']>>(
     `/attestations${buildQueryString(params)}`,
-    options
+    { ...options, validate: validateAttestationList }
   )
 }
 
@@ -109,6 +130,7 @@ export function submitAttestation(
     ...options,
     method: 'POST',
     body: { ...body },
+    validate: validateAttestation,
   })
 }
 
@@ -136,5 +158,25 @@ export const apiOperations = {
   getBond,
   listAttestations,
   submitAttestation,
+  getActivity,
   updateSettings,
 } as const satisfies Record<keyof operations, (...args: never[]) => Promise<unknown>>
+
+/**
+ * Runtime response validators for every response-bearing operation.
+ * Statically checked against `keyof operations` (except `updateSettings`, which
+ * returns 204 No Content) and verified at test time against `openapi.yaml`.
+ */
+export const apiOperationValidators = {
+  getTrustScore: validateTrustScore,
+  getTrustScoreHistory: validateTrustScoreHistory,
+  listTransactions: validateTransactionList,
+  listBonds: validateBondList,
+  getBond: validateBond,
+  listAttestations: validateAttestationList,
+  submitAttestation: validateAttestation,
+  getActivity: validateActivityList,
+} as const satisfies Record<
+  Exclude<keyof operations, 'updateSettings'>,
+  (payload: unknown) => unknown
+>

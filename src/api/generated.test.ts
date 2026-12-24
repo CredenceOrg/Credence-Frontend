@@ -26,6 +26,8 @@ type TransactionList = components['schemas']['TransactionList']
 type Attestation = components['schemas']['Attestation']
 type AttestationList = components['schemas']['AttestationList']
 type SubmitAttestationRequest = components['schemas']['SubmitAttestationRequest']
+type ActivityItem = components['schemas']['ActivityItem']
+type ActivityList = components['schemas']['ActivityList']
 type Settings = components['schemas']['Settings']
 type ApiMessageResponse = components['schemas']['ApiMessageResponse']
 type Tenant = components['schemas']['Tenant']
@@ -293,6 +295,23 @@ void _assertSubmitAttestationOp
 void _attestationList
 void _attestationBody
 void _attestationSample
+function _assertGetActivityOp(): operations['getActivity'] {
+  return undefined as unknown as operations['getActivity']
+}
+const _activityList: ActivityList = { items: [] }
+const _activitySample: ActivityItem = {
+  id: 'evt-1',
+  timestamp: 'Apr 28, 14:22 UTC',
+  title: 'Attestation submitted',
+  description: 'Evidence package uploaded.',
+  actor: 'Validator Node 12',
+  statusLabel: 'Accepted',
+  tone: 'success',
+  meta: 'Tx 0x93a1',
+}
+void _assertGetActivityOp
+void _activityList
+void _activitySample
 
 void _assertPathsTrustScore
 void _assertListTxOp

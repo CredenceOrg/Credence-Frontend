@@ -52,6 +52,13 @@ export interface paths {
      */
     post: operations["submitAttestation"];
   };
+  "/activity/{address}": {
+    /**
+     * Retrieve activity timeline for a Stellar address
+     * @description Returns the activity timeline items for the given Stellar public key. Results are ordered newest-first.
+     */
+    get: operations["getActivity"];
+  };
   "/settings": {
     /** Update authenticated wallet settings */
     patch: operations["updateSettings"];
@@ -92,6 +99,16 @@ export interface components {
      * @enum {string}
      */
     AttestationStatus: "accepted" | "needs-update" | "in-review";
+    /**
+     * @description Visual severity token rendered for an activity item.
+     * @enum {string}
+     */
+    ActivityTone: "success" | "warning" | "info";
+    /**
+     * @description User-facing attestation status attached to an activity item.
+     * @enum {string}
+     */
+    ActivityStatus: "accepted" | "needs-update" | "in-review";
     /** @description Trust-score snapshot for a single Stellar address. */
     TrustScore: {
       /**
@@ -222,6 +239,40 @@ export interface components {
       /** @description Human-readable description or reference to the evidence. */
       evidence: string;
     };
+    /** @description A single item in an address activity timeline. */
+    ActivityItem: {
+      /** @description Stable unique identifier for this activity item. */
+      id: string;
+      /** @description Schema version stamped onto the originating event. */
+      eventVersion?: string;
+      /** @description Identifier linking related activity events. */
+      correlationId?: string;
+      /** @description Timestamp string shown in the timeline. */
+      timestamp: string;
+      /** @description Short heading for the activity item. */
+      title: string;
+      /** @description Longer explanation of the activity item. */
+      description: string;
+      /** @description Wallet or validator that produced the event. */
+      actor: string;
+      /** @description Human-readable status label. */
+      statusLabel: string;
+      tone: components["schemas"]["ActivityTone"];
+      /** @description Secondary metadata shown with the item. */
+      meta: string;
+      /** @description Optional USDC amount attached to the activity. */
+      amountUsdc?: number;
+      status?: components["schemas"]["ActivityStatus"];
+      /** @description Optional hash of attached evidence. */
+      evidenceHash?: string;
+      /** @description Optional metadata for an uploaded evidence file. */
+      evidenceFile?: {
+        name: string;
+        size: number;
+        type: string;
+        lastModified: number;
+      };
+    };
     /** @description Cursor-paginated list of Transaction records. */
     TransactionList: {
       items: components["schemas"]["Transaction"][];
@@ -231,6 +282,12 @@ export interface components {
     /** @description Cursor-paginated list of Attestation records. */
     AttestationList: {
       items: components["schemas"]["Attestation"][];
+      /** @description Opaque pagination cursor. Include as the `cursor` query parameter in the next request to retrieve the following page. Absent when there are no more results. */
+      nextCursor?: string;
+    };
+    /** @description Cursor-paginated list of ActivityItem records. */
+    ActivityList: {
+      items: components["schemas"]["ActivityItem"][];
       /** @description Opaque pagination cursor. Include as the `cursor` query parameter in the next request to retrieve the following page. Absent when there are no more results. */
       nextCursor?: string;
     };
@@ -497,6 +554,29 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
+    };
+  };
+  /**
+   * Retrieve activity timeline for a Stellar address
+   * @description Returns the activity timeline items for the given Stellar public key. Results are ordered newest-first.
+   */
+  getActivity: {
+    parameters: {
+      path: {
+        address: components["parameters"]["StellarAddress"];
+      };
+    };
+    responses: {
+      /** @description Activity timeline returned successfully. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ActivityList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
       "5XX": components["responses"]["ServerError"];
     };

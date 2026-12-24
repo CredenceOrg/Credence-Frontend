@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from './Button'
 import Modal from './Modal'
 import './ConfirmDialog.css'
+
+export type ReauthReason = 'create-bond' | 'withdraw-bond' | 'sensitive-action'
 
 export interface ReauthPromptProps {
   open: boolean
   onConfirm: () => Promise<void>
   onCancel: () => void
+  reason?: ReauthReason
   returnFocusRef?: RefObject<HTMLElement | null>
 }
 
@@ -14,14 +18,18 @@ export default function ReauthPrompt({
   open,
   onConfirm,
   onCancel,
+  reason,
   returnFocusRef,
 }: ReauthPromptProps) {
+  const { t } = useTranslation()
   const titleId = useId()
   const descId = useId()
   const announcementId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const ns = reason ?? 'generic'
 
   const handleCancel = useCallback(() => {
     onCancel()
@@ -55,21 +63,21 @@ export default function ReauthPrompt({
       busy={isSubmitting}
     >
         <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
-          Re-authentication required
+          {t(`session.reauth.${ns}.announcement`)}
         </div>
 
         <header className="confirm-dialog__header">
           <h2 id={titleId} className="confirm-dialog__title">
-            Re-authenticate to view balances
+            {t(`session.reauth.${ns}.title`)}
           </h2>
           <p className="confirm-dialog__subtitle">
-            For your security, we need to verify your wallet connection again.
+            {t(`session.reauth.${ns}.subtitle`)}
           </p>
         </header>
 
         <div id={descId} className="confirm-dialog__body">
           <div className="confirm-dialog__description">
-            Your session has expired. Please reconnect your wallet to continue.
+            {t(`session.reauth.${ns}.description`)}
           </div>
         </div>
 
@@ -81,7 +89,7 @@ export default function ReauthPrompt({
             onClick={handleCancel}
             disabled={isSubmitting}
           >
-            Cancel
+            {t('session.reauth.cancel')}
           </Button>
           <Button
             ref={confirmRef}
@@ -92,7 +100,7 @@ export default function ReauthPrompt({
             onClick={handleConfirm}
             aria-disabled={isSubmitting}
           >
-            Reconnect Wallet
+            {t('session.reauth.confirm')}
           </Button>
         </footer>
     </Modal>

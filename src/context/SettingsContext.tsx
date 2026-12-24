@@ -18,6 +18,7 @@ import {
   subscribeOutbox,
 } from '../lib/offlineOutbox'
 import { defaultSettings } from '../lib/settingsSchema'
+import { subscribeStorageKey } from '../lib/crossTabStore'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 import { useLocale } from '../hooks/useLocale'
@@ -59,6 +60,12 @@ export interface SettingsStateValue {
   /** True while a locale bundle is being fetched. */
   isLocaleLoading: boolean
   hasUnsavedChanges: boolean
+  /**
+   * True when another tab saved settings while this tab had an unsaved draft.
+   * The Settings page should surface a notice so the user can choose to adopt
+   * the remote changes or keep editing their local draft.
+   */
+  crossTabSettingsChange: boolean
   /** True when at least one settings PATCH is queued in the offline outbox. */
   hasPendingOfflineSave: boolean
   /** Number of settings PATCHes currently queued in the offline outbox. */
@@ -91,6 +98,16 @@ export interface SettingsActionsValue {
   cancelSettings: () => void
   /** Manually attempt to replay queued settings PATCHes (e.g. on reconnect). */
   flushPendingOfflineSaves: () => void
+  /**
+   * Dismiss the cross-tab change notice and adopt the latest saved values from
+   * localStorage into the current draft. Call when the user clicks "Use latest".
+   */
+  adoptCrossTabSettings: () => void
+  /**
+   * Dismiss the cross-tab change notice and keep the current unsaved draft.
+   * Call when the user clicks "Keep editing".
+   */
+  dismissCrossTabSettings: () => void
 }
 
 export interface SettingsState extends SettingsStateValue, SettingsActionsValue {}
@@ -134,6 +151,7 @@ const defaultSettingsStateValue: SettingsStateValue = {
   ...defaultPersistedSettings,
   isLocaleLoading: false,
   hasUnsavedChanges: false,
+  crossTabSettingsChange: false,
   hasPendingOfflineSave: false,
   pendingOfflineSaveCount: 0,
 }
@@ -154,6 +172,8 @@ const defaultSettingsActionsValue: SettingsActionsValue = {
   resetToDefaults: () => {},
   cancelSettings: () => {},
   flushPendingOfflineSaves: () => {},
+  adoptCrossTabSettings: () => {},
+  dismissCrossTabSettings: () => {},
 }
 
 const SettingsStateContext = createContext<SettingsStateValue>(defaultSettingsStateValue)
@@ -357,12 +377,86 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     getOutboxPendingCount()
   )
 
+  /**
+   * Set to true when another tab saves `credence:settings` while this tab has
+   * an unsaved draft. The Settings page surfaces a "Settings changed in another
+   * tab" notice so the user can choose to adopt the remote changes or keep editing.
+   */
+  const [crossTabSettingsChange, setCrossTabSettingsChange] = useState(false)
+
   // Keep the pending count in sync with the outbox (enqueue, flush, clear).
   useEffect(() => {
     setPendingOfflineSaveCount(getOutboxPendingCount())
     return subscribeOutbox(() => {
       setPendingOfflineSaveCount(getOutboxPendingCount())
     })
+  }, [])
+
+  // Cross-tab settings sync.
+  //
+  // When another tab saves credence:settings the native `storage` event fires
+  // in every *other* tab. We use that to detect the change and decide what to do:
+  //
+  // - No unsaved draft   → silently re-hydrate (useLocalStorage already does this
+  //                        via its own `storage` listener; we just clear the flag).
+  // - Unsaved draft present → set `crossTabSettingsChange = true` so the Settings
+  //                        page can show a notice. We deliberately do NOT overwrite
+  //                        the in-progress draft because losing user work silently
+  //                        would be worse than surfacing the conflict.
+  useEffect(() => {
+    return subscribeStorageKey<PersistedSettings>({
+      key: STORAGE_KEY,
+      coerce: (raw) => {
+        if (raw === null) return null
+        try {
+          return JSON.parse(raw) as PersistedSettings
+        } catch {
+          return null
+        }
+      },
+      onChange: () => {
+        // hasUnsavedChanges is a derived value computed on each render; we cannot
+        // read it directly inside this closure (it would be stale). Instead we
+        // compare the current draft against originalSettings via the ref.
+        const current = latestStateRef.current
+        const draft = {
+          themeMode: current.themeMode,
+          network: current.network,
+          addressDisplay: current.addressDisplay,
+          toastsEnabled: current.toastsEnabled,
+          autoDismiss: current.autoDismiss,
+          quietHoursEnabled: current.quietHoursEnabled,
+          quietHoursStart: current.quietHoursStart,
+          quietHoursEnd: current.quietHoursEnd,
+          unlockRemindersEnabled: current.unlockRemindersEnabled,
+          locale: current.locale,
+        }
+        const orig = current.originalSettings
+        const hasDraft =
+          draft.themeMode !== orig.themeMode ||
+          draft.network !== orig.network ||
+          draft.addressDisplay !== orig.addressDisplay ||
+          draft.toastsEnabled !== orig.toastsEnabled ||
+          draft.autoDismiss !== orig.autoDismiss ||
+          draft.quietHoursEnabled !== orig.quietHoursEnabled ||
+          draft.quietHoursStart !== orig.quietHoursStart ||
+          draft.quietHoursEnd !== orig.quietHoursEnd ||
+          draft.unlockRemindersEnabled !== orig.unlockRemindersEnabled ||
+          draft.locale !== orig.locale
+
+        if (hasDraft) {
+          setCrossTabSettingsChange(true)
+        }
+        // When there is no unsaved draft, useLocalStorage's own storage listener
+        // already updates persistedSettingsRaw, which flows through to the
+        // individual setters on the next render. No extra work needed.
+      },
+      // No debouncing needed: settings saves are infrequent and each save is
+      // a single atomic write.
+      debounceMs: 0,
+    })
+    // latestStateRef is stable; STORAGE_KEY is a module constant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Replay queued settings PATCHes whenever connectivity returns.
@@ -548,6 +642,48 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     void stableSetLocale(orig.locale)
   }, [stableSetLocale])
 
+  /**
+   * Adopt the latest saved settings from localStorage, discarding the current
+   * unsaved draft. Closes the cross-tab change notice.
+   */
+  const adoptCrossTabSettings = useCallback(() => {
+    // Re-read directly from localStorage so we always get the freshest value,
+    // regardless of when useLocalStorage last re-hydrated.
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedSettings>
+        const next: PersistedSettings = {
+          ...defaultPersistedSettings,
+          ...parsed,
+        }
+        setThemeMode(next.themeMode)
+        setNetwork(next.network)
+        setAddressDisplay(next.addressDisplay)
+        setToastsEnabled(next.toastsEnabled)
+        setAutoDismiss(next.autoDismiss)
+        setQuietHoursEnabled(next.quietHoursEnabled)
+        setQuietHoursStart(next.quietHoursStart)
+        setQuietHoursEnd(next.quietHoursEnd)
+        setUnlockRemindersEnabled(next.unlockRemindersEnabled)
+        if (next.locale) void stableSetLocale(next.locale)
+        setOriginalSettings(next)
+        latestStateRef.current.setPersistedSettings(next)
+      }
+    } catch {
+      // Ignore corrupt storage; stay on current draft.
+    }
+    setCrossTabSettingsChange(false)
+  }, [stableSetLocale])
+
+  /**
+   * Dismiss the cross-tab change notice without altering the current draft.
+   * The user has acknowledged the conflict and wants to continue editing.
+   */
+  const dismissCrossTabSettings = useCallback(() => {
+    setCrossTabSettingsChange(false)
+  }, [])
+
   // Apply theme to document and keep it in sync with the system preference.
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -586,6 +722,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       locale,
       isLocaleLoading,
       hasUnsavedChanges,
+      crossTabSettingsChange,
       hasPendingOfflineSave: pendingOfflineSaveCount > 0,
       pendingOfflineSaveCount,
     }),
@@ -602,6 +739,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       locale,
       isLocaleLoading,
       hasUnsavedChanges,
+      crossTabSettingsChange,
       pendingOfflineSaveCount,
     ]
   )
@@ -623,6 +761,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       resetToDefaults,
       cancelSettings,
       flushPendingOfflineSaves,
+      adoptCrossTabSettings,
+      dismissCrossTabSettings,
     }),
     [
       stableSetLocale,
@@ -631,6 +771,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       resetToDefaults,
       cancelSettings,
       flushPendingOfflineSaves,
+      adoptCrossTabSettings,
+      dismissCrossTabSettings,
     ]
   )
 

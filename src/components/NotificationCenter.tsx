@@ -5,13 +5,17 @@ import { useWallet } from '../context/WalletContext'
 import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import {
   clearNotificationHistory,
+  getNotificationStorageKey,
   getUnreadCount,
   loadNotificationHistory,
   markAllNotificationsRead,
   markNotificationRead,
+  sanitizeNotificationHistory,
   subscribeNotificationHistory,
   type NotificationHistoryItem,
+  type NotificationHistoryV1Payload,
 } from '../lib/notificationHistory'
+import { subscribeStorageKey } from '../lib/crossTabStore'
 import './NotificationCenter.css'
 
 const FOCUSABLE_SELECTOR =
@@ -42,6 +46,37 @@ export default function NotificationCenter() {
     refresh()
     return subscribeNotificationHistory(refresh)
   }, [refresh])
+
+  // Sync from other tabs: when another tab writes the notification-history key
+  // for this wallet scope, re-read and update local state.
+  useEffect(() => {
+    const storageKey = getNotificationStorageKey(walletScope)
+    return subscribeStorageKey<NotificationHistoryItem[]>({
+      key: storageKey,
+      coerce: (raw) => {
+        if (raw === null) return []
+        try {
+          const parsed = JSON.parse(raw) as unknown
+          if (
+            parsed &&
+            typeof parsed === 'object' &&
+            !Array.isArray(parsed) &&
+            (parsed as NotificationHistoryV1Payload).schemaVersion === 1
+          ) {
+            return sanitizeNotificationHistory(
+              (parsed as NotificationHistoryV1Payload).items
+            )
+          }
+          return null
+        } catch {
+          return null
+        }
+      },
+      onChange: () => {
+        setItems(loadNotificationHistory(walletScope))
+      },
+    })
+  }, [walletScope])
 
   const closeAndReturnFocus = useCallback(() => {
     setOpen(false)

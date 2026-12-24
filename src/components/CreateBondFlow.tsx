@@ -173,6 +173,12 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const { isConnected, address, network, isReauthRequired, requestReauth } = useWallet()
   const { balance, status: balanceStatus, refetch: refetchBalance } = useUsdcBalance()
   const [step, setStep] = useState<number>(BOND_FLOW_MIN_STEP)
+  // Mirror isConnected in a ref so the handleConfirm async body can read the
+  // latest value after awaiting onComplete without relying on a stale closure.
+  const isConnectedRef = useRef(isConnected)
+  useEffect(() => {
+    isConnectedRef.current = isConnected
+  }, [isConnected])
   const prefersReducedMotion = useReducedMotion()
   const consentIdentityRef = useRef<string | null>(null)
   const walletIdentity = JSON.stringify([address, network])
@@ -403,7 +409,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
   const validateFunding = (): string => {
     if (!isConnected) return 'Wallet disconnected. Reconnect your wallet and try again.'
     if (isReauthRequired?.()) {
-      void requestReauth().then((success) => {
+      void requestReauth('create-bond').then((success) => {
         if (success && stepRef.current === BOND_FLOW_STEP_AMOUNT) {
           pendingNextRef.current = true
           setError('')
@@ -482,7 +488,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
 
   const handleBalanceRetry = () => {
     if (isReauthRequired?.()) {
-      void requestReauth()
+      void requestReauth('create-bond')
       return
     }
     refetchBalance()
@@ -589,11 +595,24 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     clearTimeout(draftTimer.current)
     setSubmitting(true)
     setConfirmError('')
+    const submissionAddress = address
+    const submissionNetwork = network
     try {
       recordAudit('BOND_CREATE_REQUESTED')
       const pending = onComplete?.()
       const result = pending ? await pending : undefined
-      if (address && network) clearDraft(address, network)
+
+      // Detect wallet disconnect that occurred during the async operation.
+      if (!isConnectedRef.current) {
+        recordAudit('BOND_CREATE_FAILED', 'WALLET_DISCONNECTED_DURING_SUBMISSION')
+        if (mountedRef.current) {
+          setConfirmError('Wallet disconnected during bond creation. Please reconnect and try again.')
+          triggerErrorSummaryFocus()
+        }
+        return
+      }
+
+      if (submissionAddress && submissionNetwork) clearDraft(submissionAddress, submissionNetwork)
       recordAudit('BOND_CREATE_COMMITTED', undefined, result || undefined)
       try {
         if (mountedRef.current) addToast('success', 'Bond created successfully.')
@@ -601,10 +620,17 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
         console.warn('[CreateBondFlow] Success notification failed')
       }
       if (mountedRef.current) safeReset()
-    } catch {
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Bond creation failed. Please try again.'
       if (mountedRef.current) {
-        setConfirmError('Bond creation failed. Please try again.')
+        setConfirmError(message)
         triggerErrorSummaryFocus()
+        try {
+          addToast('danger', message)
+        } catch {
+          console.warn('[CreateBondFlow] Failure toast failed')
+        }
       }
       recordAudit('BOND_CREATE_FAILED', 'MUTATION_FAILED')
     } finally {
@@ -973,7 +999,8 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
           <Button
             type="button"
             onClick={handleConfirm}
-            disabled={!acknowledged || submitting}
+            disabled={submitting}
+            aria-disabled={!acknowledged || submitting}
             className="createBondFlow__navButton createBondFlow__confirmButton"
           >
             {submitting ? 'Creating Bond…' : 'Confirm & Create Bond'}

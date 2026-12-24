@@ -1,23 +1,33 @@
 import { useState, useCallback, useEffect } from 'react'
 import { PINNED_WIDGETS_STORAGE_KEY, MAX_PINNED_WIDGETS } from '../config/pinnedWidgets'
+import { subscribeStorageKey } from '../lib/crossTabStore'
+
+function parsePinned(raw: string | null): string[] | null {
+  if (raw === null) return null
+  try {
+    const stored: unknown = JSON.parse(raw)
+    if (!Array.isArray(stored) || !stored.every((slug) => typeof slug === 'string')) {
+      return null
+    }
+    return [...new Set(stored)].slice(0, MAX_PINNED_WIDGETS)
+  } catch {
+    return null
+  }
+}
+
+function readPinned(): string[] {
+  try {
+    const raw = localStorage.getItem(PINNED_WIDGETS_STORAGE_KEY)
+    return parsePinned(raw) ?? []
+  } catch {
+    return []
+  }
+}
 
 export function usePinnedWidgets() {
-  const [pinned, setPinned] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(PINNED_WIDGETS_STORAGE_KEY)
-      if (!raw) return []
+  const [pinned, setPinned] = useState<string[]>(readPinned)
 
-      const stored: unknown = JSON.parse(raw)
-      if (!Array.isArray(stored) || !stored.every((slug) => typeof slug === 'string')) {
-        return []
-      }
-
-      return [...new Set(stored)].slice(0, MAX_PINNED_WIDGETS)
-    } catch {
-      return []
-    }
-  })
-
+  // Persist to localStorage whenever pinned changes (same-tab writes).
   useEffect(() => {
     try {
       localStorage.setItem(PINNED_WIDGETS_STORAGE_KEY, JSON.stringify(pinned))
@@ -25,6 +35,17 @@ export function usePinnedWidgets() {
       // localStorage unavailable (private mode, quota, etc.) — fail silently
     }
   }, [pinned])
+
+  // Sync from other tabs via the native storage event.
+  useEffect(() => {
+    return subscribeStorageKey<string[]>({
+      key: PINNED_WIDGETS_STORAGE_KEY,
+      coerce: parsePinned,
+      onChange: (value) => {
+        setPinned(value ?? [])
+      },
+    })
+  }, [])
 
   const togglePin = useCallback((slug: string) => {
     setPinned((prev) =>

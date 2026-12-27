@@ -18,10 +18,10 @@ import {
   subscribeOutbox,
 } from '../lib/offlineOutbox'
 import { defaultSettings } from '../lib/settingsSchema'
-
-export type ThemeMode = 'light' | 'dark' | 'system'
 import { useLocale } from '../hooks/useLocale'
 import { isPseudoLocale, isSupportedLocale, type SupportedLocale } from '../i18n/config'
+
+export type ThemeMode = 'light' | 'dark' | 'system'
 /** Network option literal union */
 export type NetworkOption = 'public' | 'test'
 /** Address display option literal union */
@@ -326,7 +326,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       safePersistedSettingsRaw.quietHoursEnd,
       defaultPersistedSettings.quietHoursEnd
     ),
-    locale: coerceLocale(persistedSettingsRaw.locale),
+    locale: coerceLocale(safePersistedSettingsRaw.locale),
   }
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(persistedSettings.themeMode)

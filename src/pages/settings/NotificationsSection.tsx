@@ -5,6 +5,7 @@ import Toggle from '../../components/controls/Toggle'
 import Select from '../../components/controls/Select'
 import { isQuietHoursActive } from '../../lib/quietHours'
 import type { AutoDismissOption } from '../../context/SettingsContext'
+import type { NotificationPermissionState } from '../../lib/unlockReminders'
 
 export interface NotificationsSectionProps {
   toastsEnabled: boolean
@@ -13,12 +14,16 @@ export interface NotificationsSectionProps {
   quietHoursStart: string
   quietHoursEnd: string
   quietHoursError?: string
+  unlockRemindersEnabled?: boolean
+  notificationPermission?: NotificationPermissionState
   onToastsEnabledChange: (value: boolean) => void
   onAutoDismissChange: (value: AutoDismissOption) => void
   onQuietHoursEnabledChange: (value: boolean) => void
   onQuietHoursStartChange: (value: string) => void
   onQuietHoursEndChange: (value: string) => void
   onPreviewToast: () => void
+  onUnlockRemindersChange?: (value: boolean) => void
+  onRequestNotificationPermission?: () => void
 }
 
 export default function NotificationsSection({
@@ -28,12 +33,16 @@ export default function NotificationsSection({
   quietHoursStart,
   quietHoursEnd,
   quietHoursError,
+  unlockRemindersEnabled = false,
+  notificationPermission = 'unsupported',
   onToastsEnabledChange,
   onAutoDismissChange,
   onQuietHoursEnabledChange,
   onQuietHoursStartChange,
   onQuietHoursEndChange,
   onPreviewToast,
+  onUnlockRemindersChange,
+  onRequestNotificationPermission,
 }: NotificationsSectionProps) {
   const { t } = useTranslation()
 
@@ -149,6 +158,66 @@ export default function NotificationsSection({
           />
         </FormField>
       </fieldset>
+
+      {onUnlockRemindersChange && (
+        <fieldset className="settings-fieldset settings-fieldset--card">
+          <legend className="settings-fieldset__legend settings-fieldset__legend--card">
+            {t('settings.notifications.unlockReminders.heading')}
+          </legend>
+          <p className="settings-section__description">
+            {t('settings.notifications.unlockReminders.description')}
+          </p>
+
+          <FormField
+            id="unlock-reminders-enabled"
+            label={t('settings.notifications.unlockReminders.enable')}
+            hint={t('settings.notifications.unlockReminders.hint')}
+          >
+            <Toggle
+              checked={unlockRemindersEnabled}
+              onChange={onUnlockRemindersChange}
+              ariaLabel={t('settings.notifications.unlockReminders.enable')}
+            />
+          </FormField>
+
+          {unlockRemindersEnabled && (
+            <>
+              {notificationPermission === 'granted' && (
+                <p className="settings-field-hint" role="status">
+                  {t('settings.notifications.unlockReminders.permission.granted')}
+                </p>
+              )}
+
+              {notificationPermission === 'denied' && (
+                <p className="settings-field-hint" role="status">
+                  {t('settings.notifications.unlockReminders.permission.denied')}
+                </p>
+              )}
+
+              {notificationPermission === 'unsupported' && (
+                <p className="settings-field-hint" role="status">
+                  {t('settings.notifications.unlockReminders.permission.unsupported')}
+                </p>
+              )}
+
+              {notificationPermission === 'default' && (
+                <div className="settings-preview-row">
+                  <button
+                    type="button"
+                    className="settings-btn settings-btn--secondary"
+                    onClick={onRequestNotificationPermission}
+                  >
+                    {t('settings.notifications.unlockReminders.permission.request')}
+                  </button>
+                  <span className="settings-field-hint">
+                    {t('settings.notifications.unlockReminders.permission.requestHint')}
+                  </span>
+                </div>
+              )}
+            </>
+          )}
+        </fieldset>
+      )}
     </section>
   )
 }

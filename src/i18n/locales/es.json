@@ -44,7 +44,8 @@
     "attestations": "Attestaciones",
     "transactions": "Transacciones",
     "settings": "Ajustes",
-    "bottomNavigation": "Navegación inferior"
+    "bottomNavigation": "Navegación inferior",
+    "requiresWallet": "(requiere cartera)"
   },
   "dashboard": {
     "title": "Panel",

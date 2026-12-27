@@ -30,6 +30,17 @@
   flex: 1;
 }
 
+.appNav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--credence-space-1);
+}
+
+.appNav-lockIcon {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
 .appMain {
   flex: 1;
   padding: var(--credence-space-6) var(--credence-container-padding);

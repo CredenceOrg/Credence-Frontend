@@ -22,7 +22,8 @@
     "attestations": "Attestations",
     "transactions": "Transactions",
     "settings": "Settings",
-    "bottomNavigation": "Bottom navigation"
+    "bottomNavigation": "Bottom navigation",
+    "requiresWallet": "(requires wallet)"
   },
   "signIn": {
     "title": "Sign In",

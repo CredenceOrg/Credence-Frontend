@@ -9,6 +9,9 @@ import './MobileNav.css'
 import { useTranslation } from 'react-i18next'
 import { SECONDARY_NAV_LINKS } from '../../config/navLinks'
 import { DOM_EVENTS } from '../../events'
+import { useWallet } from '../../context/WalletContext'
+import LockIcon from '../icons/LockIcon'
+import { isWalletRequired } from './navLinkState'
 
 /**
  * Scoped fallback for MobileNav render errors.
@@ -63,6 +66,7 @@ function MobileNavFallback({ error, reset }: { error: Error; reset: () => void }
  */
 function MobileNavInner() {
   const { t } = useTranslation()
+  const { isConnected } = useWallet()
   const [isOpen, setIsOpen] = useState(() => {
     try {
       return sessionStorage.getItem('mobileNavOpen') === 'true'
@@ -197,26 +201,39 @@ function MobileNavInner() {
         </div>
 
         <ul className="mobileNav-links">
-          {SECONDARY_NAV_LINKS.map(({ to, labelKey }) => (
-            <li key={to}>
-              <PrefetchNavLink
-                to={to}
-                end={to === '/'}
-                preload={PRELOADS_BY_PATH[to]}
-                className={({ isActive }) =>
-                  `mobileNav-link${isActive ? ' mobileNav-link--active' : ''}`
-                }
-                aria-current={
-                  location.pathname === to || (to === '/' && location.pathname === '/')
-                    ? 'page'
-                    : undefined
-                }
-                onClick={close}
-              >
-                {t(labelKey)}
-              </PrefetchNavLink>
-            </li>
-          ))}
+          {SECONDARY_NAV_LINKS.map(({ to, labelKey }) => {
+            const label = t(labelKey)
+            const showLock = !isConnected && isWalletRequired(to)
+            const requiresWalletText = t('nav.requiresWallet')
+
+            return (
+              <li key={to}>
+                <PrefetchNavLink
+                  to={to}
+                  end={to === '/'}
+                  preload={PRELOADS_BY_PATH[to]}
+                  title={showLock ? `${label} ${requiresWalletText}` : undefined}
+                  className={({ isActive }) =>
+                    `mobileNav-link${isActive ? ' mobileNav-link--active' : ''}`
+                  }
+                  aria-current={
+                    location.pathname === to || (to === '/' && location.pathname === '/')
+                      ? 'page'
+                      : undefined
+                  }
+                  onClick={close}
+                >
+                  {label}
+                  {showLock && (
+                    <>
+                      <LockIcon className="mobileNav-lockIcon" aria-hidden="true" />
+                      <span className="sr-only"> {requiresWalletText}</span>
+                    </>
+                  )}
+                </PrefetchNavLink>
+              </li>
+            )
+          })}
         </ul>
       </nav>
     </>

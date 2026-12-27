@@ -242,7 +242,7 @@ describe('Bond Page', () => {
   it('calls connect when Create bond is clicked while disconnected', () => {
     mockConnected = false
     render(<Bond />)
-    fireEvent.click(screen.getByRole('button', { name: /connect wallet to continue/i }))
+    fireEvent.click(screen.getAllByRole('button', { name: /connect wallet/i })[0]!)
     expect(mockConnect).toHaveBeenCalledTimes(1)
     expect(mockNavigate).not.toHaveBeenCalled()
   })

@@ -1,12 +1,10 @@
-import { test, expect } from '@playwright/test'
-import { connectMockWallet, mockHorizonBalance } from './helpers/wallet'
+import { test, expect } from './fixtures/api'
+import { connectMockWallet } from './helpers/wallet'
 
 test.describe('create bond flow', () => {
-  test.beforeEach(async ({ page }) => {
-    await mockHorizonBalance(page)
-    await page.route('**/api/**', async (route) => {
-      await route.fulfill({ json: { items: [] } })
-    })
+  test.beforeEach(async ({ page, api }) => {
+    api.mockHorizonBalance()
+    api.use({ bonds: [] })
     await page.goto('/bond/new')
     await expect(page.getByRole('heading', { name: 'Step 1: Enter Bond Amount' })).toBeVisible()
     await connectMockWallet(page)

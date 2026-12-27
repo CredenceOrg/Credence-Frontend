@@ -1,22 +1,18 @@
-import { test, expect } from '@playwright/test'
-import { connectMockWallet, mockHorizonBalance } from './helpers/wallet'
+import { buildBond, expect, test } from './fixtures/api'
+import { connectMockWallet } from './helpers/wallet'
 
-const MOCK_LOCKED_BOND = {
+const MOCK_LOCKED_BOND = buildBond({
   id: 'early-withdrawal',
-  borrower: 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H',
   amount: '100',
-  asset: 'USDC',
   status: 'active',
   createdAt: '2026-01-01T00:00:00.000Z',
   maturesAt: '2099-01-01T00:00:00.000Z',
-}
+})
 
 test.describe('withdraw bond flow', () => {
-  test.beforeEach(async ({ page }) => {
-    await mockHorizonBalance(page)
-    await page.route('**/api/**', async (route) => {
-      await route.fulfill({ json: { items: [MOCK_LOCKED_BOND] } })
-    })
+  test.beforeEach(async ({ page, api }) => {
+    api.mockHorizonBalance()
+    api.use({ bonds: [MOCK_LOCKED_BOND] })
     await page.goto('/bond')
     await connectMockWallet(page)
     await expect(page.getByRole('button', { name: 'Withdraw', exact: true })).toBeVisible()

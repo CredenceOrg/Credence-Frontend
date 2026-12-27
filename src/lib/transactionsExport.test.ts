@@ -73,6 +73,7 @@ describe('transactionsToCsv', () => {
       status: 'pending',
       timestamp: '2026-01-17T09:00:00Z',
       hash: '=SUM(A1:A2)',
+    }
   it('preserves the existing output for ordinary three-row exports', () => {
     const transactions: Transaction[] = [
       sample[0],
@@ -313,4 +314,5 @@ describe('exportAllTransactions', () => {
 
     await expect(exportAllTransactions({ fetchPage })).rejects.toThrow('Rate limit exceeded')
   })
+})
 })

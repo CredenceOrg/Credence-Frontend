@@ -158,3 +158,9 @@ describe('shared route suggestions', () => {
     expect(suggestRoute('/dashboard', SUGGESTION_ROUTES).suggestion).toBeUndefined()
     expect(suggestRoute('/zzzzzzzzzzzz', SUGGESTION_ROUTES).suggestion).toBeUndefined()
     expect(suggestRoute('/dashboard', [])).toEqual({ confidence: 0 })
+
+})
+})
+})
+})
+})

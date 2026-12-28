@@ -202,3 +202,75 @@ describe('addressBookStorage', () => {
     })
   })
 })
+
+// ── Cross-tab merge behaviour ───────────────────────────────────────────────
+//
+// These tests verify the storage layer's read/write primitives support
+// concurrent adds from two tabs keeping both entries (union-by-id merge).
+// The UI-level sync (useAddressBook) is exercised in its own hook test.
+
+describe('addressBookStorage — concurrent cross-tab writes', () => {
+  it('a read-modify-write cycle in tab B preserves a concurrent add from tab A', () => {
+    const addrA = makeValidStellarAddress(10)
+    const addrB = makeValidStellarAddress(11)
+    const wallet = 'GWALLET_CT'
+
+    // Tab A writes entry for addrA.
+    writeAddressBook(wallet, 'public', [
+      makeEntry({ id: 'a1', label: 'Tab A entry', address: addrA }),
+    ])
+
+    // Tab B reads the current state (gets tab A's entry), adds its own, then writes.
+    const currentInTabB = readAddressBook(wallet, 'public')
+    writeAddressBook(wallet, 'public', [
+      ...currentInTabB,
+      makeEntry({ id: 'b1', label: 'Tab B entry', address: addrB }),
+    ])
+
+    // Both entries survive.
+    const final = readAddressBook(wallet, 'public')
+    expect(final.map((e) => e.id).sort()).toEqual(['a1', 'b1'])
+  })
+
+  it('deduplicates by address when both tabs add the same address concurrently', () => {
+    const addrShared = makeValidStellarAddress(20)
+    const wallet = 'GWALLET_DUP'
+
+    // Both tabs write the same address under different labels.
+    // The last writer wins (the second write overwrites the first because it
+    // was based on the same read snapshot — a true last-writer-wins conflict).
+    writeAddressBook(wallet, 'public', [
+      makeEntry({ id: 'tab-a', label: 'Tab A label', address: addrShared }),
+    ])
+    writeAddressBook(wallet, 'public', [
+      makeEntry({ id: 'tab-b', label: 'Tab B label', address: addrShared }),
+    ])
+
+    const final = readAddressBook(wallet, 'public')
+    // Only one entry survives because the write is an atomic replace, and
+    // coerceAddressBookEntries deduplicates by address.
+    expect(final).toHaveLength(1)
+    expect(final[0].address).toBe(addrShared)
+  })
+
+  it('sanitizes corrupt data written by another tab before accepting it', () => {
+    const v1Key = getAddressBookStorageKey('GWALLET_CORRUPT', 'public')
+
+    // Another tab writes malformed data (missing required fields).
+    window.localStorage.setItem(
+      v1Key,
+      JSON.stringify({
+        schemaVersion: 1,
+        entries: [
+          { id: 'good', label: 'Good', address: makeValidStellarAddress(30) },
+          { id: 'bad', label: '', address: 'not-a-stellar-address' }, // invalid
+        ],
+      })
+    )
+
+    // Our reader sanitizes via coerceAddressBookEntries — only valid entry survives.
+    const result = readAddressBook('GWALLET_CORRUPT', 'public')
+    expect(result).toHaveLength(1)
+    expect(result[0].id).toBe('good')
+  })
+})

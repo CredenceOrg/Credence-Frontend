@@ -21,6 +21,12 @@ import { useWallet } from '../context/WalletContext'
 import { useSeo } from '../hooks/useSeo'
 import { useNetworkMismatch } from '../hooks/useNetworkMismatch'
 import { useBonds } from '../hooks/useBonds'
+import { useBondMutation } from '../hooks/useBondMutation'
+import { useTransactions } from '../hooks/useTransactions'
+import {
+  bondMutationErrorMessage,
+  createPendingBondTransaction,
+} from '../lib/bondTransactions'
 import {
   applyBondFilters,
   BOND_SORTS,
@@ -170,6 +176,8 @@ export default function Bond() {
   const navigate = useNavigate()
   const { addToast } = useToast()
   const { isConnected, isConnecting, connect, network: walletNetwork } = useWallet()
+  const { withdrawBond } = useBondMutation()
+  const { addPendingTransaction } = useTransactions()
   const { setNetwork } = useSettingsActions()
   const networkMismatch = useNetworkMismatch()
   const {
@@ -201,7 +209,6 @@ export default function Bond() {
 
   const [bondAmount, setBondAmount] = useState('')
   const [bondAmountError, setBondAmountError] = useState('')
-  const [isPendingCreate, setIsPendingCreate] = useState(false)
   const [isPendingWithdraw, setIsPendingWithdraw] = useState(false)
   const [txStatus, setTxStatus] = useState('')
   const txStatusId = useId()
@@ -220,25 +227,13 @@ export default function Bond() {
     wasLoadingMoreRef.current = isLoadingMore
   }, [isLoadingMore, hasMore])
 
-  const handleCreateBond = useCallback(async () => {
+  const handleCreateBond = useCallback(() => {
     if (!isConnected) {
       connect()
       return
     }
-    if (isPendingCreate) return
-    setIsPendingCreate(true)
-    setTxStatus(t('bond.txSubmitting', { defaultValue: 'Submitting transaction…' }))
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      setTxStatus('')
-      navigate('/bond/new')
-    } catch {
-      setTxStatus('')
-      addToast('danger', 'Transaction failed. Please try again.')
-    } finally {
-      setIsPendingCreate(false)
-    }
-  }, [isConnected, connect, navigate, isPendingCreate, addToast, t])
+    navigate('/bond/new', { state: { amount: bondAmount } })
+  }, [isConnected, connect, navigate, bondAmount])
 
   const withdrawBreakdown = useMemo(
     () => (withdrawTarget ? computeWithdrawBreakdown(withdrawTarget) : null),
@@ -264,20 +259,49 @@ export default function Bond() {
     setIsPendingWithdraw(true)
     setTxStatus(t('bond.txSubmitting', { defaultValue: 'Submitting transaction…' }))
 
-    const { penaltyUsdc } = withdrawBreakdown
-    if (penaltyUsdc > 0) {
-      addToast(
-        'warning',
-        `Bond withdrawn. ${formatUsdc(penaltyUsdc)} was slashed per early withdrawal policy.`,
-        { txHash: 'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3', network: walletNetwork ?? 'public' }
-      )
-    } else {
-      addToast('success', 'Bond withdrawn successfully.', {
-        txHash: 'c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4',
-        network: walletNetwork ?? 'public',
+    try {
+      const result = await withdrawBond({
+        bondId: withdrawTarget.id,
+        expectedAmount: withdrawTarget.amountUsdc,
       })
+      if (!result.ok) throw new Error(bondMutationErrorMessage(result))
+
+      const transactionHash = result.data.transactionHash
+      addPendingTransaction(
+        createPendingBondTransaction('withdraw', transactionHash, withdrawTarget.amountUsdc)
+      )
+      await refetch()
+
+      const { penaltyUsdc } = withdrawBreakdown
+      const toastOptions = { txHash: transactionHash, network: walletNetwork ?? 'public' }
+      if (penaltyUsdc > 0) {
+        addToast(
+          'warning',
+          `Bond withdrawn. ${formatUsdc(penaltyUsdc)} was slashed per early withdrawal policy.`,
+          toastOptions
+        )
+      } else {
+        addToast('success', 'Bond withdrawn successfully.', toastOptions)
+      }
+      setTxStatus('')
+      setWithdrawTarget(null)
+    } catch (error) {
+      setTxStatus('')
+      throw error
+    } finally {
+      setIsPendingWithdraw(false)
     }
-  }, [withdrawTarget, withdrawBreakdown, addToast, isPendingWithdraw, walletNetwork, t])
+  }, [
+    withdrawTarget,
+    withdrawBreakdown,
+    withdrawBond,
+    addPendingTransaction,
+    addToast,
+    isPendingWithdraw,
+    walletNetwork,
+    refetch,
+    t,
+  ])
 
   const slashExposureBond = useMemo(() => bonds.find((b) => getPenaltyRate(b.status) > 0), [bonds])
 
@@ -371,15 +395,11 @@ export default function Bond() {
               type="button"
               onClick={handleCreateBond}
               fullWidth
-              disabled={
-                !isConnected ||
-                networkMismatch.mismatch ||
-                (isConnected ? isPendingCreate : isConnecting)
-              }
-              isLoading={isConnected ? isPendingCreate : isConnecting}
+              disabled={!isConnected || networkMismatch.mismatch || (!isConnected && isConnecting)}
+              isLoading={!isConnected && isConnecting}
               aria-controls={txStatusId}
               aria-describedby={
-                [networkMismatch.mismatch ? mismatchBannerId : null, isPendingCreate ? txStatusId : null]
+                [networkMismatch.mismatch ? mismatchBannerId : null]
                   .filter(Boolean)
                   .join(' ') || undefined
               }

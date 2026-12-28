@@ -5,17 +5,50 @@
  * returned to the Bond page at `/bond`.
  */
 
-import { useNavigate } from 'react-router-dom'
-import CreateBondFlow from '../components/CreateBondFlow'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import CreateBondFlow, { type CreateBondSubmission } from '../components/CreateBondFlow'
 import PageHeader from '../components/PageHeader'
 import SmartBackButton from '../components/navigation/SmartBackButton'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useBondMutation } from '../hooks/useBondMutation'
+import { useBonds } from '../hooks/useBonds'
+import { useTransactions } from '../hooks/useTransactions'
+import {
+  bondMutationErrorMessage,
+  createPendingBondTransaction,
+} from '../lib/bondTransactions'
 import './CreateBondPage.css'
+
+interface CreateBondLocationState {
+  amount?: string
+}
 
 export default function CreateBondPage() {
   useDocumentTitle('Create Bond')
   const navigate = useNavigate()
+  const location = useLocation()
+  const initialAmount = (location.state as CreateBondLocationState | null)?.amount
+  const { createBond } = useBondMutation()
+  const { addPendingTransaction } = useTransactions()
+  const { refetch: refetchBonds } = useBonds({ enabled: false })
+  const [completedHash, setCompletedHash] = useState<string | null>(null)
   const goToBond = () => navigate('/bond')
+
+  useEffect(() => {
+    if (completedHash) navigate('/bond')
+  }, [completedHash, navigate])
+
+  const handleComplete = async ({ amountUsdc, durationDays }: CreateBondSubmission) => {
+    const result = await createBond({ amountUsdc, durationDays })
+    if (!result.ok) throw new Error(bondMutationErrorMessage(result))
+
+    const transactionHash = result.data.transactionHash
+    addPendingTransaction(createPendingBondTransaction('bond', transactionHash, amountUsdc))
+    void refetchBonds()
+    setCompletedHash(transactionHash)
+    return { transactionHash }
+  }
 
   return (
     <div className="createBondPage">
@@ -28,7 +61,11 @@ export default function CreateBondPage() {
         description="Lock USDC in four guided steps: choose an amount, set a lock duration, review slash terms, and confirm."
       />
 
-      <CreateBondFlow onComplete={goToBond} onCancel={goToBond} />
+      <CreateBondFlow
+        onComplete={handleComplete}
+        onCancel={goToBond}
+        initialAmount={initialAmount}
+      />
     </div>
   )
 }

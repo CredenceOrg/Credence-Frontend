@@ -50,13 +50,20 @@ import './CreateBondFlow.css'
 // Types
 // ---------------------------------------------------------------------------
 
+export interface CreateBondSubmission {
+  amountUsdc: number
+  durationDays: number
+}
+
 export interface CreateBondFlowProps {
   /**
    * Performs the authoritative bond mutation. Its promise resolves only after
    * the on-chain/backend operation commits, or rejects on wallet/network failure.
    * Legacy synchronous completion callbacks are also supported.
    */
-  onComplete?: () => void | Promise<BondCommitResult | void>
+  onComplete?: (submission: CreateBondSubmission) => void | Promise<BondCommitResult | void>
+  /** Pre-filled amount passed from the Bond page quick-create form. */
+  initialAmount?: string
   /** Called when the user cancels the flow */
   onCancel?: () => void
   /**
@@ -167,7 +174,12 @@ function logRefusedTransition(direction: 'Back' | 'Next', step: number): void {
 // Component
 // ---------------------------------------------------------------------------
 
-export default function CreateBondFlow({ onComplete, onCancel, onAudit }: CreateBondFlowProps) {
+export default function CreateBondFlow({
+  onComplete,
+  initialAmount,
+  onCancel,
+  onAudit,
+}: CreateBondFlowProps) {
   const { t } = useTranslation()
   const { addToast } = useToast()
   const { isConnected, address, network, isReauthRequired, requestReauth } = useWallet()
@@ -239,7 +251,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     loadedDraftScope.current = draftScope
     setDraftOwner(draftScope)
     setSavedDraft(draftScope && network ? readDraft(address, network) : null)
-    setAmount('')
+    setAmount(initialAmount ?? '')
     setDuration(null)
     setAcknowledged(false)
     consentIdentityRef.current = null
@@ -247,7 +259,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     setError('')
     setConfirmError('')
     applyStep(BOND_FLOW_MIN_STEP)
-  }, [address, network, isConnected, draftScope, applyStep, submitting])
+  }, [address, network, isConnected, draftScope, applyStep, submitting, initialAmount])
 
   useEffect(() => {
     // Do not overwrite an offered draft, copy another wallet's fields, or save
@@ -599,7 +611,11 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
     const submissionNetwork = network
     try {
       recordAudit('BOND_CREATE_REQUESTED')
-      const pending = onComplete?.()
+      const numericAmount = Number(amount)
+      const pending = onComplete?.({
+        amountUsdc: numericAmount,
+        durationDays: duration as number,
+      })
       const result = pending ? await pending : undefined
 
       // Detect wallet disconnect that occurred during the async operation.
@@ -615,7 +631,17 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
       if (submissionAddress && submissionNetwork) clearDraft(submissionAddress, submissionNetwork)
       recordAudit('BOND_CREATE_COMMITTED', undefined, result || undefined)
       try {
-        if (mountedRef.current) addToast('success', 'Bond created successfully.')
+        if (mountedRef.current) {
+          const txHash = result?.transactionHash
+          if (txHash) {
+            addToast('success', 'Bond created successfully.', {
+              txHash,
+              network: network ?? 'public',
+            })
+          } else {
+            addToast('success', 'Bond created successfully.')
+          }
+        }
       } catch {
         console.warn('[CreateBondFlow] Success notification failed')
       }
@@ -632,7 +658,7 @@ export default function CreateBondFlow({ onComplete, onCancel, onAudit }: Create
           console.warn('[CreateBondFlow] Failure toast failed')
         }
       }
-      recordAudit('BOND_CREATE_FAILED', 'MUTATION_FAILED')
+      recordAudit('BOND_CREATE_FAILED', message)
     } finally {
       submittingRef.current = false
       if (mountedRef.current) setSubmitting(false)

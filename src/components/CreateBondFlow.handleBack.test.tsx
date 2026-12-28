@@ -153,7 +153,7 @@ describe('handleBack – success path', () => {
     await userEvent.setup().click(backButton())
 
     expectOnStep(1)
-    expect(screen.getByText(/Step 1: Enter Bond Amount/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 1: Enter Bond Amount/i })).toBeInTheDocument()
   })
 
   it('moves exactly one step back from step 3 to step 2', async () => {
@@ -164,7 +164,7 @@ describe('handleBack – success path', () => {
     await userEvent.setup().click(backButton())
 
     expectOnStep(2)
-    expect(screen.getByText(/Step 2: Choose Lock Duration/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 2: Choose Lock Duration/i })).toBeInTheDocument()
   })
 
   it('moves exactly one step back from step 4 to step 3', async () => {
@@ -175,7 +175,7 @@ describe('handleBack – success path', () => {
     await userEvent.setup().click(backButton())
 
     expectOnStep(3)
-    expect(screen.getByText(/Step 3: Review Terms/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 3: Review Terms/i })).toBeInTheDocument()
   })
 
   it('clears the step-2 validation error when it actually navigates', async () => {
@@ -268,7 +268,7 @@ describe('handleBack – rejection is a no-op', () => {
     burstBack(2)
 
     expectOnStep(1)
-    expect(screen.getByText(/Step 1: Enter Bond Amount/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 1: Enter Bond Amount/i })).toBeInTheDocument()
     expect(vi.mocked(console.warn)).toHaveBeenCalledTimes(1)
   })
 
@@ -447,7 +447,7 @@ describe('handleBack – regression coverage', () => {
 
 
     expect(currentStepLabel()).toBe('Step 1 of 4')
-    expect(screen.getByLabelText(/Step 1 of 4/i).querySelectorAll('div')).toHaveLength(
+    expect(screen.getByLabelText(/Step 1 of 4/i).querySelectorAll('li')).toHaveLength(
       BOND_FLOW_STEP_COUNT
     )
   })

@@ -23,7 +23,7 @@ function HomeHero() {
         <p className="home__description">{t('home.description')}</p>
       </div>
       <div className="home__ctaRow">
-        <Link to="/bond" className="home__cta home__cta--primary">
+        <Link to="/bond/new" className="home__cta home__cta--primary">
           {t('home.createBond')}
         </Link>
         <Link to="/trust" className="home__cta home__cta--secondary">
@@ -105,7 +105,9 @@ function HomeDashboardPreview({ address }: HomeDashboardPreviewProps) {
           {/* USDC balance card */}
           <div className="home__statCard">
             <span className="home__statLabel">{t('home.usdcBalance')}</span>
-            {balanceStatus === 'loading' && <LoadingSkeleton variant="stat-widget" />}
+            {(balanceStatus === 'idle' || balanceStatus === 'loading') && (
+              <LoadingSkeleton variant="stat-widget" />
+            )}
             {balanceStatus === 'error' && (
               <ErrorState
                 type="network"
@@ -114,7 +116,7 @@ function HomeDashboardPreview({ address }: HomeDashboardPreviewProps) {
                 hideHeading
               />
             )}
-            {(balanceStatus === 'ready' || balanceStatus === 'idle') && (
+            {balanceStatus === 'ready' && (
               <span className="home__statNumber">{formatUsdc(balance)}</span>
             )}
           </div>
@@ -123,7 +125,7 @@ function HomeDashboardPreview({ address }: HomeDashboardPreviewProps) {
           <div className="home__statCard">
             <span className="home__statLabel">{t('home.nextSteps')}</span>
             <div className="home__ctaRow">
-              <Link to="/bond" className="home__cta home__cta--primary">
+              <Link to="/bond/new" className="home__cta home__cta--primary">
                 {t('home.createBond')}
               </Link>
               <Link to="/dashboard" className="home__cta home__cta--secondary">

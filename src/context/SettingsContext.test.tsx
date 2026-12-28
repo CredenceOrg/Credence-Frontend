@@ -192,6 +192,7 @@ describe('SettingsContext persistence & theme application', () => {
       quietHoursStart: '22:00',
       quietHoursEnd: '07:00',
       unlockRemindersEnabled: false,
+      locale: 'en',
     })
   })
 
@@ -393,6 +394,7 @@ describe('SettingsProvider', () => {
         quietHoursStart: '22:00',
         quietHoursEnd: '07:00',
         unlockRemindersEnabled: false,
+        locale: 'en',
       })
     })
 
@@ -458,6 +460,7 @@ describe('SettingsProvider', () => {
         quietHoursStart: '22:00',
         quietHoursEnd: '07:00',
         unlockRemindersEnabled: false,
+        locale: 'en',
       })
     })
   })
@@ -613,3 +616,151 @@ function UnsavedProbe() {
     </div>
   )
 }
+
+// ── Cross-tab settings sync ─────────────────────────────────────────────────
+
+function CrossTabProbe() {
+  const s = useSettings()
+  return (
+    <div>
+      <span data-testid="ct-network">{s.network}</span>
+      <span data-testid="ct-theme">{s.themeMode}</span>
+      <span data-testid="ct-flag">{String(s.crossTabSettingsChange)}</span>
+      <button onClick={() => s.setNetwork('test')}>set testnet</button>
+      <button onClick={() => s.adoptCrossTabSettings()}>adopt</button>
+      <button onClick={() => s.dismissCrossTabSettings()}>dismiss</button>
+    </div>
+  )
+}
+
+const SETTINGS_KEY = 'credence:settings'
+
+describe('SettingsProvider — cross-tab sync', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    document.documentElement.removeAttribute('data-theme')
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    })
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    cleanup()
+  })
+
+  function renderCrossTab(initial?: Record<string, unknown>) {
+    if (initial) localStorage.setItem(SETTINGS_KEY, JSON.stringify(initial))
+    return render(
+      <SettingsProvider>
+        <CrossTabProbe />
+      </SettingsProvider>
+    )
+  }
+
+  function fireSettingsStorageEvent(payload: Record<string, unknown>) {
+    const raw = JSON.stringify(payload)
+    localStorage.setItem(SETTINGS_KEY, raw)
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: SETTINGS_KEY,
+        newValue: raw,
+        storageArea: window.localStorage,
+      })
+    )
+  }
+
+  it('crossTabSettingsChange starts false', () => {
+    renderCrossTab()
+    expect(screen.getByTestId('ct-flag').textContent).toBe('false')
+  })
+
+  it('sets crossTabSettingsChange to true when another tab saves while there is an unsaved draft', async () => {
+    const user = userEvent.setup()
+    renderCrossTab()
+
+    // Create an unsaved draft in this tab
+    await user.click(screen.getByRole('button', { name: 'set testnet' }))
+    expect(screen.getByTestId('ct-network').textContent).toBe('test')
+
+    // Another tab saves different settings
+    fireEvent(window, new StorageEvent('storage', {
+      key: SETTINGS_KEY,
+      newValue: JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' }),
+      storageArea: window.localStorage,
+    }))
+
+    expect(screen.getByTestId('ct-flag').textContent).toBe('true')
+    // Draft is NOT overwritten
+    expect(screen.getByTestId('ct-network').textContent).toBe('test')
+  })
+
+  it('does NOT set crossTabSettingsChange when there is no unsaved draft', () => {
+    renderCrossTab()
+    // No draft changes — another tab saving does not raise the flag
+    fireEvent(window, new StorageEvent('storage', {
+      key: SETTINGS_KEY,
+      newValue: JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' }),
+      storageArea: window.localStorage,
+    }))
+    expect(screen.getByTestId('ct-flag').textContent).toBe('false')
+  })
+
+  it('adoptCrossTabSettings loads the latest stored values and clears the flag', async () => {
+    const user = userEvent.setup()
+    renderCrossTab()
+
+    // Create unsaved draft
+    await user.click(screen.getByRole('button', { name: 'set testnet' }))
+
+    // Another tab writes dark theme
+    const remotePayload = JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' })
+    localStorage.setItem(SETTINGS_KEY, remotePayload)
+    fireEvent(window, new StorageEvent('storage', {
+      key: SETTINGS_KEY,
+      newValue: remotePayload,
+      storageArea: window.localStorage,
+    }))
+
+    expect(screen.getByTestId('ct-flag').textContent).toBe('true')
+
+    // User chooses to adopt the remote settings
+    await user.click(screen.getByRole('button', { name: 'adopt' }))
+
+    expect(screen.getByTestId('ct-flag').textContent).toBe('false')
+    expect(screen.getByTestId('ct-theme').textContent).toBe('dark')
+    // Draft was replaced — network reverts to public (what the other tab saved)
+    expect(screen.getByTestId('ct-network').textContent).toBe('public')
+  })
+
+  it('dismissCrossTabSettings clears the flag without changing the draft', async () => {
+    const user = userEvent.setup()
+    renderCrossTab()
+
+    // Create unsaved draft
+    await user.click(screen.getByRole('button', { name: 'set testnet' }))
+
+    fireEvent(window, new StorageEvent('storage', {
+      key: SETTINGS_KEY,
+      newValue: JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' }),
+      storageArea: window.localStorage,
+    }))
+
+    expect(screen.getByTestId('ct-flag').textContent).toBe('true')
+
+    // User chooses to keep editing
+    await user.click(screen.getByRole('button', { name: 'dismiss' }))
+
+    expect(screen.getByTestId('ct-flag').textContent).toBe('false')
+    // Draft is preserved
+    expect(screen.getByTestId('ct-network').textContent).toBe('test')
+  })
+})

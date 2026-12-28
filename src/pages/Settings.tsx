@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_SETTINGS,
   useSettings,
-  type AutoDismissOption,
   type NetworkOption,
   type SettingsPayload,
 } from '../context/SettingsContext'
@@ -13,11 +12,9 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import UnsavedChangesGuard, {
   UnsavedChangesDialog,
 } from '../components/UnsavedChangesGuard'
-import Toggle from '../components/controls/Toggle'
-import Select from '../components/controls/Select'
 import { FormField, Input } from '../components/forms'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { isQuietHoursActive, parseHHmm } from '../lib/quietHours'
+import { parseHHmm } from '../lib/quietHours'
 import { readPendingTransactions } from '../lib/pendingTransactionsStorage'
 import { getNetworkLabel } from '../lib/networkLabels'
 import {
@@ -35,6 +32,7 @@ import { formatAddressForDisplay, type AddressDisplayMode } from '../lib/stellar
 import AppearanceSection from './settings/AppearanceSection'
 import NetworkSection from './settings/NetworkSection'
 import DisplaySection from './settings/DisplaySection'
+import NotificationsSection from './settings/NotificationsSection'
 import BackupSection from './settings/BackupSection'
 import './Settings.css'
 
@@ -120,8 +118,6 @@ export default function Settings() {
     addToast('info', `Removed "${label}" from address book`)
   }
 
-  // Settings draft mirrors the persisted state at mount and is what the user
-  // edits locally before pressing Save. The dirty detection below intentionally
   // Single settings model: every control on this page edits `draft`. Nothing
   // reaches the context, localStorage or the server until Save (or import
   // confirm). The dirty check compares the draft against the committed context
@@ -208,18 +204,6 @@ export default function Settings() {
     }
     return undefined
   }, [draft.quietHoursStart, draft.quietHoursEnd, t])
-
-  // Live indicator of whether the configured window would silence toasts at this
-  // moment. Recomputed on every render so the user sees the impact immediately.
-  const quietHoursCurrentlyActive = useMemo(() => {
-    if (!draft.quietHoursEnabled) return false
-    if (quietHoursError) return false
-    return isQuietHoursActive({
-      enabled: true,
-      start: draft.quietHoursStart,
-      end: draft.quietHoursEnd,
-    })
-  }, [draft.quietHoursEnabled, draft.quietHoursStart, draft.quietHoursEnd, quietHoursError])
 
   // Notification permission is a browser-level grant rather than a setting, so
   // it is read from the Notification API. The button below (and enabling the
@@ -536,160 +520,24 @@ export default function Settings() {
         )}
       </section>
 
-      <section className="settings-section" aria-labelledby="notifications-heading">
-        <h2 id="notifications-heading">{t('settings.notifications.heading')}</h2>
-        <p className="settings-section__description">
-          {t('settings.notifications.description')}
-        </p>
-
-        <FormField id="toasts-enabled" label={t('settings.notifications.enableToasts')}>
-          <Toggle
-            checked={draft.toastsEnabled}
-            onChange={(v) => updateDraft('toastsEnabled', v)}
-            ariaLabel={t('settings.notifications.enableToasts')}
-          />
-        </FormField>
-
-        <FormField
-          id="auto-dismiss"
-          label={t('settings.notifications.autoDismissDuration')}
-          hint={t('settings.notifications.autoDismissHint')}
-        >
-          <Select
-            value={draft.autoDismiss}
-            onChange={(v) => updateDraft('autoDismiss', v as AutoDismissOption)}
-            options={[
-              { value: 'off', label: t('settings.notifications.off') },
-              { value: '3s', label: t('settings.notifications.3seconds') },
-              { value: '5s', label: t('settings.notifications.5seconds') },
-              { value: '8s', label: t('settings.notifications.8seconds') },
-            ]}
-          />
-        </FormField>
-
-        <div className="settings-preview-row">
-          <button
-            type="button"
-            className="settings-btn settings-btn--secondary"
-            onClick={() => addToast('info', t('settings.toasts.preview'))}
-            aria-label={t('settings.notifications.preview')}
-          >
-            {t('settings.notifications.preview')}
-          </button>
-          <span className="settings-field-hint">{t('settings.notifications.previewHint')}</span>
-        </div>
-
-        {/* Quiet Hours sub-section */}
-        <fieldset className="settings-fieldset settings-fieldset--card" aria-describedby="quiet-hours-desc">
-          <legend className="settings-fieldset__legend settings-fieldset__legend--card">
-            {t('settings.notifications.quietHours.heading')}
-          </legend>
-          <p id="quiet-hours-desc" className="settings-section__description">
-            {t('settings.notifications.quietHours.description')}
-          </p>
-
-          <FormField id="quiet-hours-enabled" label={t('settings.notifications.quietHours.enable')}>
-            <Toggle
-              checked={draft.quietHoursEnabled}
-              onChange={(v) => updateDraft('quietHoursEnabled', v)}
-              ariaLabel={t('settings.notifications.quietHours.enable')}
-            />
-          </FormField>
-
-          <FormField id="quiet-hours-start" label={t('settings.notifications.quietHours.start')} error={quietHoursError}>
-            <Input
-              compact
-              value={draft.quietHoursStart}
-              onChange={(e) => updateDraft('quietHoursStart', e.target.value)}
-              placeholder={t('settings.notifications.quietHours.startPlaceholder')}
-              maxLength={5}
-              autoComplete="off"
-            />
-          </FormField>
-
-          <FormField
-            id="quiet-hours-end"
-            label={t('settings.notifications.quietHours.end')}
-            success={
-              !quietHoursError && draft.quietHoursEnabled
-                ? quietHoursCurrentlyActive
-                  ? t('settings.notifications.quietHours.active')
-                  : t('settings.notifications.quietHours.inactive')
-                : undefined
-            }
-          >
-            <Input
-              compact
-              value={draft.quietHoursEnd}
-              onChange={(e) => updateDraft('quietHoursEnd', e.target.value)}
-              placeholder={t('settings.notifications.quietHours.endPlaceholder')}
-              maxLength={5}
-              autoComplete="off"
-              aria-invalid={quietHoursError ? 'true' : undefined}
-              aria-describedby={quietHoursError ? 'quiet-hours-start-error' : undefined}
-            />
-          </FormField>
-        </fieldset>
-
-        {/* Unlock reminders sub-section */}
-        <fieldset className="settings-fieldset settings-fieldset--card">
-          <legend className="settings-fieldset__legend settings-fieldset__legend--card">
-            {t('settings.notifications.unlockReminders.heading')}
-          </legend>
-          <p className="settings-section__description">
-            {t('settings.notifications.unlockReminders.description')}
-          </p>
-
-          <FormField
-            id="unlock-reminders-enabled"
-            label={t('settings.notifications.unlockReminders.enable')}
-            hint={t('settings.notifications.unlockReminders.hint')}
-          >
-            <Toggle
-              checked={draft.unlockRemindersEnabled}
-              onChange={handleUnlockRemindersToggle}
-              ariaLabel={t('settings.notifications.unlockReminders.enable')}
-            />
-          </FormField>
-
-          {draft.unlockRemindersEnabled && (
-            <>
-              {notificationPermission === 'granted' && (
-                <p className="settings-field-hint" role="status">
-                  {t('settings.notifications.unlockReminders.permission.granted')}
-                </p>
-              )}
-
-              {notificationPermission === 'denied' && (
-                <p className="settings-field-hint" role="status">
-                  {t('settings.notifications.unlockReminders.permission.denied')}
-                </p>
-              )}
-
-              {notificationPermission === 'unsupported' && (
-                <p className="settings-field-hint" role="status">
-                  {t('settings.notifications.unlockReminders.permission.unsupported')}
-                </p>
-              )}
-
-              {notificationPermission === 'default' && (
-                <div className="settings-preview-row">
-                  <button
-                    type="button"
-                    className="settings-btn settings-btn--secondary"
-                    onClick={() => void requestUnlockReminderPermission()}
-                  >
-                    {t('settings.notifications.unlockReminders.permission.request')}
-                  </button>
-                  <span className="settings-field-hint">
-                    {t('settings.notifications.unlockReminders.permission.requestHint')}
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-        </fieldset>
-      </section>
+      <NotificationsSection
+        toastsEnabled={draft.toastsEnabled}
+        autoDismiss={draft.autoDismiss}
+        quietHoursEnabled={draft.quietHoursEnabled}
+        quietHoursStart={draft.quietHoursStart}
+        quietHoursEnd={draft.quietHoursEnd}
+        quietHoursError={quietHoursError}
+        unlockRemindersEnabled={draft.unlockRemindersEnabled}
+        notificationPermission={notificationPermission}
+        onToastsEnabledChange={(v) => updateDraft('toastsEnabled', v)}
+        onAutoDismissChange={(v) => updateDraft('autoDismiss', v)}
+        onQuietHoursEnabledChange={(v) => updateDraft('quietHoursEnabled', v)}
+        onQuietHoursStartChange={(v) => updateDraft('quietHoursStart', v)}
+        onQuietHoursEndChange={(v) => updateDraft('quietHoursEnd', v)}
+        onPreviewToast={() => addToast('info', t('settings.toasts.preview'))}
+        onUnlockRemindersChange={handleUnlockRemindersToggle}
+        onRequestNotificationPermission={() => void requestUnlockReminderPermission()}
+      />
 
       <BackupSection
         fileInputRef={backup.fileInputRef}

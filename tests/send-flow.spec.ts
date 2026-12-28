@@ -1,10 +1,16 @@
 import { test, expect } from './fixtures/api'
 import { MOCK_WALLET_ADDRESS } from './mocks/freighter-api.mock'
+import { mockHorizonSubmission, mockSorobanRpc } from './helpers/wallet'
 
 // The bond-creation wizard is the closest match in this app to a "connect wallet
 // → enter amount → confirm → success toast" send flow (bonds have no separate
 // destination address — they lock USDC into the protocol itself).
 test.describe('send flow (bond creation)', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockSorobanRpc(page)
+    await mockHorizonSubmission(page)
+  })
+
   test('connects wallet, enters an amount, confirms, and shows a success toast', async ({
     page,
     api,

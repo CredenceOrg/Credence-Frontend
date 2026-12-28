@@ -32,6 +32,7 @@ export interface HorizonBalance {
 }
 
 export interface HorizonAccountResponse {
+  sequence: string
   balances: HorizonBalance[]
 }
 
@@ -187,9 +188,10 @@ export function buildHorizonAccount(
   issuer = DEFAULT_USDC_ISSUER
 ): HorizonAccountResponse {
   if (usdcBalance === null) {
-    return { balances: [] }
+    return { sequence: '1234567890', balances: [] }
   }
   return {
+    sequence: '1234567890',
     balances: [
       {
         asset_type: 'credit_alphanum4',

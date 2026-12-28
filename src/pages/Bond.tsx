@@ -257,7 +257,7 @@ export default function Bond() {
     if (isPendingWithdraw) return
 
     setIsPendingWithdraw(true)
-    setTxStatus(t('bond.txSubmitting', { defaultValue: 'Submitting transaction…' }))
+    setTxStatus(t('bond.toastSubmitting'))
 
     try {
       const result = await withdrawBond({
@@ -277,11 +277,11 @@ export default function Bond() {
       if (penaltyUsdc > 0) {
         addToast(
           'warning',
-          `Bond withdrawn. ${formatUsdc(penaltyUsdc)} was slashed per early withdrawal policy.`,
+          t('bond.toastWithdrawnPenalty', { penalty: formatUsdc(penaltyUsdc) }),
           toastOptions
         )
       } else {
-        addToast('success', 'Bond withdrawn successfully.', toastOptions)
+        addToast('success', t('bond.toastWithdrawnSuccess'), toastOptions)
       }
       setTxStatus('')
       setWithdrawTarget(null)
@@ -324,8 +324,8 @@ export default function Bond() {
       {!isConnected && (
         <Banner
           severity="warn"
-          title="Connect wallet required"
-          action={{ label: 'Connect wallet', onClick: () => setConnectModalOpen(true) }}
+          title={t('bond.connectRequired')}
+          action={{ label: t('common.connectWallet'), onClick: () => setConnectModalOpen(true) }}
         >
           {t('bond.connectRequiredDescription')}
         </Banner>
@@ -555,7 +555,7 @@ export default function Bond() {
         returnFocusRef={connectTriggerRef}
       />
 
-      <Disclaimer context="Bonding USDC locks funds in a non-custodial smart contract. Slashing conditions apply." />
+      <Disclaimer context={t('bond.disclaimerContext')} />
     </div>
   )
 }

@@ -4,11 +4,13 @@ import { useSettings } from '../context/SettingsContext'
 import {
   ADDRESS_BOOK_MAX_ENTRIES,
   coerceAddressBookEntries,
+  getAddressBookStorageKey,
   readAddressBook,
   validateAddressBookEntry,
   writeAddressBook,
   type AddressBookEntry,
 } from '../lib/addressBookStorage'
+import { subscribeStorageKey } from '../lib/crossTabStore'
 
 export const ADDRESS_BOOK_UPDATED_EVENT = 'credence:address-book-updated'
 
@@ -50,6 +52,38 @@ export function useAddressBook() {
     }
     window.addEventListener(ADDRESS_BOOK_UPDATED_EVENT, handleSync)
     return () => window.removeEventListener(ADDRESS_BOOK_UPDATED_EVENT, handleSync)
+  }, [walletAddress, network])
+
+  // Stay in sync with writes from other tabs via the native storage event.
+  // We watch the prefix so any (network, wallet) scoped key change is caught.
+  useEffect(() => {
+    const currentKey = getAddressBookStorageKey(walletAddress, network)
+    return subscribeStorageKey<AddressBookEntry[]>({
+      key: currentKey,
+      coerce: (raw) => {
+        if (raw === null) return []
+        try {
+          const parsed = JSON.parse(raw) as unknown
+          if (
+            parsed &&
+            typeof parsed === 'object' &&
+            !Array.isArray(parsed) &&
+            (parsed as { schemaVersion?: unknown }).schemaVersion === 1
+          ) {
+            return coerceAddressBookEntries(
+              (parsed as { entries?: unknown }).entries
+            )
+          }
+          return null
+        } catch {
+          return null
+        }
+      },
+      onChange: () => {
+        // Re-read through the versioned reader to apply migration and deduplication.
+        setEntries(readAddressBook(walletAddress, network))
+      },
+    })
   }, [walletAddress, network])
 
   const persist = useCallback(

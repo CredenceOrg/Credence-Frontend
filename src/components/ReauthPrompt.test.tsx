@@ -20,10 +20,10 @@ describe('ReauthPrompt', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('renders dialog content and accessibility attributes when open', () => {
+  it('renders generic copy when no reason is provided', () => {
     render(<ReauthPrompt open={true} onConfirm={vi.fn(async () => {})} onCancel={vi.fn()} />)
 
-    const dialog = screen.getByRole('dialog', { name: /re-authenticate to view balances/i })
+    const dialog = screen.getByRole('dialog', { name: /re-authenticate$/i })
     expect(dialog).toBeInTheDocument()
     expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(dialog).toHaveAttribute('aria-labelledby')
@@ -31,9 +31,7 @@ describe('ReauthPrompt', () => {
 
     const labelledBy = dialog.getAttribute('aria-labelledby')!
     const describedBy = dialog.getAttribute('aria-describedby')!
-    expect(document.getElementById(labelledBy)).toHaveTextContent(
-      'Re-authenticate to view balances'
-    )
+    expect(document.getElementById(labelledBy)).toHaveTextContent('Re-authenticate')
     expect(document.getElementById(describedBy)).toHaveTextContent(
       'Your session has expired. Please reconnect your wallet to continue.'
     )
@@ -48,6 +46,77 @@ describe('ReauthPrompt', () => {
 
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Reconnect Wallet' })).toBeEnabled()
+  })
+
+  it('renders create-bond copy when reason is "create-bond"', () => {
+    render(
+      <ReauthPrompt
+        open={true}
+        onConfirm={vi.fn(async () => {})}
+        onCancel={vi.fn()}
+        reason="create-bond"
+      />
+    )
+
+    const dialog = screen.getByRole('dialog', { name: /re-authenticate to create a bond/i })
+    expect(dialog).toBeInTheDocument()
+
+    const labelledBy = dialog.getAttribute('aria-labelledby')!
+    const describedBy = dialog.getAttribute('aria-describedby')!
+    expect(document.getElementById(labelledBy)).toHaveTextContent(
+      'Re-authenticate to create a bond'
+    )
+    expect(document.getElementById(describedBy)).toHaveTextContent(
+      'Your session has expired. Please reconnect your wallet to confirm the bond.'
+    )
+    expect(
+      screen.getByText(
+        'We need to verify your wallet connection before creating this bond.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Re-authentication required to create a bond')
+    ).toBeInTheDocument()
+  })
+
+  it('renders withdraw-bond copy when reason is "withdraw-bond"', () => {
+    render(
+      <ReauthPrompt
+        open={true}
+        onConfirm={vi.fn(async () => {})}
+        onCancel={vi.fn()}
+        reason="withdraw-bond"
+      />
+    )
+
+    const dialog = screen.getByRole('dialog', { name: /re-authenticate to withdraw a bond/i })
+    expect(dialog).toBeInTheDocument()
+
+    const labelledBy = dialog.getAttribute('aria-labelledby')!
+    const describedBy = dialog.getAttribute('aria-describedby')!
+    expect(document.getElementById(labelledBy)).toHaveTextContent(
+      'Re-authenticate to withdraw a bond'
+    )
+    expect(document.getElementById(describedBy)).toHaveTextContent(
+      'Your session has expired. Please reconnect your wallet to confirm the withdrawal.'
+    )
+  })
+
+  it('renders sensitive-action copy when reason is "sensitive-action"', () => {
+    render(
+      <ReauthPrompt
+        open={true}
+        onConfirm={vi.fn(async () => {})}
+        onCancel={vi.fn()}
+        reason="sensitive-action"
+      />
+    )
+
+    const dialog = screen.getByRole('dialog', { name: /re-authenticate to continue/i })
+    expect(dialog).toBeInTheDocument()
+
+    const labelledBy = dialog.getAttribute('aria-labelledby')!
+    expect(document.getElementById(labelledBy)).toHaveTextContent('Re-authenticate to continue')
   })
 
   it('calls onConfirm when clicking Reconnect Wallet and disables buttons while submitting', async () => {

@@ -1,60 +1,21 @@
-import { expect, test, type Page } from '@playwright/test'
+import {
+  buildAttestation,
+  buildAttestationList,
+  expect,
+  test,
+} from './fixtures/api'
 import { connectMockWallet } from './helpers/wallet'
 import { MOCK_WALLET_ADDRESS } from './mocks/freighter-api.mock'
 
 const SUBJECT = MOCK_WALLET_ADDRESS
 const CREATED_AT = '2026-11-20T12:00:00.000Z'
 
-interface MockAttestation {
-  id: string
-  subject: string
-  type: string
-  evidence: string
-  actor: string
-  status: 'accepted' | 'needs-update' | 'in-review'
-  createdAt: string
-}
-
-async function mockAttestationsApi(page: Page, initialItems: MockAttestation[] = []) {
-  const submissions: Record<string, unknown>[] = []
-
-  await page.route('**/api/attestations**', async (route) => {
-    const request = route.request()
-
-    if (request.method() === 'GET') {
-      await route.fulfill({ json: { items: initialItems } })
-      return
-    }
-
-    if (request.method() === 'POST') {
-      const payload = request.postDataJSON() as Record<string, unknown>
-      submissions.push(payload)
-      await route.fulfill({
-        status: 201,
-        json: {
-          id: 'attestation-created-1',
-          subject: payload.subject,
-          type: payload.type,
-          evidence: payload.evidence,
-          actor: SUBJECT,
-          status: 'accepted',
-          createdAt: CREATED_AT,
-        },
-      })
-      return
-    }
-
-    await route.continue()
-  })
-
-  return submissions
-}
-
 test.describe('attestations page', () => {
   test('shows validation feedback and does not submit an invalid Stellar address', async ({
     page,
+    api,
   }) => {
-    const submissions = await mockAttestationsApi(page)
+    api.use({ attestations: [] })
 
     await page.goto('/attestations')
     await expect(page.getByRole('heading', { name: 'Attestations', level: 1 })).toBeVisible()
@@ -66,11 +27,14 @@ test.describe('attestations page', () => {
 
     await expect(page.getByText(/Invalid address\. Stellar public keys are 56 characters/)).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Confirm Attestation Submission' })).toHaveCount(0)
-    expect(submissions).toHaveLength(0)
+    expect(api.submissions.attestations).toHaveLength(0)
   })
 
-  test('submits a valid attestation once and renders it in the timeline', async ({ page }) => {
-    const submissions = await mockAttestationsApi(page)
+  test('submits a valid attestation once and renders it in the timeline', async ({
+    page,
+    api,
+  }) => {
+    api.use({ attestations: [] })
 
     await page.goto('/attestations')
     await expect(page.getByRole('heading', { name: 'Attestations', level: 1 })).toBeVisible()
@@ -86,8 +50,8 @@ test.describe('attestations page', () => {
     await confirmation.getByLabel(/type confirm to submit attestation/i).fill('CONFIRM')
     await confirmation.getByRole('button', { name: 'Submit Attestation', exact: true }).click()
 
-    await expect.poll(() => submissions.length).toBe(1)
-    expect(submissions[0]).toMatchObject({
+    await expect.poll(() => api.submissions.attestations.length).toBe(1)
+    expect(api.submissions.attestations[0]).toMatchObject({
       subject: SUBJECT,
       type: 'identity',
       evidence,
@@ -96,37 +60,38 @@ test.describe('attestations page', () => {
     await expect(confirmation).toHaveCount(0)
   })
 
-  test('filters the timeline by status tone', async ({ page }) => {
-    const items: MockAttestation[] = [
-      {
-        id: 'attestation-accepted',
-        subject: SUBJECT,
-        type: 'identity',
-        evidence: 'Accepted attestation evidence',
-        actor: 'Validator One',
-        status: 'accepted',
-        createdAt: CREATED_AT,
-      },
-      {
-        id: 'attestation-needs-update',
-        subject: SUBJECT,
-        type: 'peer-vouch',
-        evidence: 'Needs update attestation evidence',
-        actor: 'Validator Two',
-        status: 'needs-update',
-        createdAt: '2026-11-19T12:00:00.000Z',
-      },
-      {
-        id: 'attestation-in-review',
-        subject: SUBJECT,
-        type: 'credential',
-        evidence: 'In review attestation evidence',
-        actor: 'Validator Three',
-        status: 'in-review',
-        createdAt: '2026-11-18T12:00:00.000Z',
-      },
-    ]
-    await mockAttestationsApi(page, items)
+  test('filters the timeline by status tone', async ({ page, api }) => {
+    api.use({
+      attestations: [
+        buildAttestation({
+          id: 'attestation-accepted',
+          subject: SUBJECT,
+          type: 'identity',
+          evidence: 'Accepted attestation evidence',
+          actor: 'Validator One',
+          status: 'accepted',
+          createdAt: CREATED_AT,
+        }),
+        buildAttestation({
+          id: 'attestation-needs-update',
+          subject: SUBJECT,
+          type: 'peer-vouch',
+          evidence: 'Needs update attestation evidence',
+          actor: 'Validator Two',
+          status: 'needs-update',
+          createdAt: '2026-11-19T12:00:00.000Z',
+        }),
+        buildAttestation({
+          id: 'attestation-in-review',
+          subject: SUBJECT,
+          type: 'credential',
+          evidence: 'In review attestation evidence',
+          actor: 'Validator Three',
+          status: 'in-review',
+          createdAt: '2026-11-18T12:00:00.000Z',
+        }),
+      ],
+    })
 
     await page.goto('/attestations')
     await expect(page.getByRole('heading', { name: 'Attestations', level: 1 })).toBeVisible()
@@ -143,9 +108,10 @@ test.describe('attestations page', () => {
 
   test('opens detail drawer, supports deep-link reload, returns focus on Escape, and loads older items', async ({
     page,
+    api,
   }) => {
-    const page1Items: MockAttestation[] = [
-      {
+    const page1Items = [
+      buildAttestation({
         id: 'att-1',
         subject: SUBJECT,
         type: 'identity',
@@ -153,10 +119,10 @@ test.describe('attestations page', () => {
         actor: 'Validator One',
         status: 'accepted',
         createdAt: CREATED_AT,
-      },
+      }),
     ]
-    const page2Items: MockAttestation[] = [
-      {
+    const page2Items = [
+      buildAttestation({
         id: 'att-older-1',
         subject: SUBJECT,
         type: 'credential',
@@ -164,16 +130,14 @@ test.describe('attestations page', () => {
         actor: 'Validator Two',
         status: 'in-review',
         createdAt: '2026-11-10T12:00:00.000Z',
-      },
+      }),
     ]
 
-    await page.route('**/api/attestations**', async (route) => {
-      const url = new URL(route.request().url())
-      if (url.searchParams.get('cursor') === 'cursor-1') {
-        await route.fulfill({ json: { items: page2Items, nextCursor: null } })
-        return
-      }
-      await route.fulfill({ json: { items: page1Items, nextCursor: 'cursor-1' } })
+    api.use({
+      attestations: ({ cursor }) =>
+        cursor === 'cursor-1'
+          ? buildAttestationList(page2Items)
+          : buildAttestationList(page1Items, 'cursor-1'),
     })
 
     await page.goto('/attestations')

@@ -1,27 +1,22 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures/api'
 import { MOCK_WALLET_ADDRESS } from './mocks/freighter-api.mock'
-import {
-  mockHorizonBalance,
-  mockHorizonSubmission,
-  mockSorobanRpc,
-} from './helpers/wallet'
+import { mockHorizonSubmission, mockSorobanRpc } from './helpers/wallet'
 
 // The bond-creation wizard is the closest match in this app to a "connect wallet
 // → enter amount → confirm → success toast" send flow (bonds have no separate
 // destination address — they lock USDC into the protocol itself).
 test.describe('send flow (bond creation)', () => {
   test.beforeEach(async ({ page }) => {
-    await mockHorizonBalance(page)
     await mockSorobanRpc(page)
     await mockHorizonSubmission(page)
-    await page.route('**/api/**', async (route) => {
-      await route.fulfill({ json: { items: [] } })
-    })
   })
 
   test('connects wallet, enters an amount, confirms, and shows a success toast', async ({
     page,
+    api,
   }) => {
+    api.mockHorizonBalance('5000.0000000')
+
     await page.goto('/bond/new')
     await page.waitForLoadState('networkidle')
 
@@ -54,7 +49,9 @@ test.describe('send flow (bond creation)', () => {
     await expect(successToast).toBeVisible()
   })
 
-  test('blocks moving past step 1 without a valid amount', async ({ page }) => {
+  test('blocks moving past step 1 without a valid amount', async ({ page, api }) => {
+    api.mockHorizonBalance('5000.0000000')
+
     await page.goto('/bond/new')
     await page.waitForLoadState('networkidle')
 
@@ -71,7 +68,8 @@ test.describe('send flow (bond creation)', () => {
 })
 
 test.describe('wallet connection', () => {
-  test('address in useWallet resolves to the mocked Freighter address', async ({ page }) => {
+  test('address in useWallet resolves to the mocked Freighter address', async ({ page, api }) => {
+    api.mockHorizonBalance('5000.0000000')
     await page.goto('/bond/new')
     await page.waitForLoadState('networkidle')
 

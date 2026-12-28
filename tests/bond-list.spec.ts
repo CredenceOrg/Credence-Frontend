@@ -1,36 +1,23 @@
-import { test, expect, type Page } from '@playwright/test'
-import { connectMockWallet, mockHorizonBalance } from './helpers/wallet'
-
-const bond = (id: string, amount: string, overrides: Record<string, string> = {}) => ({
-  id,
-  borrower: 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H',
-  amount,
-  asset: 'USDC',
-  status: 'active',
-  createdAt: '2026-01-02T00:00:00.000Z',
-  ...overrides,
-})
+import { buildBond, buildBondList, expect, test, type Page } from './fixtures/api'
+import { connectMockWallet } from './helpers/wallet'
 
 const amounts = (page: Page) => page.locator('.bond__amount')
 
 test.describe('bond list', () => {
-  test.beforeEach(async ({ page }) => {
-    await mockHorizonBalance(page)
-    await page.route('**/api/**', async (route) => {
-      const url = new URL(route.request().url())
-      if (!url.pathname.endsWith('/bonds')) {
-        await route.fulfill({ json: { items: [] } })
-        return
-      }
-      await route.fulfill({
-        json:
-          url.searchParams.get('cursor') === 'page-2'
-            ? { items: [bond('b4', '900', { status: 'pending' })] }
-            : {
-                items: [bond('b1', '100'), bond('b2', 'not-a-number'), bond('b3', '300')],
-                nextCursor: 'page-2',
-              },
-      })
+  test.beforeEach(async ({ api }) => {
+    api.mockHorizonBalance()
+    api.use({
+      bonds: ({ cursor }) =>
+        cursor === 'page-2'
+          ? buildBondList([buildBond({ id: 'b4', amount: '900', status: 'pending' })])
+          : buildBondList(
+              [
+                buildBond({ id: 'b1', amount: '100' }),
+                buildBond({ id: 'b2', amount: 'not-a-number' }),
+                buildBond({ id: 'b3', amount: '300' }),
+              ],
+              'page-2'
+            ),
     })
   })
 

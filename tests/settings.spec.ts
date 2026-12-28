@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './fixtures/api'
 
 const STORAGE_KEY = 'credence:settings'
 const defaults = {
@@ -10,16 +10,6 @@ const defaults = {
   quietHoursEnabled: false,
   quietHoursStart: '22:00',
   quietHoursEnd: '07:00',
-}
-
-async function stubSettingsApi(page: Page) {
-  await page.route('**/api/settings', async (route) => {
-    if (route.request().method() !== 'PATCH') {
-      await route.fallback()
-      return
-    }
-    await route.fulfill({ status: 204 })
-  })
 }
 
 async function openSettings(page: Page) {
@@ -44,8 +34,9 @@ const addressGroup = (page: Page) => page.getByRole('radiogroup', { name: 'Addre
 test.use({ locale: 'en-US', colorScheme: 'light' })
 
 test.describe('settings persistence', () => {
-  test.beforeEach(async ({ page }) => {
-    await stubSettingsApi(page)
+  test.beforeEach(async ({ api }) => {
+    // Fixture routes PATCH /api/settings to 204 No Content by default.
+    api.use({})
   })
 
   test('keeps the settings draft when Dashboard navigation is canceled', async ({ page }) => {

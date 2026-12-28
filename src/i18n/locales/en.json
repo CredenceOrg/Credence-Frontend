@@ -728,6 +728,39 @@
       "securityWarning": "For your security, you are automatically logged out after a period of inactivity. Any unsaved changes may be lost.",
       "extensionError": "Unable to extend your session. Please retry or sign out.",
       "announceCountdown": "Session will expire in {{seconds}} seconds."
+    },
+    "reauth": {
+      "generic": {
+        "announcement": "Re-authentication required",
+        "title": "Re-authenticate",
+        "description": "Your session has expired. Please reconnect your wallet to continue.",
+        "subtitle": "For your security, we need to verify your wallet connection again."
+      },
+      "create-bond": {
+        "announcement": "Re-authentication required to create a bond",
+        "title": "Re-authenticate to create a bond",
+        "description": "Your session has expired. Please reconnect your wallet to confirm the bond.",
+        "subtitle": "We need to verify your wallet connection before creating this bond."
+      },
+      "withdraw-bond": {
+        "announcement": "Re-authentication required to withdraw a bond",
+        "title": "Re-authenticate to withdraw a bond",
+        "description": "Your session has expired. Please reconnect your wallet to confirm the withdrawal.",
+        "subtitle": "We need to verify your wallet connection before processing this withdrawal."
+      },
+      "sensitive-action": {
+        "announcement": "Re-authentication required",
+        "title": "Re-authenticate to continue",
+        "description": "Your session has expired. Please reconnect your wallet to perform this action.",
+        "subtitle": "For your security, we need to verify your wallet connection again."
+      },
+      "cancel": "Cancel",
+      "confirm": "Reconnect Wallet"
+    },
+    "toasts": {
+      "endedInAnotherTab": "Your wallet session ended in another tab. Please sign in again.",
+      "loggedOutInactivity": "Logged out due to inactivity.",
+      "unableToVerify": "Unable to verify your wallet. Please try again."
     }
   },
   "activityTimeline": {

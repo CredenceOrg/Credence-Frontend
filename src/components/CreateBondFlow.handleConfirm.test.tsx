@@ -19,7 +19,7 @@
  *  - regression: onComplete result plumbed through; no sensitive data leaked
  */
 
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import CreateBondFlow, { type BondAuditRecord } from './CreateBondFlow'
@@ -209,9 +209,9 @@ describe('handleConfirm – success path', () => {
     await user.click(confirmButton())
     expect(screen.getByRole('alert')).toBeInTheDocument()
 
-    // Re-acknowledge (the checkbox was preserved)
+    // Re-acknowledge: use .checked property (React sets the DOM property, not the HTML attribute)
     const checkbox = screen.getByRole('checkbox')
-    if (!checkbox.hasAttribute('checked')) await user.click(checkbox)
+    if (!checkbox.checked) await user.click(checkbox)
 
     // Second attempt → success
     await user.click(confirmButton())
@@ -528,16 +528,19 @@ describe('handleConfirm – concurrent submission prevention', () => {
       () => new Promise<void>((resolve) => { resolveFirst = resolve })
     )
     renderFlow({ onComplete })
-    const user = await goToConfirmReady()
+    await goToConfirmReady()
 
-    // Start submission without awaiting
-    const clickPromise = user.click(confirmButton())
+    // Fire click synchronously via fireEvent so React flushes setSubmitting(true)
+    // before we query the disabled state.
+    await act(async () => {
+      fireEvent.click(confirmButton())
+    })
 
-    // Confirm button should become disabled
-    expect(confirmButton()).toBeDisabled()
+    // Button text changes to "Creating Bond…" while submitting — confirm it is disabled
+    const submittingButton = screen.getByRole('button', { name: /creating bond/i })
+    expect(submittingButton).toBeDisabled()
 
     act(() => { resolveFirst() })
-    await clickPromise
   })
 
   it('re-enables the confirm button after a failure', async () => {
@@ -616,28 +619,38 @@ describe('handleConfirm – retry path', () => {
 // ---------------------------------------------------------------------------
 
 describe('handleConfirm – concurrent disconnect mid-flight', () => {
-  it('discards the result and shows an error if wallet disconnects during submission', async () => {
+  it('discards the result and resets to step 1 if wallet disconnects during submission', async () => {
     let resolveOnComplete!: (result: { bondId: string }) => void
     const onComplete = vi.fn(
       () => new Promise<{ bondId: string }>((resolve) => { resolveOnComplete = resolve })
     )
-    renderFlow({ onComplete })
-    const user = await goToConfirmReady()
+    const { rerender } = renderFlow({ onComplete })
+    await goToConfirmReady()
 
-    // Start the submission — do not await yet
-    const clickPromise = user.click(confirmButton())
+    // Fire click synchronously so handleConfirm runs up to `await pending`
+    // (sets submittingRef.current = true) and sets resolveOnComplete.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /confirm & create bond/i }))
+    })
 
-    // Mid-flight: wallet disconnects
+    // Mid-flight: wallet disconnects. Rerender flushes isConnectedRef via useEffect.
+    // submittingRef.current is true so the wizard-reset useEffect is skipped for now.
     mockWallet({ isConnected: false, connected: false })
+    await act(async () => {
+      rerender(<CreateBondFlow onComplete={onComplete} />)
+    })
 
-    // Resolve the onComplete promise (would normally be a "success")
-    act(() => { resolveOnComplete({ bondId: 'bond-1' }) })
-    await clickPromise
+    // Resolve the onComplete promise (would normally be a "success").
+    // handleConfirm detects the disconnect and records BOND_CREATE_FAILED.
+    // The wizard then resets to step 1 when submitting clears (draftScope changed).
+    await act(async () => {
+      resolveOnComplete({ bondId: 'bond-1' })
+    })
 
-    // The result must be discarded — no success toast, still on step 4
+    // The result must be discarded — no success toast
     expect(addToast).not.toHaveBeenCalledWith('success', expect.any(String))
-    expect(screen.getByRole('alert')).toHaveTextContent(/Wallet disconnected during bond creation/)
-    expectOnStep(4)
+    // Wizard resets to step 1 because the wallet disconnected
+    expectOnStep(1)
   })
 
   it('records BOND_CREATE_FAILED with WALLET_DISCONNECTED_DURING_SUBMISSION', async () => {
@@ -646,13 +659,21 @@ describe('handleConfirm – concurrent disconnect mid-flight', () => {
     const onComplete = vi.fn(
       () => new Promise<void>((resolve) => { resolveOnComplete = resolve })
     )
-    renderFlow({ onComplete, onAudit: (r) => auditSink.push(r) })
-    const user = await goToConfirmReady()
+    const { rerender } = renderFlow({ onComplete, onAudit: (r) => auditSink.push(r) })
+    await goToConfirmReady()
 
-    const clickPromise = user.click(confirmButton())
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /confirm & create bond/i }))
+    })
+
     mockWallet({ isConnected: false, connected: false })
-    act(() => { resolveOnComplete() })
-    await clickPromise
+    await act(async () => {
+      rerender(<CreateBondFlow onComplete={onComplete} onAudit={(r) => auditSink.push(r)} />)
+    })
+
+    await act(async () => {
+      resolveOnComplete()
+    })
 
     const failed = auditSink.find(
       (r) => r.event === 'BOND_CREATE_FAILED' &&

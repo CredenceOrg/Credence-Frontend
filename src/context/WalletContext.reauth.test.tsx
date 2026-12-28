@@ -109,6 +109,34 @@ describe('WalletProvider re-authentication', () => {
     expect(wallet.isReauthRequired()).toBe(false)
   })
 
+  it('passes the reason to the prompt when requestReauth is called with a reason', async () => {
+    renderProvider()
+    vi.setSystemTime(Date.now() + 16 * 60_000)
+    vi.mocked(requestFreighterAccess).mockResolvedValue({ ok: true, address: 'GSESSION' })
+    vi.mocked(fetchFreighterAddress).mockResolvedValue('GSESSION')
+
+    act(() => {
+      void wallet.requestReauth('create-bond')
+    })
+
+    expect(
+      screen.getByRole('dialog', { name: /re-authenticate to create a bond/i })
+    ).toBeInTheDocument()
+  })
+
+  it('defaults to generic copy when requestReauth is called without a reason', async () => {
+    renderProvider()
+    vi.setSystemTime(Date.now() + 16 * 60_000)
+    vi.mocked(requestFreighterAccess).mockResolvedValue({ ok: true, address: 'GSESSION' })
+    vi.mocked(fetchFreighterAddress).mockResolvedValue('GSESSION')
+
+    act(() => {
+      void wallet.requestReauth()
+    })
+
+    expect(screen.getByRole('dialog', { name: /^re-authenticate$/i })).toBeInTheDocument()
+  })
+
   it('keeps the gate and timestamp unchanged when Freighter rejects the prompt', async () => {
     renderProvider()
     const originalTime = wallet.lastReauthTime

@@ -62,7 +62,7 @@ vi.mock('./ToastProvider', () => ({
 beforeEach(() => {
   // Reset mutable wallet mock to a known-good baseline between tests.
   walletState.isConnected = true
-  walletState.address = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWNA' ;
+  walletState.address = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWNA'
   walletState.error = null
   walletState.network = 'public'
   walletState.isReauthRequired = vi.fn(() => false)

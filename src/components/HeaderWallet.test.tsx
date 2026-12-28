@@ -89,10 +89,7 @@ function mockConnecting() {
   } as unknown as ReturnType<typeof WalletContextModule.useWallet>)
 }
 
-function mockConnected(
-  address = TEST_ADDRESS,
-  network: 'public' | 'test' | null = 'public'
-) {
+function mockConnected(address = TEST_ADDRESS, network: 'public' | 'test' | null = 'public') {
   vi.mocked(WalletContextModule.useWallet).mockReturnValue({
     address,
     isConnected: true,
@@ -416,7 +413,10 @@ describe('HeaderWallet', () => {
       fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
 
       const explorerLink = screen.getByRole('menuitem', { name: /view on explorer/i })
-      expect(explorerLink).toHaveAttribute('href', expect.stringContaining('/explorer/testnet/account/'))
+      expect(explorerLink).toHaveAttribute(
+        'href',
+        expect.stringContaining('/explorer/testnet/account/')
+      )
     })
   })
 
@@ -434,7 +434,10 @@ describe('HeaderWallet', () => {
       fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
 
       const explorerLink = screen.getByRole('menuitem', { name: /view on explorer/i })
-      expect(explorerLink).toHaveAttribute('href', expect.stringContaining('/explorer/public/account/'))
+      expect(explorerLink).toHaveAttribute(
+        'href',
+        expect.stringContaining('/explorer/public/account/')
+      )
     })
   })
 

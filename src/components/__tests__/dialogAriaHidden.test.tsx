@@ -116,12 +116,7 @@ afterEach(() => {
 describe('No role=dialog has an aria-hidden ancestor when open', () => {
   it('AttestationDetailDrawer — dialog is not inside an aria-hidden ancestor', () => {
     render(
-      <AttestationDetailDrawer
-        open
-        item={SAMPLE_ITEM}
-        onClose={vi.fn()}
-        labels={DRAWER_LABELS}
-      />
+      <AttestationDetailDrawer open item={SAMPLE_ITEM} onClose={vi.fn()} labels={DRAWER_LABELS} />
     )
     const dialog = screen.getByRole('dialog', { name: /test attestation/i })
     expect(dialog).toBeInTheDocument()
@@ -131,12 +126,7 @@ describe('No role=dialog has an aria-hidden ancestor when open', () => {
   it('AttestationDetailDrawer — backdrop click still closes the dialog', () => {
     const onClose = vi.fn()
     render(
-      <AttestationDetailDrawer
-        open
-        item={SAMPLE_ITEM}
-        onClose={onClose}
-        labels={DRAWER_LABELS}
-      />
+      <AttestationDetailDrawer open item={SAMPLE_ITEM} onClose={onClose} labels={DRAWER_LABELS} />
     )
     const backdrop = document.querySelector('.attestationDrawer__backdrop') as HTMLElement
     expect(backdrop).not.toBeNull()
@@ -147,14 +137,7 @@ describe('No role=dialog has an aria-hidden ancestor when open', () => {
   })
 
   it('ConfirmDialog — dialog is not inside an aria-hidden ancestor', () => {
-    render(
-      <ConfirmDialog
-        open
-        title="Confirm action"
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />
-    )
+    render(<ConfirmDialog open title="Confirm action" onConfirm={vi.fn()} onCancel={vi.fn()} />)
     const dialog = screen.getByRole('dialog', { name: /confirm action/i })
     expect(dialog).toBeInTheDocument()
     assertNoAriaHiddenAncestor(dialog)
@@ -168,13 +151,7 @@ describe('No role=dialog has an aria-hidden ancestor when open', () => {
   })
 
   it('ReauthPrompt — dialog is not inside an aria-hidden ancestor', () => {
-    render(
-      <ReauthPrompt
-        open
-        onConfirm={vi.fn(async () => {})}
-        onCancel={vi.fn()}
-      />
-    )
+    render(<ReauthPrompt open onConfirm={vi.fn(async () => {})} onCancel={vi.fn()} />)
     const dialog = screen.getByRole('dialog', { name: /re-authenticate to view balances/i })
     expect(dialog).toBeInTheDocument()
     assertNoAriaHiddenAncestor(dialog)

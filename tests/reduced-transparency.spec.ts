@@ -28,7 +28,7 @@ test.describe('prefers-reduced-transparency', () => {
     const backdropLight = await page.evaluate(() =>
       getComputedStyle(document.documentElement)
         .getPropertyValue('--credence-backdrop-light')
-        .trim(),
+        .trim()
     )
     // Under prefers-reduced-transparency the token resolves to a fully-opaque colour
     expect(backdropLight).toBe('#0f172a')
@@ -41,7 +41,7 @@ test.describe('prefers-reduced-transparency', () => {
     const backdropLight = await page.evaluate(() =>
       getComputedStyle(document.documentElement)
         .getPropertyValue('--credence-backdrop-light')
-        .trim(),
+        .trim()
     )
     expect(backdropLight).toBe('rgba(15, 23, 42, 0.55)')
   })

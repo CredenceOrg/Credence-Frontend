@@ -606,9 +606,7 @@ describe('Banner', () => {
           Message
         </Banner>
       )
-      expect(() =>
-        fireEvent.click(screen.getByRole('button', { name: /no-op/i }))
-      ).not.toThrow()
+      expect(() => fireEvent.click(screen.getByRole('button', { name: /no-op/i }))).not.toThrow()
     })
 
     it('renders action link with the correct href attribute', () => {
@@ -645,7 +643,7 @@ describe('Banner', () => {
     it('action and dismiss button coexist without conflict', () => {
       const onDismiss = vi.fn()
       const onAction = vi.fn()
-    void onAction
+      void onAction
       render(
         <Banner
           severity="warn"
@@ -737,7 +735,11 @@ describe('Banner', () => {
     it('renders a warn banner with title and action button (no href)', () => {
       const onClick = vi.fn()
       render(
-        <Banner severity="warn" title="Deprecation notice" action={{ label: 'Migrate now', onClick }}>
+        <Banner
+          severity="warn"
+          title="Deprecation notice"
+          action={{ label: 'Migrate now', onClick }}
+        >
           This feature will be removed in v2.
         </Banner>
       )
@@ -1039,9 +1041,9 @@ describe('Banner', () => {
       )
 
       // The throw must propagate out of the click handler
-      expect(() =>
-        fireEvent.click(screen.getByRole('button', { name: 'Dismiss banner' }))
-      ).toThrow('dismiss failed')
+      expect(() => fireEvent.click(screen.getByRole('button', { name: 'Dismiss banner' }))).toThrow(
+        'dismiss failed'
+      )
 
       // onDismiss was called (it threw)
       expect(throwingDismiss).toHaveBeenCalledOnce()

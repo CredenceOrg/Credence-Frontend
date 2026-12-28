@@ -112,7 +112,8 @@ export function classifyWalletError(
       return {
         state: 'stale',
         kind: 'stale',
-        message: 'Wallet session is stale or network configuration changed. Please reconnect to synchronize.',
+        message:
+          'Wallet session is stale or network configuration changed. Please reconnect to synchronize.',
       }
     }
 
@@ -347,9 +348,13 @@ export default function ConnectWalletModal({
   let displayErrorMessage: string | null = null
   if (effectiveKind) {
     if (effectiveKind === 'not_installed') {
-      displayErrorMessage = t('connectWalletModal.errorNotInstalled', { walletName: selectedAdapter?.name ?? 'Freighter' })
+      displayErrorMessage = t('connectWalletModal.errorNotInstalled', {
+        walletName: selectedAdapter?.name ?? 'Freighter',
+      })
     } else if (effectiveKind === 'permission') {
-      displayErrorMessage = t('connectWalletModal.errorPermission', { walletName: selectedAdapter?.name ?? 'Freighter' })
+      displayErrorMessage = t('connectWalletModal.errorPermission', {
+        walletName: selectedAdapter?.name ?? 'Freighter',
+      })
     } else if (effectiveKind === 'stale') {
       displayErrorMessage = t('connectWalletModal.errorStale')
     } else if (errorMessage) {
@@ -378,103 +383,103 @@ export default function ConnectWalletModal({
       returnFocusRef={returnFocusRef}
       busy={isConnectingOrLoading}
     >
-        <header className="connect-wallet-dialog__header">
-          <h2 id={titleId} className="connect-wallet-dialog__title">
-            {t('connectWalletModal.title', { walletName })}
-          </h2>
-        </header>
+      <header className="connect-wallet-dialog__header">
+        <h2 id={titleId} className="connect-wallet-dialog__title">
+          {t('connectWalletModal.title', { walletName })}
+        </h2>
+      </header>
 
-        <div className="connect-wallet-dialog__body">
-          {adapters.length > 1 && (
-            <div
-              role="radiogroup"
-              aria-label={t('connectWalletModal.chooseWallet')}
-              className="connect-wallet-dialog__providers"
-            >
-              {adapters.map((adapter) => {
-                const isSelected = adapter.id === selectedAdapter?.id
-                return (
-                  <button
-                    key={adapter.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    className={`connect-wallet-dialog__provider-option${
-                      isSelected ? ' connect-wallet-dialog__provider-option--selected' : ''
-                    }`}
-                    onClick={() => handleSelectAdapter(adapter.id)}
-                    disabled={isConnectingOrLoading}
-                  >
-                    {adapter.name}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          <p id={descId} className="connect-wallet-dialog__description">
-            <Trans
-              i18nKey="connectWalletModal.description"
-              values={{ walletName }}
-              components={{ strong: <strong /> }}
-            />
-          </p>
-
-          {showErrorBox && (
-            <div
-              role="alert"
-              aria-live="assertive"
-              className={`connect-wallet-dialog__error connect-wallet-dialog__error--${modalState}`}
-              data-testid="wallet-error-alert"
-              data-state={modalState}
-            >
-              <div className="connect-wallet-dialog__error-content">
-                <span>{displayErrorMessage}</span>
-                {errorKind === 'not_installed' && (
-                  <a
-                    href={installUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="connect-wallet-dialog__install-link"
-                  >
-                    {t('connectWalletModal.installLink', { walletName })}
-                  </a>
-                )}
-              </div>
-              <div className="connect-wallet-dialog__error-actions">
+      <div className="connect-wallet-dialog__body">
+        {adapters.length > 1 && (
+          <div
+            role="radiogroup"
+            aria-label={t('connectWalletModal.chooseWallet')}
+            className="connect-wallet-dialog__providers"
+          >
+            {adapters.map((adapter) => {
+              const isSelected = adapter.id === selectedAdapter?.id
+              return (
                 <button
+                  key={adapter.id}
                   type="button"
-                  className="connect-wallet-dialog__retry-button"
-                  onClick={executeConnect}
+                  role="radio"
+                  aria-checked={isSelected}
+                  className={`connect-wallet-dialog__provider-option${
+                    isSelected ? ' connect-wallet-dialog__provider-option--selected' : ''
+                  }`}
+                  onClick={() => handleSelectAdapter(adapter.id)}
                   disabled={isConnectingOrLoading}
-                  aria-label={t('connectWalletModal.retryAriaLabel')}
                 >
-                  {t('connectWalletModal.retry')}
+                  {adapter.name}
                 </button>
-              </div>
-            </div>
-          )}
-        </div>
+              )
+            })}
+          </div>
+        )}
 
-        <footer className="connect-wallet-dialog__footer">
-          <Button
-            ref={cancelRef}
-            type="button"
-            variant="secondary"
-            onClick={handleClose}
-            disabled={isConnectingOrLoading}
+        <p id={descId} className="connect-wallet-dialog__description">
+          <Trans
+            i18nKey="connectWalletModal.description"
+            values={{ walletName }}
+            components={{ strong: <strong /> }}
+          />
+        </p>
+
+        {showErrorBox && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className={`connect-wallet-dialog__error connect-wallet-dialog__error--${modalState}`}
+            data-testid="wallet-error-alert"
+            data-state={modalState}
           >
-            {t('connectWalletModal.cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={executeConnect}
-            isLoading={isConnectingOrLoading}
-          >
-            {t('connectWalletModal.connect')}
-          </Button>
-        </footer>
+            <div className="connect-wallet-dialog__error-content">
+              <span>{displayErrorMessage}</span>
+              {errorKind === 'not_installed' && (
+                <a
+                  href={installUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="connect-wallet-dialog__install-link"
+                >
+                  {t('connectWalletModal.installLink', { walletName })}
+                </a>
+              )}
+            </div>
+            <div className="connect-wallet-dialog__error-actions">
+              <button
+                type="button"
+                className="connect-wallet-dialog__retry-button"
+                onClick={executeConnect}
+                disabled={isConnectingOrLoading}
+                aria-label={t('connectWalletModal.retryAriaLabel')}
+              >
+                {t('connectWalletModal.retry')}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <footer className="connect-wallet-dialog__footer">
+        <Button
+          ref={cancelRef}
+          type="button"
+          variant="secondary"
+          onClick={handleClose}
+          disabled={isConnectingOrLoading}
+        >
+          {t('connectWalletModal.cancel')}
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          onClick={executeConnect}
+          isLoading={isConnectingOrLoading}
+        >
+          {t('connectWalletModal.connect')}
+        </Button>
+      </footer>
     </Modal>
   )
 }

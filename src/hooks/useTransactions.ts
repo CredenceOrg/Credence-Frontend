@@ -368,10 +368,18 @@ export function useTransactions(): UseTransactionsResult {
           if (lookup.status === 'found') {
             resolved.push(tx.hash)
             if (lookup.successful) {
-              writePendingTransactions(network, walletAddress, pending.filter((p) => p.hash !== tx.hash))
+              writePendingTransactions(
+                network,
+                walletAddress,
+                pending.filter((p) => p.hash !== tx.hash)
+              )
             } else {
               // failed on-chain — drop from pending
-              writePendingTransactions(network, walletAddress, pending.filter((p) => p.hash !== tx.hash))
+              writePendingTransactions(
+                network,
+                walletAddress,
+                pending.filter((p) => p.hash !== tx.hash)
+              )
             }
           } else if (lookup.status === 'notFound') {
             stillPending.push(tx)

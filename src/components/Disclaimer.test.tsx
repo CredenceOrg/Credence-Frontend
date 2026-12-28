@@ -27,23 +27,31 @@ describe('Disclaimer', () => {
       const placeholder = screen.getByText('Full terms & conditions')
       expect(placeholder.tagName).toBe('SPAN')
       expect(placeholder).toHaveAttribute('aria-disabled', 'true')
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
     })
 
     it('renders a disabled placeholder when termsHref is explicitly "#"', () => {
       render(<Disclaimer termsHref="#" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
       expect(screen.getByText('Full terms & conditions')).toHaveAttribute('aria-disabled', 'true')
     })
 
     it('renders a disabled placeholder when termsHref is an empty string', () => {
       render(<Disclaimer termsHref="" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
     })
 
     it('renders a disabled placeholder when termsHref is whitespace-only', () => {
       render(<Disclaimer termsHref="   " />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
       expect(screen.getByText('Full terms & conditions')).toHaveAttribute('aria-disabled', 'true')
     })
 
@@ -71,23 +79,31 @@ describe('Disclaimer', () => {
       // The canonical XSS-via-href payload. If this ever renders as a real
       // <a href>, clicking the disclaimer's terms link executes script.
       render(<Disclaimer termsHref="javascript:alert(1)" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
       expect(screen.getByText('Full terms & conditions')).toHaveAttribute('aria-disabled', 'true')
     })
 
     it('does not render a link for a data: URI', () => {
       render(<Disclaimer termsHref="data:text/html,<script>alert(1)</script>" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
     })
 
     it('does not render a link for a vbscript: URI', () => {
       render(<Disclaimer termsHref="vbscript:msgbox(1)" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
     })
 
     it('does not render a link for a protocol-relative URL (resolves to an external host, not same-site)', () => {
       render(<Disclaimer termsHref="//evil.example/terms" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
     })
 
     it('does not render a link for a malformed absolute URL that the URL constructor itself rejects', () => {
@@ -95,7 +111,9 @@ describe('Disclaimer', () => {
       // base supplied — the one case that actually exercises isSafeHref's
       // own catch branch, as opposed to a resolvable-but-harmless string.
       render(<Disclaimer termsHref="http://" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
     })
 
     it('treats a non-scheme string as a same-site relative reference, not a security concern', () => {
@@ -149,7 +167,9 @@ describe('Disclaimer', () => {
 
     it('termsHref and learnMoreHref are validated independently: an unsafe termsHref does not suppress a safe learnMoreHref', () => {
       render(<Disclaimer termsHref="javascript:alert(1)" learnMoreHref="/docs/risks" />)
-      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('link', { name: /full terms & conditions/i })
+      ).not.toBeInTheDocument()
       expect(screen.getByRole('link', { name: /learn more/i })).toHaveAttribute(
         'href',
         '/docs/risks'

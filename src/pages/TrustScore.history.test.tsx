@@ -14,9 +14,16 @@ vi.mock('../api/client', async (importOriginal) => {
   return { ...actual, apiFetch: mocks.apiFetch }
 })
 vi.mock('../context/WalletContext', () => ({
-  useWallet: () => ({ isConnected: mocks.connected, address: '', connect: vi.fn(), network: 'public' }),
+  useWallet: () => ({
+    isConnected: mocks.connected,
+    address: '',
+    connect: vi.fn(),
+    network: 'public',
+  }),
 }))
-vi.mock('../hooks/useNetworkMismatch', () => ({ useNetworkMismatch: () => ({ mismatch: false, expected: '', actual: '' }) }))
+vi.mock('../hooks/useNetworkMismatch', () => ({
+  useNetworkMismatch: () => ({ mismatch: false, expected: '', actual: '' }),
+}))
 vi.mock('../hooks/useSeo', () => ({ useSeo: vi.fn() }))
 vi.mock('../hooks/useMediaQuery', () => ({ useIsMobile: () => false }))
 vi.mock('../hooks/useTrustHistory', () => ({
@@ -65,7 +72,9 @@ function renderPage() {
 
 async function performLookup() {
   fireEvent.change(screen.getByRole('textbox'), { target: { value: ADDRESS } })
-  await waitFor(() => expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled())
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled()
+  )
   fireEvent.click(screen.getByRole('button', { name: /look up score/i }))
   await screen.findByRole('region', { name: /trust score result/i })
 }
@@ -105,10 +114,14 @@ describe('TrustScore recent lookup regressions', () => {
     await performLookup()
 
     await waitFor(() => {
-      expect(setItemSpy.mock.calls.filter(([key]) => key === 'credence:recent-lookups')).toHaveLength(1)
+      expect(
+        setItemSpy.mock.calls.filter(([key]) => key === 'credence:recent-lookups')
+      ).toHaveLength(1)
     })
     await new Promise((resolve) => setTimeout(resolve, 300))
-    expect(setItemSpy.mock.calls.filter(([key]) => key === 'credence:recent-lookups')).toHaveLength(1)
+    expect(setItemSpy.mock.calls.filter(([key]) => key === 'credence:recent-lookups')).toHaveLength(
+      1
+    )
   })
 
   it('drops malformed seeded history and persists only valid entries after lookup', async () => {
@@ -144,7 +157,9 @@ describe('TrustScore recent lookup regressions', () => {
 
     // Submit address A
     fireEvent.change(screen.getByRole('textbox'), { target: { value: ADDRESS } })
-    await waitFor(() => expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled()
+    )
     fireEvent.click(screen.getByRole('button', { name: /look up score/i }))
     await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(1))
 
@@ -153,7 +168,9 @@ describe('TrustScore recent lookup regressions', () => {
 
     // Immediately enter address B and submit while A is still in flight
     fireEvent.change(screen.getByRole('textbox'), { target: { value: SECOND_ADDRESS } })
-    await waitFor(() => expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled()
+    )
     fireEvent.click(screen.getByRole('button', { name: /look up score/i }))
     await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(2))
 
@@ -189,12 +206,16 @@ describe('TrustScore recent lookup regressions', () => {
     renderPage()
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: ADDRESS } })
-    await waitFor(() => expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled()
+    )
     fireEvent.click(screen.getByRole('button', { name: /look up score/i }))
     await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(1))
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: SECOND_ADDRESS } })
-    await waitFor(() => expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled()
+    )
     fireEvent.click(screen.getByRole('button', { name: /look up score/i }))
     await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(2))
 
@@ -213,7 +234,9 @@ describe('TrustScore recent lookup regressions', () => {
       await requestB.promise
     })
 
-    expect(await screen.findByRole('region', { name: /^trust score result$/i })).toHaveTextContent('940')
+    expect(await screen.findByRole('region', { name: /^trust score result$/i })).toHaveTextContent(
+      '940'
+    )
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -237,7 +260,9 @@ describe('TrustScore recent lookup regressions', () => {
     fireEvent.click(removeFirst)
 
     expect(
-      screen.queryByRole('button', { name: `Remove ${truncateAddress(ADDRESS)} from recent lookups` })
+      screen.queryByRole('button', {
+        name: `Remove ${truncateAddress(ADDRESS)} from recent lookups`,
+      })
     ).not.toBeInTheDocument()
 
     const nextItemBtn = screen.getByRole('button', {

@@ -126,7 +126,8 @@ export default function SegmentedControl<T extends string = string>({
       ref={groupRef}
       id={id}
       className="control-segmented"
-      role="radiogroup" tabIndex={0}
+      role="radiogroup"
+      tabIndex={0}
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
       onKeyDown={handleKeyDown}

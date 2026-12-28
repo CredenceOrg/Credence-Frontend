@@ -244,7 +244,11 @@ const trust = useTrustScore(address)
 return (
   <header>
     <h2>Trust score</h2>
-    <WidgetRefreshButton onRefresh={trust.refetch} isLoading={trust.isLoading} label="trust score" />
+    <WidgetRefreshButton
+      onRefresh={trust.refetch}
+      isLoading={trust.isLoading}
+      label="trust score"
+    />
   </header>
 )
 ```

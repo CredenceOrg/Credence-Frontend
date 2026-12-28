@@ -60,9 +60,11 @@ const emit = (level: LogLevel, event: string, fields: LogFields): void => {
   for (const [key, value] of Object.entries(fields)) {
     if (isForbiddenKey(key)) continue
     if (typeof value === 'string' && /^(bearer\s|sk_|pk_|ghp_|xox[a-z]-)/i.test(value)) continue
-    const scrubbedValue =
-      typeof value === 'string' ? scrubDiagnosticText(value) : value
-    safeFields.push([escape(key), renderValue(scrubbedValue as string | number | boolean | null | undefined)])
+    const scrubbedValue = typeof value === 'string' ? scrubDiagnosticText(value) : value
+    safeFields.push([
+      escape(key),
+      renderValue(scrubbedValue as string | number | boolean | null | undefined),
+    ])
   }
   const ts = new Date().toISOString()
   const parts = [
@@ -72,7 +74,14 @@ const emit = (level: LogLevel, event: string, fields: LogFields): void => {
     ...safeFields.map(([k, v]) => `${k}=${v}`),
   ]
   const line = parts.join(' ')
-  const sink = level === 'error' ? console.error : level === 'warn' ? console.warn : level === 'debug' ? console.debug : console.info
+  const sink =
+    level === 'error'
+      ? console.error
+      : level === 'warn'
+        ? console.warn
+        : level === 'debug'
+          ? console.debug
+          : console.info
   try {
     sink(line)
   } catch {

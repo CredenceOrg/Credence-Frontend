@@ -80,9 +80,15 @@ describe('addressBookStorage', () => {
     const addrB = makeValidStellarAddress(2)
     const addrC = makeValidStellarAddress(3)
 
-    writeAddressBook('GWALLET1', 'public', [makeEntry({ id: '1', label: 'Mainnet W1', address: addrA })])
-    writeAddressBook('GWALLET1', 'test', [makeEntry({ id: '2', label: 'Testnet W1', address: addrB })])
-    writeAddressBook('GWALLET2', 'public', [makeEntry({ id: '3', label: 'Mainnet W2', address: addrC })])
+    writeAddressBook('GWALLET1', 'public', [
+      makeEntry({ id: '1', label: 'Mainnet W1', address: addrA }),
+    ])
+    writeAddressBook('GWALLET1', 'test', [
+      makeEntry({ id: '2', label: 'Testnet W1', address: addrB }),
+    ])
+    writeAddressBook('GWALLET2', 'public', [
+      makeEntry({ id: '3', label: 'Mainnet W2', address: addrC }),
+    ])
 
     expect(readAddressBook('GWALLET1', 'public').map((e) => e.label)).toEqual(['Mainnet W1'])
     expect(readAddressBook('GWALLET1', 'test').map((e) => e.label)).toEqual(['Testnet W1'])
@@ -136,7 +142,10 @@ describe('addressBookStorage', () => {
     window.localStorage.setItem(v1Key, '{not valid json')
     expect(readAddressBook('GWALLET1', 'public')).toEqual([])
 
-    window.localStorage.setItem(v1Key, JSON.stringify({ schemaVersion: 99, entries: [makeEntry()] }))
+    window.localStorage.setItem(
+      v1Key,
+      JSON.stringify({ schemaVersion: 99, entries: [makeEntry()] })
+    )
     expect(readAddressBook('GWALLET1', 'public')).toEqual([])
   })
 

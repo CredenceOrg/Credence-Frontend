@@ -7,10 +7,10 @@ Credence does not use username/password authentication. A user's Stellar wallet 
 
 All three flows live in two layers:
 
-| Layer | File | Responsibility |
-|---|---|---|
-| Low-level Freighter API | `src/lib/freighterClient.ts` | Browser-only wrappers around `@stellar/freighter-api` |
-| React state machine | `src/hooks/useWallet.ts` + `src/context/WalletContext.tsx` | Exposes `connect`, `disconnect`, `reauth`, and `isReauthRequired` to the component tree |
+| Layer                   | File                                                       | Responsibility                                                                          |
+| ----------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Low-level Freighter API | `src/lib/freighterClient.ts`                               | Browser-only wrappers around `@stellar/freighter-api`                                   |
+| React state machine     | `src/hooks/useWallet.ts` + `src/context/WalletContext.tsx` | Exposes `connect`, `disconnect`, `reauth`, and `isReauthRequired` to the component tree |
 
 ---
 

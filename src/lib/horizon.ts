@@ -38,9 +38,7 @@ export function getUsdcIssuer(network: CredenceNetwork): string {
 
 /** Outcome of a pending-transaction lookup against Horizon. */
 export type HorizonTransactionLookup =
-  | { status: 'found'; successful: boolean }
-  | { status: 'notFound' }
-  | { status: 'failed' }
+  { status: 'found'; successful: boolean } | { status: 'notFound' } | { status: 'failed' }
 
 /**
  * Looks up a single transaction by hash on the given Horizon network.
@@ -141,7 +139,9 @@ async function fetchHorizon(url: string, init?: RequestInit): Promise<Response> 
     if (isAbortError(error)) throw error
     throw new HorizonError(
       0,
-      error instanceof Error ? `Horizon request failed: ${error.message}` : 'Horizon request failed.'
+      error instanceof Error
+        ? `Horizon request failed: ${error.message}`
+        : 'Horizon request failed.'
     )
   }
 }
@@ -311,19 +311,13 @@ async function readBoundedHorizonJson(response: Response): Promise<unknown> {
   if (contentLength !== null) {
     const declaredBytes = Number(contentLength)
     if (Number.isFinite(declaredBytes) && declaredBytes > MAX_HORIZON_DETAIL_BYTES) {
-      throw new HorizonError(
-        response.status,
-        'Horizon response exceeded maximum allowed size.'
-      )
+      throw new HorizonError(response.status, 'Horizon response exceeded maximum allowed size.')
     }
   }
 
   const text = await response.text()
   if (text.length > MAX_HORIZON_DETAIL_BYTES) {
-    throw new HorizonError(
-      response.status,
-      'Horizon response exceeded maximum allowed size.'
-    )
+    throw new HorizonError(response.status, 'Horizon response exceeded maximum allowed size.')
   }
 
   try {
@@ -353,8 +347,7 @@ function parseHorizonOperation(raw: unknown, status: number): HorizonTransaction
     assetType: typeof raw.asset_type === 'string' ? raw.asset_type : undefined,
     assetCode: typeof raw.asset_code === 'string' ? raw.asset_code : undefined,
     assetIssuer: typeof raw.asset_issuer === 'string' ? raw.asset_issuer : undefined,
-    startingBalance:
-      typeof raw.starting_balance === 'string' ? raw.starting_balance : undefined,
+    startingBalance: typeof raw.starting_balance === 'string' ? raw.starting_balance : undefined,
     transactionSuccessful:
       typeof raw.transaction_successful === 'boolean' ? raw.transaction_successful : undefined,
     createdAt: typeof raw.created_at === 'string' ? raw.created_at : undefined,
@@ -408,10 +401,9 @@ export async function getTransactionDetail(
     throw new HorizonError(txResponse.status, 'Horizon returned an invalid transaction payload.')
   }
 
-  const opsResponse = await fetchHorizon(
-    `${baseUrl}/operations?limit=${MAX_HORIZON_OPERATIONS}`,
-    { signal }
-  )
+  const opsResponse = await fetchHorizon(`${baseUrl}/operations?limit=${MAX_HORIZON_OPERATIONS}`, {
+    signal,
+  })
 
   if (!opsResponse.ok) {
     throw new HorizonError(
@@ -426,10 +418,7 @@ export async function getTransactionDetail(
     !isRecord(opsPayload._embedded) ||
     !Array.isArray(opsPayload._embedded.records)
   ) {
-    throw new HorizonError(
-      opsResponse.status,
-      'Horizon returned an invalid operations payload.'
-    )
+    throw new HorizonError(opsResponse.status, 'Horizon returned an invalid operations payload.')
   }
 
   const operations = opsPayload._embedded.records

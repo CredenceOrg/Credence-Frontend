@@ -75,8 +75,10 @@ vi.mock('@/lib/stellar', () => ({
   isValidStellarAddress: (addr: string) => typeof addr === 'string' && addr.length > 0,
   formatAddressForDisplay: (addr: string, mode: string) => {
     if (!addr) return ''
-    if (mode === 'friendly') return addr.length > 10 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr
-    if (mode === 'short') return addr.length > 20 ? `${addr.slice(0, 12)}...${addr.slice(-8)}` : addr
+    if (mode === 'friendly')
+      return addr.length > 10 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr
+    if (mode === 'short')
+      return addr.length > 20 ? `${addr.slice(0, 12)}...${addr.slice(-8)}` : addr
     return addr
   },
 }))

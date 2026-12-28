@@ -281,7 +281,7 @@ describe('AddressDisplay', () => {
       await waitFor(() => {
         expect(mockAddToast).toHaveBeenCalledWith(
           'warning',
-          'Could not copy address — please copy it manually',
+          'Could not copy address — please copy it manually'
         )
       })
     })
@@ -312,7 +312,7 @@ describe('AddressDisplay', () => {
       await waitFor(() => {
         expect(mockAddToast).toHaveBeenCalledWith(
           'danger',
-          'Clipboard access was denied — check your browser permissions',
+          'Clipboard access was denied — check your browser permissions'
         )
       })
     })
@@ -529,7 +529,7 @@ describe('AddressDisplay', () => {
       render(<AddressDisplay error="Network failure" onRetry={handleRetry} />)
       const retryBtn = screen.getByRole('button', { name: 'Retry' })
       expect(retryBtn).toBeInTheDocument()
-      
+
       fireEvent.click(retryBtn)
       expect(handleRetry).toHaveBeenCalledTimes(1)
     })
@@ -565,7 +565,7 @@ describe('AddressDisplay', () => {
     it('displays label before address when label is available', async () => {
       const { useAddressLabel } = await import('../hooks/useAddressLabel')
       const { useSettings } = await import('../context/SettingsContext')
-      
+
       vi.mocked(useAddressLabel).mockReturnValue('Wallet')
       vi.mocked(useSettings).mockReturnValue({
         addressDisplay: 'short',
@@ -580,7 +580,7 @@ describe('AddressDisplay', () => {
     it('hides label when showLabel is false', async () => {
       const { useAddressLabel } = await import('../hooks/useAddressLabel')
       const { useSettings } = await import('../context/SettingsContext')
-      
+
       vi.mocked(useAddressLabel).mockReturnValue('Wallet')
       vi.mocked(useSettings).mockReturnValue({
         addressDisplay: 'short',
@@ -594,7 +594,7 @@ describe('AddressDisplay', () => {
     it('shows address without label when no label is available', async () => {
       const { useAddressLabel } = await import('../hooks/useAddressLabel')
       const { useSettings } = await import('../context/SettingsContext')
-      
+
       vi.mocked(useAddressLabel).mockReturnValue(undefined)
       vi.mocked(useSettings).mockReturnValue({
         addressDisplay: 'short',
@@ -608,7 +608,7 @@ describe('AddressDisplay', () => {
     it('includes label in screen reader announcement', async () => {
       const { useAddressLabel } = await import('../hooks/useAddressLabel')
       const { useSettings } = await import('../context/SettingsContext')
-      
+
       vi.mocked(useAddressLabel).mockReturnValue('Wallet')
       vi.mocked(useSettings).mockReturnValue({
         addressDisplay: 'short',

@@ -119,10 +119,7 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**', 'tests/**'],
     setupFiles: ['./src/test-setup.ts'],
     alias: {
-      'virtual:pwa-register': path.resolve(
-        __dirname,
-        './src/test/__mocks__/pwa-register.stub.ts'
-      ),
+      'virtual:pwa-register': path.resolve(__dirname, './src/test/__mocks__/pwa-register.stub.ts'),
       '@stellar/freighter-api': path.resolve(
         __dirname,
         './src/test/__mocks__/freighter-api.stub.ts'

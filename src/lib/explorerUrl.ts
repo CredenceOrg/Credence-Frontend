@@ -27,7 +27,7 @@ function networkSegment(network: CredenceNetwork): string {
 export function explorerUrl(
   network: CredenceNetwork,
   hash: string,
-  kind: 'tx' | 'address' = 'tx',
+  kind: 'tx' | 'address' = 'tx'
 ): string {
   const seg = networkSegment(network)
   const path = kind === 'address' ? 'account' : 'tx'

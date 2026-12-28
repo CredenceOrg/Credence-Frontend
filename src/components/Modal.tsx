@@ -151,7 +151,9 @@ export default function Modal({
     event: React.MouseEvent<HTMLDivElement> | React.PointerEvent<HTMLDivElement>
   ): boolean => {
     const target = event.target as Node | null
-    return target === event.currentTarget || (scrimRef.current !== null && target === scrimRef.current)
+    return (
+      target === event.currentTarget || (scrimRef.current !== null && target === scrimRef.current)
+    )
   }
 
   const handlePointerDown = (

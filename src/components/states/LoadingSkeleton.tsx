@@ -145,12 +145,7 @@ export default function LoadingSkeleton({
 
   if (variant === 'stat-widget') {
     return (
-      <div
-        className="skeleton--stat-widget"
-        style={{ width }}
-        role="status"
-        aria-label="Loading"
-      >
+      <div className="skeleton--stat-widget" style={{ width }} role="status" aria-label="Loading">
         <div className={`${baseClass} skeleton--stat-label`} />
         <div className={`${baseClass} skeleton--stat-value`} />
         <div className={`${baseClass} skeleton--stat-sub`} />
@@ -160,12 +155,7 @@ export default function LoadingSkeleton({
 
   if (variant === 'list-row') {
     return (
-      <div
-        className="skeleton-wrapper"
-        style={{ width }}
-        role="status"
-        aria-label="Loading"
-      >
+      <div className="skeleton-wrapper" style={{ width }} role="status" aria-label="Loading">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="skeleton--list-row">
             <div className={`${baseClass} skeleton--list-avatar`} />
@@ -182,12 +172,7 @@ export default function LoadingSkeleton({
 
   if (variant === 'bond-row') {
     return (
-      <div
-        className="skeleton-wrapper"
-        style={{ width }}
-        role="status"
-        aria-label="Loading"
-      >
+      <div className="skeleton-wrapper" style={{ width }} role="status" aria-label="Loading">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="skeleton--bond-row">
             <div className="skeleton--bond-left">

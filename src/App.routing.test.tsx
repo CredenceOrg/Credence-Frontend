@@ -215,9 +215,7 @@ describe('App routing integration', () => {
     rerender(<RouterProvider router={router} key="wallet-connected" />)
 
     expect(await screen.findByRole('heading', { name: 'Bond USDC' })).toBeInTheDocument()
-    expect(router.state.location.pathname + router.state.location.search).toBe(
-      '/bond?tab=active'
-    )
+    expect(router.state.location.pathname + router.state.location.search).toBe('/bond?tab=active')
   })
 
   it.each(['https://evil.com', '//evil.com'])(

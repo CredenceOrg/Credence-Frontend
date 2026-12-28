@@ -17,12 +17,9 @@ import { MOCK_WALLET_ADDRESS } from '../mocks/freighter-api.mock'
 export const DEFAULT_WALLET_ADDRESS = MOCK_WALLET_ADDRESS
 export const DEFAULT_COUNTERPARTY_ADDRESS =
   'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'
-export const DEFAULT_RECIPIENT_ADDRESS =
-  'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB6T'
-export const DEFAULT_TX_HASH =
-  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
-export const DEFAULT_USDC_ISSUER =
-  'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
+export const DEFAULT_RECIPIENT_ADDRESS = 'GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB6T'
+export const DEFAULT_TX_HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+export const DEFAULT_USDC_ISSUER = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
 
 export interface HorizonBalance {
   asset_type: string
@@ -152,10 +149,7 @@ export function buildActivityItem(overrides: Partial<ActivityItem> = {}): Activi
   }
 }
 
-export function buildActivityList(
-  items: ActivityItem[] = [],
-  nextCursor?: string
-): ActivityList {
+export function buildActivityList(items: ActivityItem[] = [], nextCursor?: string): ActivityList {
   return nextCursor !== undefined ? { items, nextCursor } : { items }
 }
 

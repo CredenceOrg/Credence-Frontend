@@ -19,7 +19,12 @@ describe('ProgressCircle', () => {
   })
 
   it('renders the indeterminate state without a determinate value', () => {
-    const { container } = render(<ProgressCircle aria-label="Progress" {...({ indeterminate: true } as Record<string, unknown>)} />)
+    const { container } = render(
+      <ProgressCircle
+        aria-label="Progress"
+        {...({ indeterminate: true } as Record<string, unknown>)}
+      />
+    )
 
     expect(container.firstElementChild).toHaveClass('progress-circle--indeterminate')
     expect(screen.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow')
@@ -28,7 +33,13 @@ describe('ProgressCircle', () => {
   it.each(['primary', 'success', 'warning', 'danger'] as const)(
     'applies the %s colour variant',
     (variant) => {
-      const { container } = render(<ProgressCircle aria-label="Progress" value={50} {...({ variant } as Record<string, unknown>)} />)
+      const { container } = render(
+        <ProgressCircle
+          aria-label="Progress"
+          value={50}
+          {...({ variant } as Record<string, unknown>)}
+        />
+      )
 
       expect(container.firstElementChild).toHaveClass(`progress-circle--${variant}`)
     }

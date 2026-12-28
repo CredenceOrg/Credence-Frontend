@@ -10,10 +10,7 @@ export interface UseApiLookupOptions<T> {
   /** Cache identity scope (for example the network). Changing it resets the lookup. */
   identityKey?: string
   /** Optional typed operation wrapper for the looked-up target. */
-  fetcher?: (
-    target: string,
-    options: { signal: AbortSignal; identityEpoch?: number }
-  ) => Promise<T>
+  fetcher?: (target: string, options: { signal: AbortSignal; identityEpoch?: number }) => Promise<T>
   validate?: UseApiQueryOptions<T>['validate']
   transform?: UseApiQueryOptions<T>['transform']
   mapError?: UseApiQueryOptions<T>['mapError']

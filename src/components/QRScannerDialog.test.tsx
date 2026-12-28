@@ -92,10 +92,10 @@ beforeEach(() => {
     videoWidth: { get: () => 640, configurable: true },
     videoHeight: { get: () => 480, configurable: true },
     readyState: { get: () => 4, configurable: true }, // HAVE_ENOUGH_DATA
-    srcObject: { 
-      get: vi.fn().mockReturnValue(null), 
-      set: vi.fn(), 
-      configurable: true 
+    srcObject: {
+      get: vi.fn().mockReturnValue(null),
+      set: vi.fn(),
+      configurable: true,
     },
   })
 
@@ -254,9 +254,7 @@ describe('camera error handling', () => {
   })
 
   it('shows no camera error when device has no camera', async () => {
-    mockGetUserMedia.mockRejectedValue(
-      new DOMException('No camera available', 'NotFoundError')
-    )
+    mockGetUserMedia.mockRejectedValue(new DOMException('No camera available', 'NotFoundError'))
 
     render(<QRScannerDialog open={true} onScan={vi.fn()} onClose={vi.fn()} />)
 
@@ -282,9 +280,7 @@ describe('camera error handling', () => {
   })
 
   it('shows constraint error when rear camera is not available', async () => {
-    mockGetUserMedia.mockRejectedValue(
-      new DOMException('No rear camera', 'OverconstrainedError')
-    )
+    mockGetUserMedia.mockRejectedValue(new DOMException('No rear camera', 'OverconstrainedError'))
 
     render(<QRScannerDialog open={true} onScan={vi.fn()} onClose={vi.fn()} />)
 

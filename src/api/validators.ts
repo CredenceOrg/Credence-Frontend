@@ -56,11 +56,7 @@ const ATTESTATION_STATUSES: ReadonlySet<string> = new Set<Attestation['status']>
 
 const ACTIVITY_TONES: ReadonlySet<string> = new Set(['success', 'warning', 'info'])
 
-const ACTIVITY_STATUSES: ReadonlySet<string> = new Set([
-  'accepted',
-  'needs-update',
-  'in-review',
-])
+const ACTIVITY_STATUSES: ReadonlySet<string> = new Set(['accepted', 'needs-update', 'in-review'])
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -271,11 +267,7 @@ export function validateTransactionList(payload: unknown): TransactionList {
 function validateListEnvelope<T>(
   payload: unknown,
   schemaName: string,
-  validateRecord: (
-    raw: unknown,
-    pathPrefix: string,
-    issues: ApiResponseShapeIssue[]
-  ) => T | null
+  validateRecord: (raw: unknown, pathPrefix: string, issues: ApiResponseShapeIssue[]) => T | null
 ): { items: T[]; nextCursor?: string } {
   if (!isPlainObject(payload)) {
     const issues: ApiResponseShapeIssue[] = [{ path: '', message: 'expected an object' }]
@@ -455,11 +447,7 @@ function validateHistoryPoint(
 export function validateTrustScoreHistory(payload: unknown): TrustScoreHistory {
   if (!isPlainObject(payload)) {
     const issues: ApiResponseShapeIssue[] = [{ path: '', message: 'expected an object' }]
-    throw new ApiResponseShapeError(
-      formatShapeError('TrustScoreHistory', issues),
-      issues,
-      payload
-    )
+    throw new ApiResponseShapeError(formatShapeError('TrustScoreHistory', issues), issues, payload)
   }
 
   const issues: ApiResponseShapeIssue[] = []
@@ -479,11 +467,7 @@ export function validateTrustScoreHistory(payload: unknown): TrustScoreHistory {
   }
 
   if (issues.length > 0) {
-    throw new ApiResponseShapeError(
-      formatShapeError('TrustScoreHistory', issues),
-      issues,
-      payload
-    )
+    throw new ApiResponseShapeError(formatShapeError('TrustScoreHistory', issues), issues, payload)
   }
 
   return { address: payload.address as string, points }
@@ -539,7 +523,15 @@ function validateActivityItemRecord(
 
   const startCount = issues.length
 
-  for (const field of ['id', 'timestamp', 'title', 'description', 'actor', 'statusLabel', 'meta'] as const) {
+  for (const field of [
+    'id',
+    'timestamp',
+    'title',
+    'description',
+    'actor',
+    'statusLabel',
+    'meta',
+  ] as const) {
     if (!isNonEmptyString(raw[field])) {
       issues.push({ path: joinPath(pathPrefix, field), message: 'expected a non-empty string' })
     }

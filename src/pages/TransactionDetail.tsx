@@ -11,11 +11,7 @@ import { useSettings } from '../context/SettingsContext'
 import { useWallet } from '../context/WalletContext'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getExplorerTxUrl } from '../lib/explorer'
-import {
-  getTransactionDetail,
-  HorizonError,
-  type HorizonTransactionDetail,
-} from '../lib/horizon'
+import { getTransactionDetail, HorizonError, type HorizonTransactionDetail } from '../lib/horizon'
 import { readPendingTransactions } from '../lib/pendingTransactionsStorage'
 import { truncateAddress } from '../lib/stellar'
 import './TransactionDetail.css'
@@ -33,22 +29,15 @@ function getMismatchState(
   if (!horizon) return null
 
   const horizonLabelKey =
-    horizon.status === 'notFound'
-      ? 'pending'
-      : horizon.successful
-        ? 'succeeded'
-        : 'failed'
+    horizon.status === 'notFound' ? 'pending' : horizon.successful ? 'succeeded' : 'failed'
 
   if (!apiTx) {
     return { hasMismatch: false, horizonLabelKey }
   }
 
   const mismatch =
-    (apiTx.status === 'confirmed' &&
-      (horizon.status === 'notFound' || !horizon.successful)) ||
-    (apiTx.status === 'failed' &&
-      horizon.status === 'found' &&
-      horizon.successful) ||
+    (apiTx.status === 'confirmed' && (horizon.status === 'notFound' || !horizon.successful)) ||
+    (apiTx.status === 'failed' && horizon.status === 'found' && horizon.successful) ||
     (apiTx.status === 'pending' && horizon.status === 'found')
 
   return { hasMismatch: mismatch, horizonLabelKey }
@@ -104,11 +93,7 @@ export default function TransactionDetail() {
 
     const controller = new AbortController()
 
-    const fetchHorizonPromise = getTransactionDetail(
-      decodedHash,
-      activeNetwork,
-      controller.signal
-    )
+    const fetchHorizonPromise = getTransactionDetail(decodedHash, activeNetwork, controller.signal)
       .then((detail) => {
         if (!controller.signal.aborted) {
           setHorizonDetail(detail)

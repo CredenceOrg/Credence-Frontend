@@ -1,4 +1,10 @@
-import { ApiError, ApiRateLimitError, ApiSessionConflictError, ApiResponseShapeError, ApiBodyTooLargeError } from './client'
+import {
+  ApiError,
+  ApiRateLimitError,
+  ApiSessionConflictError,
+  ApiResponseShapeError,
+  ApiBodyTooLargeError,
+} from './client'
 
 export type ClassifiedApiError =
   | { kind: 'offline' }

@@ -19,13 +19,7 @@ import ConnectWalletDialog from './ConnectWalletDialog'
  *   back to the app's selected network when the wallet reports none
  */
 export default function HeaderWallet({ className }: { className?: string }) {
-  const {
-    address,
-    isConnected,
-    isConnecting,
-    disconnect,
-    network: walletNetwork,
-  } = useWallet()
+  const { address, isConnected, isConnecting, disconnect, network: walletNetwork } = useWallet()
   const { network: settingsNetwork } = useSettings()
   const { balance, status: balanceStatus } = useUsdcBalance()
 

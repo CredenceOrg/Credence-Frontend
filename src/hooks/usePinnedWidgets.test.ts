@@ -111,7 +111,9 @@ describe('usePinnedWidgets', () => {
       localStorage.setItem(KEY, JSON.stringify(['trust-score', 'active-bonds']))
       fireStorageEvent(KEY, JSON.stringify(['trust-score', 'active-bonds']))
     })
-    act(() => { vi.advanceTimersByTime(50) })
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
 
     expect(result.current.pinned).toEqual(['trust-score', 'active-bonds'])
   })
@@ -125,7 +127,9 @@ describe('usePinnedWidgets', () => {
       localStorage.removeItem(KEY)
       fireStorageEvent(KEY, null)
     })
-    act(() => { vi.advanceTimersByTime(50) })
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
 
     expect(result.current.pinned).toEqual([])
   })
@@ -134,8 +138,12 @@ describe('usePinnedWidgets', () => {
     localStorage.setItem(KEY, JSON.stringify(['a']))
     const { result } = renderHook(() => usePinnedWidgets())
 
-    act(() => { fireStorageEvent(KEY, 'not-valid-json') })
-    act(() => { vi.advanceTimersByTime(50) })
+    act(() => {
+      fireStorageEvent(KEY, 'not-valid-json')
+    })
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
 
     // Falls back to empty (coerce returns null → onChange receives null → [])
     expect(result.current.pinned).toEqual([])
@@ -149,15 +157,21 @@ describe('usePinnedWidgets', () => {
       fireStorageEvent(KEY, JSON.stringify(['a', 'b']))
       fireStorageEvent(KEY, JSON.stringify(['a', 'b', 'c']))
     })
-    act(() => { vi.advanceTimersByTime(50) })
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
 
     expect(result.current.pinned).toEqual(['a', 'b', 'c'])
   })
 
   it('does not react to storage events for unrelated keys', () => {
     const { result } = renderHook(() => usePinnedWidgets())
-    act(() => { fireStorageEvent('some-other-key', JSON.stringify(['a'])) })
-    act(() => { vi.advanceTimersByTime(50) })
+    act(() => {
+      fireStorageEvent('some-other-key', JSON.stringify(['a']))
+    })
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
     expect(result.current.pinned).toEqual([])
   })
 })

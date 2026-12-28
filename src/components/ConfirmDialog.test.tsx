@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConfirmDialog, { type ConfirmDialogPenaltyBreakdown } from './ConfirmDialog'
 
 const defaultBreakdown: ConfirmDialogPenaltyBreakdown = {
@@ -205,12 +205,12 @@ describe('ConfirmDialog', () => {
       const input = screen.getByRole('textbox', { name: /type.*confirm/i })
       await user.type(input, 'CONFIRM')
       const confirmButton = screen.getByRole('button', { name: 'Withdraw bond' })
-      
+
       await user.click(confirmButton)
-      
+
       // Wait for error to appear
       expect(await screen.findByRole('alert')).toHaveTextContent('Network error')
-      
+
       // Ensure button is re-enabled for retry
       expect(confirmButton).toBeEnabled()
     })
@@ -233,16 +233,16 @@ describe('ConfirmDialog', () => {
       const input = screen.getByRole('textbox', { name: /type.*confirm/i })
       await user.type(input, 'CONFIRM')
       const confirmButton = screen.getByRole('button', { name: 'Withdraw bond' })
-      
+
       await user.click(confirmButton)
-      
+
       // Should be disabled while submitting
       expect(confirmButton).toBeDisabled()
-      
+
       // Cancel button should also be disabled
       const cancelButton = screen.getByRole('button', { name: 'Cancel' })
       expect(cancelButton).toBeDisabled()
-      
+
       resolvePromise!()
     })
   })
@@ -569,7 +569,7 @@ describe('ConfirmDialog', () => {
       // focus lands inside the dialog and not on the backdrop.
       renderGenericDialog()
       const dialog = screen.getByRole('dialog')
-      expect(dialog.contains(document.activeElement)).toBe((true))
+      expect(dialog.contains(document.activeElement)).toBe(true)
     })
 
     it('restores focus to the document body when the previous element is gone', () => {
@@ -801,12 +801,13 @@ describe('ConfirmDialog', () => {
   })
 })
 
-
 describe('ConfirmDialog - failure boundary coverage', () => {
   it('handles promise rejection internally without closing', async () => {
     const user = userEvent.setup()
     let rejectPromise: unknown
-    const promise = new Promise<void>((_, reject) => { rejectPromise = reject })
+    const promise = new Promise<void>((_, reject) => {
+      rejectPromise = reject
+    })
     const onConfirm = vi.fn().mockReturnValue(promise)
     renderDialog({ onConfirm })
     const input = screen.getByRole('textbox', { name: /type.*confirm/i })

@@ -116,5 +116,3 @@ export const ROUTE_LABELS: Record<string, string> = {
   '/settings': 'Settings page',
   '/signin': 'Sign in page',
 }
-
-

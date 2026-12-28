@@ -41,18 +41,12 @@ export interface ApiScenario {
   bondById?: Record<string, Bond | null>
   trustScore?: TrustScore | null | ((address: string) => TrustScore | null)
   history?:
-    | TrustScoreHistory
-    | TrustScoreHistoryPoint[]
-    | ((address: string) => TrustScoreHistory | null)
+    TrustScoreHistory | TrustScoreHistoryPoint[] | ((address: string) => TrustScoreHistory | null)
   transactions?:
-    | TransactionList
-    | Transaction[]
-    | ((request: RouteRequestContext) => TransactionList)
+    TransactionList | Transaction[] | ((request: RouteRequestContext) => TransactionList)
   activity?: ActivityList | ActivityItem[] | ((address: string) => ActivityList)
   attestations?:
-    | AttestationList
-    | Attestation[]
-    | ((request: RouteRequestContext) => AttestationList)
+    AttestationList | Attestation[] | ((request: RouteRequestContext) => AttestationList)
   onAttestationSubmit?: (payload: SubmitAttestationRequest) => Attestation
   horizonBalance?: string | null
   horizonTransactions?: Record<string, HorizonTransactionRecord | null>
@@ -184,10 +178,7 @@ function toListResponse<T, L extends { items: T[] }>(
   return wrap([])
 }
 
-function findBondById(
-  scenario: ApiScenario,
-  id: string
-): Bond | null {
+function findBondById(scenario: ApiScenario, id: string): Bond | null {
   if (scenario.bondById && Object.prototype.hasOwnProperty.call(scenario.bondById, id)) {
     return scenario.bondById[id] ?? null
   }
@@ -487,10 +478,7 @@ function createApiController(page: Page): {
       (url) => url.pathname === API_BASE || url.pathname.startsWith(`${API_BASE}/`),
       handleApiRoute
     )
-    await page.route(
-      (url) => url.origin === HORIZON_ORIGIN,
-      handleHorizonRoute
-    )
+    await page.route((url) => url.origin === HORIZON_ORIGIN, handleHorizonRoute)
   }
 
   return { api, install }

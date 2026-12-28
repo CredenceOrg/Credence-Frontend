@@ -69,17 +69,14 @@ export function hasApiQueryCacheEntry(path: string, identityKey?: string): boole
 
 function isAbortLikeError(err: unknown): boolean {
   return (
-    (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError') ||
+    (typeof DOMException !== 'undefined' &&
+      err instanceof DOMException &&
+      err.name === 'AbortError') ||
     (err instanceof Error && err.name === 'AbortError')
   )
 }
 
-function setCacheEntry<T>(
-  key: string,
-  data: T,
-  ttlMs: number,
-  gcTimeMs: number
-): void {
+function setCacheEntry<T>(key: string, data: T, ttlMs: number, gcTimeMs: number): void {
   const previous = getCacheEntry<T>(key)
   if (previous) {
     clearTimeout(previous.gcTimer)
@@ -131,10 +128,7 @@ export interface UseApiQueryOptions<T = unknown> {
    * replaces the raw `apiFetch(path, …)` call while the `path` argument is
    * still used as the cache key.
    */
-  fetcher?: (options: {
-    signal: AbortSignal
-    identityEpoch?: number
-  }) => Promise<T>
+  fetcher?: (options: { signal: AbortSignal; identityEpoch?: number }) => Promise<T>
   /**
    * Maps the (validated, PII-scrubbed) response to the cached value. Throwing
    * surfaces the error (an `ApiError` is kept as is) and nothing is cached.
@@ -285,8 +279,7 @@ export function useApiQuery<T>(
         setLoadingState({ key: currentQueryKey, value: true })
         setErrorState(undefined)
       }
-      const identityEpoch =
-        identityKeyRef.current === undefined ? undefined : getIdentityEpoch()
+      const identityEpoch = identityKeyRef.current === undefined ? undefined : getIdentityEpoch()
 
       const { validate, transform, mapError, fetcher } = callbacksRef.current
       try {
@@ -391,8 +384,7 @@ export function useApiQuery<T>(
   const isStale =
     staleState.key === queryKey
       ? staleState.value
-      : evictIfExpired<T>(queryKey) !== undefined &&
-        !isCacheFresh(queryKey, staleTimeMs)
+      : evictIfExpired<T>(queryKey) !== undefined && !isCacheFresh(queryKey, staleTimeMs)
 
   return { data, isLoading, error, isStale, refetch: () => fetch(true) }
 }

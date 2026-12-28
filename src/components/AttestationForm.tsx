@@ -10,11 +10,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useToast } from './ToastProvider'
 import { ATTESTATION_EVENTS, type AttestationPayload } from '../events'
 import FilePicker from './FilePicker'
-import {
-  EVIDENCE_FILE_ACCEPT,
-  hashFile,
-  MAX_EVIDENCE_FILE_SIZE_BYTES,
-} from '../lib/fileHash'
+import { EVIDENCE_FILE_ACCEPT, hashFile, MAX_EVIDENCE_FILE_SIZE_BYTES } from '../lib/fileHash'
 import './AttestationForm.css'
 
 /**
@@ -93,14 +89,16 @@ export default function AttestationForm({
     void hashFile(file, {
       signal: controller.signal,
       onProgress: setHashProgress,
-    }).then((hash) => {
-      setEvidenceHash(hash)
-      setHashProgress(100)
-    }).catch((error: unknown) => {
-      if (error instanceof Error && error.name === 'AbortError') return
-      setFileError(error instanceof Error ? error.message : t('attestationForm.hashingError'))
-      setHashProgress(null)
     })
+      .then((hash) => {
+        setEvidenceHash(hash)
+        setHashProgress(100)
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setFileError(error instanceof Error ? error.message : t('attestationForm.hashingError'))
+        setHashProgress(null)
+      })
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -195,15 +193,28 @@ export default function AttestationForm({
           error={errors.subject}
         />
 
-        <FormField id="type-select" label={t('attestationForm.typeLabel')} hint={t('attestationForm.typeHint')}>
+        <FormField
+          id="type-select"
+          label={t('attestationForm.typeLabel')}
+          hint={t('attestationForm.typeHint')}
+        >
           <Select
             id="type-select"
             value={type}
             onChange={setType}
             options={[
-              { value: ATTESTATION_EVENTS.TYPES.IDENTITY, label: t('attestationForm.typeIdentity') },
-              { value: ATTESTATION_EVENTS.TYPES.PEER_VOUCH, label: t('attestationForm.typePeerVouch') },
-              { value: ATTESTATION_EVENTS.TYPES.CREDENTIAL, label: t('attestationForm.typeCredential') },
+              {
+                value: ATTESTATION_EVENTS.TYPES.IDENTITY,
+                label: t('attestationForm.typeIdentity'),
+              },
+              {
+                value: ATTESTATION_EVENTS.TYPES.PEER_VOUCH,
+                label: t('attestationForm.typePeerVouch'),
+              },
+              {
+                value: ATTESTATION_EVENTS.TYPES.CREDENTIAL,
+                label: t('attestationForm.typeCredential'),
+              },
             ]}
           />
         </FormField>
@@ -266,9 +277,7 @@ export default function AttestationForm({
           confirmLabel={t('attestationForm.confirmLabel')}
           returnFocusRef={submitButtonRef}
           variant="info"
-          confirmInputLabel={
-            <Trans i18nKey="attestationForm.confirmInputLabel" />
-          }
+          confirmInputLabel={<Trans i18nKey="attestationForm.confirmInputLabel" />}
           confirmInputHint={t('attestationForm.confirmInputHint')}
         >
           <div className="attestationConfirm">
@@ -277,9 +286,7 @@ export default function AttestationForm({
                 {t('attestationForm.confirmSubjectLabel')}
               </strong>
               <div className="attestationConfirm__subjectRow">
-                <code className="attestationConfirm__subjectCode">
-                  {subject}
-                </code>
+                <code className="attestationConfirm__subjectCode">{subject}</code>
                 <button
                   type="button"
                   onClick={async () => {
@@ -338,11 +345,17 @@ export default function AttestationForm({
                 {t('attestationForm.confirmEvidenceLabel')}
               </strong>
               <p className="attestationConfirm__evidenceText">
-                {evidence || (evidenceFiles[0] ? t('attestationForm.attachedFile', { name: evidenceFiles[0].name }) : '')}
+                {evidence ||
+                  (evidenceFiles[0]
+                    ? t('attestationForm.attachedFile', { name: evidenceFiles[0].name })
+                    : '')}
               </p>
               {evidenceFiles[0] && evidenceHash && (
                 <>
-                  <p>{evidenceFiles[0].name} · {evidenceFiles[0].size} bytes · {evidenceFiles[0].type || 'unknown type'}</p>
+                  <p>
+                    {evidenceFiles[0].name} · {evidenceFiles[0].size} bytes ·{' '}
+                    {evidenceFiles[0].type || 'unknown type'}
+                  </p>
                   <code>{evidenceHash}</code>
                 </>
               )}

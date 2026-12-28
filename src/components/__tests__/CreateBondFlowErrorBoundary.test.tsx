@@ -1,14 +1,14 @@
-import type React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import type React from 'react'
+import { render, screen, fireEvent } from '@testing-library/react'
 
 declare const CreateBondFlowErrorBoundary: React.ComponentType<{
-  onReset: () => void;
-  children?: React.ReactNode;
-}>;
+  onReset: () => void
+  children?: React.ReactNode
+}>
 
 // Helper component that throws when rendered
 function Bomb(): JSX.Element {
-  throw new Error('boom');
+  throw new Error('boom')
 }
 
 test('ErrorBoundary catches error and shows fallback UI', () => {
@@ -16,13 +16,13 @@ test('ErrorBoundary catches error and shows fallback UI', () => {
     <CreateBondFlowErrorBoundary onReset={() => {}}>
       <Bomb />
     </CreateBondFlowErrorBoundary>
-  );
+  )
 
   // Fallback UI should be visible
-  expect(screen.getByText(/Unexpected error/i)).toBeInTheDocument();
-  const retryBtn = screen.getByRole('button', { name: /Retry/i });
-  expect(retryBtn).toBeInTheDocument();
+  expect(screen.getByText(/Unexpected error/i)).toBeInTheDocument()
+  const retryBtn = screen.getByRole('button', { name: /Retry/i })
+  expect(retryBtn).toBeInTheDocument()
   // Click retry should hide fallback UI
-  fireEvent.click(retryBtn);
-  expect(screen.queryByText(/Unexpected error/i)).not.toBeInTheDocument();
-});
+  fireEvent.click(retryBtn)
+  expect(screen.queryByText(/Unexpected error/i)).not.toBeInTheDocument()
+})

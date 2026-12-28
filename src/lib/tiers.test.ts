@@ -112,7 +112,11 @@ describe('boundary parity (TrustGauge and TierLadder agree)', () => {
   }
 
   it('TierLadder scoreMin/scoreMax match TIERS min/max for every tier', () => {
-    for (const tier of TIER_LADDER as unknown as Array<{ id: string; scoreMin: number; scoreMax: number | null }>) {
+    for (const tier of TIER_LADDER as unknown as Array<{
+      id: string
+      scoreMin: number
+      scoreMax: number | null
+    }>) {
       const canonical = TIERS[tier.id as keyof typeof TIERS]
       expect(tier.scoreMin).toBe(canonical.min)
       expect(tier.scoreMax).toBe(canonical.max)

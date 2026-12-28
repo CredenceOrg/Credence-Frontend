@@ -53,7 +53,9 @@ export default function TrustSummary() {
     )
   }
 
-  const tierLabel = data ? t('trustSummary.tierLabel', { tier: TIERS[data.tier]?.label ?? data.tier }) : undefined
+  const tierLabel = data
+    ? t('trustSummary.tierLabel', { tier: TIERS[data.tier]?.label ?? data.tier })
+    : undefined
 
   return (
     <div className="trustSummary">

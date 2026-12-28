@@ -151,11 +151,10 @@ describe('handleConfirm – success path', () => {
 
     expect(onComplete).toHaveBeenCalledTimes(1)
     expect(onComplete).toHaveBeenCalledWith({ amountUsdc: 1000, durationDays: 30 })
-    expect(addToast).toHaveBeenCalledWith(
-      'success',
-      'Bond created successfully.',
-      { txHash: 'abc123', network: 'public' }
-    )
+    expect(addToast).toHaveBeenCalledWith('success', 'Bond created successfully.', {
+      txHash: 'abc123',
+      network: 'public',
+    })
     expectOnStep(1)
     expect(screen.getByPlaceholderText('0')).toHaveValue('')
   })
@@ -505,7 +504,10 @@ describe('handleConfirm – concurrent submission prevention', () => {
   it('does not call onComplete twice for rapid double-clicks', async () => {
     let resolveFirst!: () => void
     const onComplete = vi.fn(
-      () => new Promise<void>((resolve) => { resolveFirst = resolve })
+      () =>
+        new Promise<void>((resolve) => {
+          resolveFirst = resolve
+        })
     )
     renderFlow({ onComplete })
     const user = await goToConfirmReady()
@@ -521,7 +523,9 @@ describe('handleConfirm – concurrent submission prevention', () => {
     })
 
     // Resolve the in-flight promise
-    act(() => { resolveFirst() })
+    act(() => {
+      resolveFirst()
+    })
     await firstClick
 
     expect(onComplete).toHaveBeenCalledTimes(1)
@@ -530,7 +534,10 @@ describe('handleConfirm – concurrent submission prevention', () => {
   it('disables the confirm button while submitting', async () => {
     let resolveFirst!: () => void
     const onComplete = vi.fn(
-      () => new Promise<void>((resolve) => { resolveFirst = resolve })
+      () =>
+        new Promise<void>((resolve) => {
+          resolveFirst = resolve
+        })
     )
     renderFlow({ onComplete })
     await goToConfirmReady()
@@ -545,7 +552,9 @@ describe('handleConfirm – concurrent submission prevention', () => {
     const submittingButton = screen.getByRole('button', { name: /creating bond/i })
     expect(submittingButton).toBeDisabled()
 
-    act(() => { resolveFirst() })
+    act(() => {
+      resolveFirst()
+    })
   })
 
   it('re-enables the confirm button after a failure', async () => {
@@ -627,7 +636,10 @@ describe('handleConfirm – concurrent disconnect mid-flight', () => {
   it('discards the result and resets to step 1 if wallet disconnects during submission', async () => {
     let resolveOnComplete!: (result: { bondId: string }) => void
     const onComplete = vi.fn(
-      () => new Promise<{ bondId: string }>((resolve) => { resolveOnComplete = resolve })
+      () =>
+        new Promise<{ bondId: string }>((resolve) => {
+          resolveOnComplete = resolve
+        })
     )
     const { rerender } = renderFlow({ onComplete })
     await goToConfirmReady()
@@ -662,7 +674,10 @@ describe('handleConfirm – concurrent disconnect mid-flight', () => {
     const auditSink: BondAuditRecord[] = []
     let resolveOnComplete!: () => void
     const onComplete = vi.fn(
-      () => new Promise<void>((resolve) => { resolveOnComplete = resolve })
+      () =>
+        new Promise<void>((resolve) => {
+          resolveOnComplete = resolve
+        })
     )
     const { rerender } = renderFlow({ onComplete, onAudit: (r) => auditSink.push(r) })
     await goToConfirmReady()
@@ -681,8 +696,9 @@ describe('handleConfirm – concurrent disconnect mid-flight', () => {
     })
 
     const failed = auditSink.find(
-      (r) => r.event === 'BOND_CREATE_FAILED' &&
-             r.payload.error === 'WALLET_DISCONNECTED_DURING_SUBMISSION'
+      (r) =>
+        r.event === 'BOND_CREATE_FAILED' &&
+        r.payload.error === 'WALLET_DISCONNECTED_DURING_SUBMISSION'
     )
     expect(failed).toBeDefined()
   })

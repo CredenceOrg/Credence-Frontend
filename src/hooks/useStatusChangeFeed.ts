@@ -76,11 +76,7 @@ function changeType(change: StatusChange): 'info' | 'success' | 'warning' {
     return change.to === 'failed' ? 'warning' : change.to === 'confirmed' ? 'success' : 'info'
   }
   if (change.kind === 'attestation-status') {
-    return change.to === 'accepted'
-      ? 'success'
-      : change.to === 'needs-update'
-        ? 'warning'
-        : 'info'
+    return change.to === 'accepted' ? 'success' : change.to === 'needs-update' ? 'warning' : 'info'
   }
   return change.to === 'settled' ? 'success' : change.to === 'slashed' ? 'warning' : 'info'
 }
@@ -198,8 +194,11 @@ export function useStatusChangeFeed(): void {
         (change) => !(change.kind === 'bond-status' && maturedBondIds.has(change.id))
       )
 
-      const { quietHoursEnabled: qEnabled, quietHoursStart: qStart, quietHoursEnd: qEnd } =
-        settingsRef.current
+      const {
+        quietHoursEnabled: qEnabled,
+        quietHoursStart: qStart,
+        quietHoursEnd: qEnd,
+      } = settingsRef.current
 
       recordChanges(deduped, {
         address: wallet,
@@ -207,9 +206,7 @@ export function useStatusChangeFeed(): void {
         quietActive: isQuietHoursActive({ enabled: qEnabled, start: qStart, end: qEnd }),
         translate: translateRef.current,
         bondLinks: new Map(bonds.map((bond) => [bond.id, `/bond/${bond.id}`])),
-        transactionLinks: new Map(
-          transactions.map((tx) => [tx.id, `/transactions/${tx.hash}`])
-        ),
+        transactionLinks: new Map(transactions.map((tx) => [tx.id, `/transactions/${tx.hash}`])),
       })
     },
     [bonds, transactions]

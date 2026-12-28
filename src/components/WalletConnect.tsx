@@ -204,7 +204,9 @@ export default function WalletConnect({
           loadingText={t('walletConnect.connectingButton')}
           onClick={handleConnect}
           aria-label={
-            status === 'connecting' ? t('walletConnect.connectAriaConnecting') : t('walletConnect.connectAriaDisconnected')
+            status === 'connecting'
+              ? t('walletConnect.connectAriaConnecting')
+              : t('walletConnect.connectAriaDisconnected')
           }
           className="walletConnect__connectBtn"
           data-testid="wallet-connect-btn"
@@ -248,9 +250,7 @@ export default function WalletConnect({
           <span className="walletConnect__address" title={address}>
             {truncated}
           </span>
-          {balanceHint ? (
-            <span className="walletConnect__balance">{balanceHint}</span>
-          ) : null}
+          {balanceHint ? <span className="walletConnect__balance">{balanceHint}</span> : null}
         </span>
         <span className="walletConnect__chevron" aria-hidden="true">
           ▾
@@ -262,7 +262,8 @@ export default function WalletConnect({
           ref={menuRef}
           id={menuId}
           className="walletConnect__menu"
-          role="menu" tabIndex={0}
+          role="menu"
+          tabIndex={0}
           aria-label={t('walletConnect.menuAriaLabel')}
           onKeyDown={onMenuKeyDown}
         >

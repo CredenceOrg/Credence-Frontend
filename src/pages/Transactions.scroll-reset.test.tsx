@@ -85,7 +85,10 @@ describe('Transactions virtualized scroll reset', () => {
 
     // "all" and "confirmed" contain the same rows, so the filtered length does
     // not change: only the URL filter dependency can reset the scroll.
-    await user.selectOptions(screen.getByRole('combobox', { name: /filter by status/i }), 'confirmed')
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /filter by status/i }),
+      'confirmed'
+    )
 
     await waitFor(() => expect(container.scrollTop).toBe(0))
   })

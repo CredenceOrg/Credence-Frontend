@@ -1,9 +1,4 @@
-import {
-  buildAttestation,
-  buildAttestationList,
-  expect,
-  test,
-} from './fixtures/api'
+import { buildAttestation, buildAttestationList, expect, test } from './fixtures/api'
 import { connectMockWallet } from './helpers/wallet'
 import { MOCK_WALLET_ADDRESS } from './mocks/freighter-api.mock'
 
@@ -25,15 +20,16 @@ test.describe('attestations page', () => {
     await page.getByRole('textbox', { name: 'Evidence' }).fill('Evidence for the invalid address')
     await page.getByRole('button', { name: 'Submit Attestation', exact: true }).click()
 
-    await expect(page.getByText(/Invalid address\. Stellar public keys are 56 characters/)).toBeVisible()
-    await expect(page.getByRole('dialog', { name: 'Confirm Attestation Submission' })).toHaveCount(0)
+    await expect(
+      page.getByText(/Invalid address\. Stellar public keys are 56 characters/)
+    ).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Confirm Attestation Submission' })).toHaveCount(
+      0
+    )
     expect(api.submissions.attestations).toHaveLength(0)
   })
 
-  test('submits a valid attestation once and renders it in the timeline', async ({
-    page,
-    api,
-  }) => {
+  test('submits a valid attestation once and renders it in the timeline', async ({ page, api }) => {
     api.use({ attestations: [] })
 
     await page.goto('/attestations')
@@ -99,7 +95,9 @@ test.describe('attestations page', () => {
     await expect(page.getByText('Needs update attestation evidence')).toBeVisible()
     await expect(page.getByText('In review attestation evidence')).toBeVisible()
 
-    await page.getByRole('combobox', { name: 'Filter attestations by status' }).selectOption('warning')
+    await page
+      .getByRole('combobox', { name: 'Filter attestations by status' })
+      .selectOption('warning')
 
     await expect(page.getByText('Needs update attestation evidence')).toBeVisible()
     await expect(page.getByText('Accepted attestation evidence')).toHaveCount(0)

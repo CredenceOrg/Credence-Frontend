@@ -106,7 +106,9 @@ describe('pendingTransactionsStorage', () => {
     it('isolates data between different networks for the same address', () => {
       const address = 'GA…A'
 
-      writePendingTransactions('public', address, [{ ...tx({ id: 'tx-public' }), _network: 'public' }])
+      writePendingTransactions('public', address, [
+        { ...tx({ id: 'tx-public' }), _network: 'public' },
+      ])
       writePendingTransactions('test', address, [{ ...tx({ id: 'tx-test' }), _network: 'test' }])
 
       const itemsPublic = readPendingTransactions('public', address)

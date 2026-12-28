@@ -14,10 +14,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useBondMutation } from '../hooks/useBondMutation'
 import { useBonds } from '../hooks/useBonds'
 import { useTransactions } from '../hooks/useTransactions'
-import {
-  bondMutationErrorMessage,
-  createPendingBondTransaction,
-} from '../lib/bondTransactions'
+import { bondMutationErrorMessage, createPendingBondTransaction } from '../lib/bondTransactions'
 import './CreateBondPage.css'
 
 interface CreateBondLocationState {

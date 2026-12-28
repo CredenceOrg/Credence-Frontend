@@ -70,7 +70,10 @@ type SorobanServer = InstanceType<SorobanSdk['rpc']['Server']> & {
   _simulateTransaction: (tx: unknown) => Promise<RawSimulationResult>
 }
 
-async function simulateRaw(server: SorobanServer, transaction: unknown): Promise<RawSimulationResult> {
+async function simulateRaw(
+  server: SorobanServer,
+  transaction: unknown
+): Promise<RawSimulationResult> {
   return server._simulateTransaction(transaction)
 }
 
@@ -161,9 +164,13 @@ export async function buildCreateBondTransactionXdr(
   const networkPassphrase = getNetworkPassphrase(network)
   const amount = toContractAmount(amountUsdc)
 
-  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), { allowHttp: false }) as SorobanServer
+  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), {
+    allowHttp: false,
+  }) as SorobanServer
   const latestLedger = await server.getLatestLedger()
-  const tokenContractId = new sdk.Asset('USDC', getUsdcIssuer(network)).contractId(networkPassphrase)
+  const tokenContractId = new sdk.Asset('USDC', getUsdcIssuer(network)).contractId(
+    networkPassphrase
+  )
 
   const transaction = new sdk.TransactionBuilder(account, {
     fee: BASE_FEE,
@@ -209,16 +216,16 @@ export async function buildWithdrawBondTransactionXdr(
   const accountInfo = await loadAccount(address, network)
   const contract = new sdk.Contract(getBondContractId(network))
   const account = new sdk.Account(address, accountInfo.sequence)
-  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), { allowHttp: false }) as SorobanServer
+  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), {
+    allowHttp: false,
+  }) as SorobanServer
   const networkPassphrase = getNetworkPassphrase(network)
 
   const readTransaction = new sdk.TransactionBuilder(account, {
     fee: BASE_FEE,
     networkPassphrase,
   })
-    .addOperation(
-      contract.call('describe_bond', sdk.Address.fromString(address).toScVal())
-    )
+    .addOperation(contract.call('describe_bond', sdk.Address.fromString(address).toScVal()))
     .setTimeout(TRANSACTION_TIMEOUT_SECONDS)
     .build()
 

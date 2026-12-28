@@ -96,7 +96,9 @@ describe('NotFound Page', () => {
       </MemoryRouter>
     )
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Volver al inicio' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Volver' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Navegación rápida' })).toBeInTheDocument()

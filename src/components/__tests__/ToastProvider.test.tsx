@@ -154,7 +154,7 @@ describe('ToastProvider Timing and Queue Logic', () => {
 
     expect(container.querySelector('.toast')).not.toBeInTheDocument()
   })
-// -------------------------------------------------------------------------------------------------------
+  // -------------------------------------------------------------------------------------------------------
   // Deterministic failure-boundary coverage
   // -------------------------------------------------------------------------------------------------------
   // These tests pin down the invariants that must hold when the provider is
@@ -168,16 +168,10 @@ describe('ToastProvider Timing and Queue Logic', () => {
     const { addToast } = useToast()
     return (
       <>
-        <button
-          aria-label="add-empty"
-          onClick={() => addToast('info', '')}
-        >
+        <button aria-label="add-empty" onClick={() => addToast('info', '')}>
           Empty
         </button>
-        <button
-          aria-label="add-only-whitespace"
-          onClick={() => addToast('info', '    ')}
-        >
+        <button aria-label="add-only-whitespace" onClick={() => addToast('info', '    ')}>
           Whitespace
         </button>
         <button
@@ -238,16 +232,10 @@ describe('ToastProvider Timing and Queue Logic', () => {
         >
           Retry
         </button>
-        <button
-          aria-label="add-unicode"
-          onClick={() => addToast('info', '📴 🔩 🚀') }
-        >
+        <button aria-label="add-unicode" onClick={() => addToast('info', '📴 🔩 🚀')}>
           Unicode
         </button>
-        <button
-          aria-label="add-long-message"
-          onClick={() => addToast('info', 'x'.repeat(5000))}
-        >
+        <button aria-label="add-long-message" onClick={() => addToast('info', 'x'.repeat(5000))}>
           LongMessage
         </button>
       </>
@@ -363,7 +351,7 @@ describe('ToastProvider Timing and Queue Logic', () => {
     })
   })
 
- describe('useToast failure-boundary coverage', () => {
+  describe('useToast failure-boundary coverage', () => {
     test('throws a deterministic error when used outside a ToastProvider', () => {
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
       const Orphan = () => {

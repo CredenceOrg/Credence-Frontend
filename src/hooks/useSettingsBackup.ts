@@ -43,10 +43,7 @@ export interface UseSettingsBackupOptions {
   onImportConfirm: (payload: SettingsPayload) => void
 }
 
-export function useSettingsBackup({
-  currentSettings,
-  onImportConfirm,
-}: UseSettingsBackupOptions) {
+export function useSettingsBackup({ currentSettings, onImportConfirm }: UseSettingsBackupOptions) {
   const { t } = useTranslation()
   const { addToast } = useToast()
 

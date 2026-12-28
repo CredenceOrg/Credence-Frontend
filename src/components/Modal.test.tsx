@@ -47,7 +47,12 @@ describe('Modal', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'First action' }))
 
     rerender(
-      <Modal open={false} onClose={vi.fn()} labelledBy="modal-title" describedBy="modal-description">
+      <Modal
+        open={false}
+        onClose={vi.fn()}
+        labelledBy="modal-title"
+        describedBy="modal-description"
+      >
         <h2 id="modal-title">Test modal</h2>
         <p id="modal-description">Modal description</p>
       </Modal>

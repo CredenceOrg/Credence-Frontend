@@ -2,12 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n/config'
 import TrustHistoryChart from './TrustHistoryChart'
-import {
-  getContrastRatio,
-  getThemeTokens,
-  readCss,
-  resolveCssValue,
-} from '../test/contrast'
+import { getContrastRatio, getThemeTokens, readCss, resolveCssValue } from '../test/contrast'
 
 vi.mock('../hooks/useReducedMotion', () => ({
   useReducedMotion: () => false,
@@ -89,14 +84,8 @@ describe('TrustHistoryChart', () => {
       expect(getContrastRatio(text, card)).toBeGreaterThanOrEqual(4.5)
 
       for (const tier of ['bronze', 'silver', 'gold', 'platinum']) {
-        const surface = resolveCssValue(
-          `var(--credence-color-${tier}-surface)`,
-          tokens
-        )
-        const border = resolveCssValue(
-          `var(--credence-color-${tier}-border)`,
-          tokens
-        )
+        const surface = resolveCssValue(`var(--credence-color-${tier}-surface)`, tokens)
+        const border = resolveCssValue(`var(--credence-color-${tier}-border)`, tokens)
         expect(getContrastRatio(border, surface)).toBeGreaterThanOrEqual(3)
       }
     }

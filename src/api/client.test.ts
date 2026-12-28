@@ -846,7 +846,9 @@ describe('apiFetch pre-flight failure boundaries', () => {
     const committedResponses = new Map<string, { committedEffects: number }>()
     fetchMock.mockImplementation(async () => {
       attempts += 1
-      const key = ((fetchMock.mock.calls[fetchMock.mock.calls.length - 1]?.[1]?.headers) as Headers).get('Idempotency-Key')
+      const key = (
+        fetchMock.mock.calls[fetchMock.mock.calls.length - 1]?.[1]?.headers as Headers
+      ).get('Idempotency-Key')
       if (key && committedResponses.has(key)) return jsonResponse(committedResponses.get(key))
 
       committedEffects += 1
@@ -1455,7 +1457,6 @@ describe('apiFetch amount precision boundary (exact decimal amounts)', () => {
   })
 })
 
-
 // ─────────────────────────────────────────────────────────────────────────────
 // buildHeaders determinism and boundary tests
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1682,7 +1683,6 @@ describe('buildHeaders determinism', () => {
   })
 })
 
-
 // ─────────────────────────────────────────────────────────────────────────────
 // State consistency: wireBody, correlationId, headers flow through call chain
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1810,9 +1810,7 @@ describe('state consistency across call chain', () => {
   })
 
   it('includes correlationId in all error scenarios', async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ message: 'failed' }, { status: 500 })
-    )
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'failed' }, { status: 500 }))
     vi.stubGlobal('fetch', fetchMock)
 
     try {

@@ -692,11 +692,25 @@ describe('SettingsProvider — cross-tab sync', () => {
     expect(screen.getByTestId('ct-network').textContent).toBe('test')
 
     // Another tab saves different settings
-    fireEvent(window, new StorageEvent('storage', {
-      key: SETTINGS_KEY,
-      newValue: JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' }),
-      storageArea: window.localStorage,
-    }))
+    fireEvent(
+      window,
+      new StorageEvent('storage', {
+        key: SETTINGS_KEY,
+        newValue: JSON.stringify({
+          themeMode: 'dark',
+          network: 'public',
+          addressDisplay: 'short',
+          toastsEnabled: true,
+          autoDismiss: '5s',
+          quietHoursEnabled: false,
+          quietHoursStart: '22:00',
+          quietHoursEnd: '07:00',
+          unlockRemindersEnabled: false,
+          locale: 'en',
+        }),
+        storageArea: window.localStorage,
+      })
+    )
 
     expect(screen.getByTestId('ct-flag').textContent).toBe('true')
     // Draft is NOT overwritten
@@ -706,11 +720,25 @@ describe('SettingsProvider — cross-tab sync', () => {
   it('does NOT set crossTabSettingsChange when there is no unsaved draft', () => {
     renderCrossTab()
     // No draft changes — another tab saving does not raise the flag
-    fireEvent(window, new StorageEvent('storage', {
-      key: SETTINGS_KEY,
-      newValue: JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' }),
-      storageArea: window.localStorage,
-    }))
+    fireEvent(
+      window,
+      new StorageEvent('storage', {
+        key: SETTINGS_KEY,
+        newValue: JSON.stringify({
+          themeMode: 'dark',
+          network: 'public',
+          addressDisplay: 'short',
+          toastsEnabled: true,
+          autoDismiss: '5s',
+          quietHoursEnabled: false,
+          quietHoursStart: '22:00',
+          quietHoursEnd: '07:00',
+          unlockRemindersEnabled: false,
+          locale: 'en',
+        }),
+        storageArea: window.localStorage,
+      })
+    )
     expect(screen.getByTestId('ct-flag').textContent).toBe('false')
   })
 
@@ -722,13 +750,27 @@ describe('SettingsProvider — cross-tab sync', () => {
     await user.click(screen.getByRole('button', { name: 'set testnet' }))
 
     // Another tab writes dark theme
-    const remotePayload = JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' })
+    const remotePayload = JSON.stringify({
+      themeMode: 'dark',
+      network: 'public',
+      addressDisplay: 'short',
+      toastsEnabled: true,
+      autoDismiss: '5s',
+      quietHoursEnabled: false,
+      quietHoursStart: '22:00',
+      quietHoursEnd: '07:00',
+      unlockRemindersEnabled: false,
+      locale: 'en',
+    })
     localStorage.setItem(SETTINGS_KEY, remotePayload)
-    fireEvent(window, new StorageEvent('storage', {
-      key: SETTINGS_KEY,
-      newValue: remotePayload,
-      storageArea: window.localStorage,
-    }))
+    fireEvent(
+      window,
+      new StorageEvent('storage', {
+        key: SETTINGS_KEY,
+        newValue: remotePayload,
+        storageArea: window.localStorage,
+      })
+    )
 
     expect(screen.getByTestId('ct-flag').textContent).toBe('true')
 
@@ -748,11 +790,25 @@ describe('SettingsProvider — cross-tab sync', () => {
     // Create unsaved draft
     await user.click(screen.getByRole('button', { name: 'set testnet' }))
 
-    fireEvent(window, new StorageEvent('storage', {
-      key: SETTINGS_KEY,
-      newValue: JSON.stringify({ themeMode: 'dark', network: 'public', addressDisplay: 'short', toastsEnabled: true, autoDismiss: '5s', quietHoursEnabled: false, quietHoursStart: '22:00', quietHoursEnd: '07:00', unlockRemindersEnabled: false, locale: 'en' }),
-      storageArea: window.localStorage,
-    }))
+    fireEvent(
+      window,
+      new StorageEvent('storage', {
+        key: SETTINGS_KEY,
+        newValue: JSON.stringify({
+          themeMode: 'dark',
+          network: 'public',
+          addressDisplay: 'short',
+          toastsEnabled: true,
+          autoDismiss: '5s',
+          quietHoursEnabled: false,
+          quietHoursStart: '22:00',
+          quietHoursEnd: '07:00',
+          unlockRemindersEnabled: false,
+          locale: 'en',
+        }),
+        storageArea: window.localStorage,
+      })
+    )
 
     expect(screen.getByTestId('ct-flag').textContent).toBe('true')
 

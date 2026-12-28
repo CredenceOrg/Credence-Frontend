@@ -1,5 +1,12 @@
 import type { CredenceNetwork } from '../lib/networkLabels'
-import type { SignTransactionOptions, WalletAdapter, WalletConnectResult, WalletSignResult, WalletWatcherHandle, WalletChangeEvent } from '../lib/wallet/adapter'
+import type {
+  SignTransactionOptions,
+  WalletAdapter,
+  WalletConnectResult,
+  WalletSignResult,
+  WalletWatcherHandle,
+  WalletChangeEvent,
+} from '../lib/wallet/adapter'
 
 export function createWalletAdapterStub(args: {
   id: string
@@ -15,14 +22,22 @@ export function createWalletAdapterStub(args: {
     installUrl: 'https://example.com',
     signCalls,
     isInstalled: async () => true,
-    connect: async (): Promise<WalletConnectResult> => ({ ok: true, address: args.address ?? 'GADDR' }),
+    connect: async (): Promise<WalletConnectResult> => ({
+      ok: true,
+      address: args.address ?? 'GADDR',
+    }),
     getAddress: async () => args.address ?? 'GADDR',
     getNetwork: async () => args.network ?? 'public',
-    signTransaction: async (xdr: string, opts?: SignTransactionOptions): Promise<WalletSignResult> => {
+    signTransaction: async (
+      xdr: string,
+      opts?: SignTransactionOptions
+    ): Promise<WalletSignResult> => {
       signCalls.push({ xdr, opts })
       return args.signResult ?? { ok: true, signedTxXdr: 'SIGNED_XDR' }
     },
     disconnect: async () => undefined,
-    watchChanges: async (_onChange: (event: WalletChangeEvent) => void): Promise<WalletWatcherHandle | null> => null,
+    watchChanges: async (
+      _onChange: (event: WalletChangeEvent) => void
+    ): Promise<WalletWatcherHandle | null> => null,
   }
 }

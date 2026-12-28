@@ -63,9 +63,7 @@ export default function NotificationCenter() {
             !Array.isArray(parsed) &&
             (parsed as NotificationHistoryV1Payload).schemaVersion === 1
           ) {
-            return sanitizeNotificationHistory(
-              (parsed as NotificationHistoryV1Payload).items
-            )
+            return sanitizeNotificationHistory((parsed as NotificationHistoryV1Payload).items)
           }
           return null
         } catch {
@@ -287,9 +285,7 @@ export default function NotificationCenter() {
                           {t('notifications.suppressedQuietHours')}
                         </span>
                       )}
-                      {!item.read && (
-                        <span className="sr-only">{t('notifications.unread')}</span>
-                      )}
+                      {!item.read && <span className="sr-only">{t('notifications.unread')}</span>}
                     </div>
                     {item.link ? (
                       <Link

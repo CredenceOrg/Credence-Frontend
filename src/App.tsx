@@ -42,11 +42,7 @@ function getLoadingFallback(loadingFallback?: ReactNode) {
 function AppChildrenRoute({ loadingFallback }: { loadingFallback?: ReactNode }) {
   const children = useContext(AppChildrenContext)
 
-  return (
-    <Suspense fallback={getLoadingFallback(loadingFallback)}>
-      {children}
-    </Suspense>
-  )
+  return <Suspense fallback={getLoadingFallback(loadingFallback)}>{children}</Suspense>
 }
 
 export interface AppProps {

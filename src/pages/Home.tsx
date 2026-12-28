@@ -15,7 +15,7 @@ import './Home.css'
 
 function HomeHero() {
   const { t } = useTranslation()
-  
+
   return (
     <div className="home">
       <div>
@@ -43,7 +43,12 @@ interface HomeDashboardPreviewProps {
 function HomeDashboardPreview({ address }: HomeDashboardPreviewProps) {
   const { t } = useTranslation()
   const { balance, status: balanceStatus, refetch: refetchBalance } = useUsdcBalance()
-  const { data: trustData, isLoading: trustLoading, error: trustError, refetch: refetchTrust } = useTrustScore(address)
+  const {
+    data: trustData,
+    isLoading: trustLoading,
+    error: trustError,
+    refetch: refetchTrust,
+  } = useTrustScore(address)
 
   // Trigger trust score fetch on mount and whenever the address changes.
   // Stale data from the previous address is cleared inside useTrustScore

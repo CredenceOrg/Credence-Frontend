@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-export const MOCK_TX_HASH =
-  '3f2a9c8d7e6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a09'
+export const MOCK_TX_HASH = '3f2a9c8d7e6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a09'
 
 // A valid ScVal map with `available_amount: 100 USDC` (1_000_000_000 stroops).
 // Used by the stubbed Soroban `describe_bond` simulation in the withdraw flow.
@@ -13,7 +12,8 @@ const EMPTY_SOROBAN_DATA_XDR = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 
 export async function connectMockWallet(page: Page) {
   await page.getByRole('button', { name: 'Connect wallet' }).first().click()
-  await page.getByRole('dialog', { name: 'Connect Freighter Wallet' })
+  await page
+    .getByRole('dialog', { name: 'Connect Freighter Wallet' })
     .getByRole('button', { name: 'Connect', exact: true })
     .click()
   await expect(page.getByRole('button', { name: /wallet menu for/i })).toBeVisible()

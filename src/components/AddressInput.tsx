@@ -226,7 +226,7 @@ export default function AddressInput({
   const { t } = useTranslation()
   const { addressDisplay } = useSettings()
   const { entries: addressBookEntries, addEntry } = useAddressBook()
-  
+
   // For detecting if the address is already saved
   const getLabelForAddress = (addr: string): string | undefined => {
     return addressBookEntries.find((e) => e.address === addr)?.label
@@ -262,8 +262,7 @@ export default function AddressInput({
     const q = filterQuery.trim().toLowerCase()
     if (!q) return addressBookEntries
     return addressBookEntries.filter(
-      (entry) =>
-        entry.label.toLowerCase().includes(q) || entry.address.toLowerCase().includes(q)
+      (entry) => entry.label.toLowerCase().includes(q) || entry.address.toLowerCase().includes(q)
     )
   }, [addressBookEntries, filterQuery])
 
@@ -525,7 +524,6 @@ export default function AddressInput({
   const successMessage = !error && showSuccess ? t('forms.address.valid') : undefined
   const isDisabledField = disabled || isLoading
 
-
   const activeOptionId =
     pickerOpen && filteredEntries[activeIndex]
       ? `${id}-address-book-option-${filteredEntries[activeIndex].id}`
@@ -609,7 +607,9 @@ export default function AddressInput({
                     aria-selected={isActive}
                     className={`address-input-book-option ${isActive ? 'address-input-book-option--active' : ''}`}
                     onMouseEnter={() => setActiveIndex(idx)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleSelectEntry(entry.address) }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSelectEntry(entry.address)
+                    }}
                     onClick={() => handleSelectEntry(entry.address)}
                   >
                     <span className="address-input-book-option-label">{entry.label}</span>

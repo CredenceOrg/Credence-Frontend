@@ -153,7 +153,7 @@ describe('CopyableHash', () => {
         render(<CopyableHash hash="abc" />)
 
         const btn = screen.getByRole('button', { name: 'Copy hash' })
-        
+
         await act(async () => {
           fireEvent.click(btn)
         })

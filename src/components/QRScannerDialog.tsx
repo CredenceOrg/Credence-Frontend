@@ -134,9 +134,7 @@ export default function QRScannerDialog({
       try {
         // Check for insecure context (non-HTTPS in production)
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          setErrorMessage(
-            'Camera not available. Please use HTTPS or paste the address manually.'
-          )
+          setErrorMessage('Camera not available. Please use HTTPS or paste the address manually.')
           setState('error')
           return
         }

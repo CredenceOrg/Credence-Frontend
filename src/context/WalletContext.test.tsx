@@ -31,13 +31,15 @@ const h = vi.hoisted(() => ({
   clearApiQueryCache: vi.fn(),
   requestServiceWorkerApiCachePurge: vi.fn(),
   emitWalletSessionEvent: vi.fn(),
-  crossTabMessageHandler: null as null | ((message: {
-    type: 'disconnect' | 'idle-lock' | 'network-change'
-    tabId: string
-    correlationId: string
-    timestamp: number
-    network?: 'public' | 'test'
-  }) => void),
+  crossTabMessageHandler: null as
+    | null
+    | ((message: {
+        type: 'disconnect' | 'idle-lock' | 'network-change'
+        tabId: string
+        correlationId: string
+        timestamp: number
+        network?: 'public' | 'test'
+      }) => void),
   crossTabPublish: vi.fn(),
   crossTabClose: vi.fn(),
 }))
@@ -57,11 +59,7 @@ vi.mock('../hooks/useApiQuery', () => ({
 vi.mock('./SettingsContext', () => ({ useSettings: () => h.state.settings }))
 vi.mock('../hooks/useWallet', () => ({ useWallet: () => h.state.wallet }))
 vi.mock('../hooks/useIdleTimeout', () => ({
-  useIdleTimeout: (opts: {
-    timeoutMs: number
-    onIdle: () => void
-    onActivity?: () => void
-  }) => {
+  useIdleTimeout: (opts: { timeoutMs: number; onIdle: () => void; onActivity?: () => void }) => {
     h.state.idle.push(opts)
   },
 }))
@@ -70,13 +68,15 @@ vi.mock('../lib/walletAudit', () => ({
   generateCorrelationId: () => 'corr-test',
 }))
 vi.mock('../lib/crossTab', () => ({
-  createCrossTabBus: (onMessage: (message: {
-    type: 'disconnect' | 'idle-lock' | 'network-change'
-    tabId: string
-    correlationId: string
-    timestamp: number
-    network?: 'public' | 'test'
-  }) => void) => {
+  createCrossTabBus: (
+    onMessage: (message: {
+      type: 'disconnect' | 'idle-lock' | 'network-change'
+      tabId: string
+      correlationId: string
+      timestamp: number
+      network?: 'public' | 'test'
+    }) => void
+  ) => {
     h.crossTabMessageHandler = onMessage
     return {
       tabId: 'tab-test',

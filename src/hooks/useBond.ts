@@ -16,7 +16,10 @@ export interface UseBondResult {
 }
 
 function toBondError(error: unknown): ApiError {
-  return new ApiError(0, error instanceof Error ? error.message : 'Unexpected error while fetching bond')
+  return new ApiError(
+    0,
+    error instanceof Error ? error.message : 'Unexpected error while fetching bond'
+  )
 }
 
 /**

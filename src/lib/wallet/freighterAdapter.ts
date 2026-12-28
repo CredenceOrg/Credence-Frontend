@@ -39,22 +39,30 @@ export const freighterAdapter: WalletAdapter = {
     withAdapterTimeout(checkFreighterInstalled(), WALLET_READ_TIMEOUT_MS, () => false),
 
   connect: (): Promise<WalletConnectResult> =>
-    withAdapterTimeout<WalletConnectResult>(requestFreighterAccess(), WALLET_CONNECT_TIMEOUT_MS, () => ({
-      ok: false,
-      code: 'timeout',
-      message: 'Freighter did not respond in time. Please try again.',
-    })),
+    withAdapterTimeout<WalletConnectResult>(
+      requestFreighterAccess(),
+      WALLET_CONNECT_TIMEOUT_MS,
+      () => ({
+        ok: false,
+        code: 'timeout',
+        message: 'Freighter did not respond in time. Please try again.',
+      })
+    ),
 
   getAddress: () => withAdapterTimeout(fetchFreighterAddress(), WALLET_READ_TIMEOUT_MS, () => null),
 
   getNetwork: () => withAdapterTimeout(fetchFreighterNetwork(), WALLET_READ_TIMEOUT_MS, () => null),
 
   signTransaction: (xdr: string, opts?: SignTransactionOptions): Promise<WalletSignResult> =>
-    withAdapterTimeout<WalletSignResult>(signFreighterTransaction(xdr, opts), WALLET_SIGN_TIMEOUT_MS, () => ({
-      ok: false,
-      code: 'timeout',
-      message: 'Freighter did not respond in time. Please try again.',
-    })),
+    withAdapterTimeout<WalletSignResult>(
+      signFreighterTransaction(xdr, opts),
+      WALLET_SIGN_TIMEOUT_MS,
+      () => ({
+        ok: false,
+        code: 'timeout',
+        message: 'Freighter did not respond in time. Please try again.',
+      })
+    ),
 
   disconnect: () => {
     // Freighter does not expose a programmatic disconnect API.

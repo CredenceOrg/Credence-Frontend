@@ -145,10 +145,14 @@ function MaxFailureHarness({
       }
       if (outcome === 'stale') {
         throw Object.assign(new Error('balance snapshot expired'), { name: 'StaleDataError' })
-        throw Object.assign(new globalThis.Error('wallet scope revoked'), { name: 'PermissionError' });
+        throw Object.assign(new globalThis.Error('wallet scope revoked'), {
+          name: 'PermissionError',
+        })
       }
       if (outcome === 'stale') {
-        throw Object.assign(new globalThis.Error('balance snapshot expired'), { name: 'StaleDataError' });
+        throw Object.assign(new globalThis.Error('balance snapshot expired'), {
+          name: 'StaleDataError',
+        })
       }
       throw new TypeError('Failed to fetch')
     }

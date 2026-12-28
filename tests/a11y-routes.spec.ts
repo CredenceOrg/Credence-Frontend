@@ -31,11 +31,7 @@ const BOND_DETAIL_FIXTURE = buildBond({
 
 const FIXTURE_TX_HASH = DEFAULT_TX_HASH
 const TX_DETAIL_AUDIT_PATH = `/transactions/${FIXTURE_TX_HASH}`
-const AUDIT_PATHS = [
-  ...A11Y_AUDIT_PATHS,
-  BOND_DETAIL_FIXTURE_PATH,
-  TX_DETAIL_AUDIT_PATH,
-] as const
+const AUDIT_PATHS = [...A11Y_AUDIT_PATHS, BOND_DETAIL_FIXTURE_PATH, TX_DETAIL_AUDIT_PATH] as const
 
 // These pages have wallet-dependent content. The Vite Playwright server already
 // enables tests/mocks/freighter-api.mock.ts (E2E_MOCK_WALLET=true).

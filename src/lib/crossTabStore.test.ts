@@ -138,7 +138,11 @@ describe('subscribeStorageKey', () => {
       eventTarget: window,
     })
 
-    fireStorage(window, 'credence:address-book:v1:public:GWALLET1', '{"schemaVersion":1,"entries":[]}')
+    fireStorage(
+      window,
+      'credence:address-book:v1:public:GWALLET1',
+      '{"schemaVersion":1,"entries":[]}'
+    )
     expect(onChange).toHaveBeenCalledOnce()
     expect(onChange).toHaveBeenCalledWith(
       '{"schemaVersion":1,"entries":[]}',

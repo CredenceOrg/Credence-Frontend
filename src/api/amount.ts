@@ -240,8 +240,7 @@ export function resolveAmountRules(rules?: AmountRules | ResolvedAmountRules): R
   }
 
   const minScaled = rules.min === undefined ? 0n : parseRuleBound(rules.min, scale, 'min')
-  const maxScaled =
-    rules.max === undefined ? MAX_INT64 : parseRuleBound(rules.max, scale, 'max')
+  const maxScaled = rules.max === undefined ? MAX_INT64 : parseRuleBound(rules.max, scale, 'max')
 
   if (minScaled > maxScaled) {
     throw new AmountError('INVALID_RULES', `min must not exceed max.`)
@@ -254,10 +253,7 @@ export function resolveAmountRules(rules?: AmountRules | ResolvedAmountRules): R
  * Parses and canonicalizes a decimal amount to a plain decimal string with
  * exactly `rules.scale` fractional digits.
  */
-export function parseAmount(
-  value: unknown,
-  rules?: AmountRules | ResolvedAmountRules
-): string {
+export function parseAmount(value: unknown, rules?: AmountRules | ResolvedAmountRules): string {
   const resolved = resolveAmountRules(rules)
   const decimal = toDecimalString(value as string | number | bigint)
   const scaled = toScaledInteger(decimal, resolved.scale)
@@ -269,25 +265,17 @@ export function parseAmount(
     )
   }
   if (scaled < resolved.minScaled) {
-    throw new AmountError(
-      'BELOW_MIN',
-      `Amount is below the minimum (got ${previewText(decimal)}).`
-    )
+    throw new AmountError('BELOW_MIN', `Amount is below the minimum (got ${previewText(decimal)}).`)
   }
   if (scaled > resolved.maxScaled) {
-    throw new AmountError(
-      'OVERFLOW',
-      `Amount exceeds the maximum (got ${previewText(decimal)}).`
-    )
+    throw new AmountError('OVERFLOW', `Amount exceeds the maximum (got ${previewText(decimal)}).`)
   }
 
   return formatScaled(scaled, resolved.scale)
 }
 
 /** Result of a non-throwing {@link tryParseAmount} call. */
-export type TryParseAmountResult =
-  | { ok: true; value: string }
-  | { ok: false; error: AmountError }
+export type TryParseAmountResult = { ok: true; value: string } | { ok: false; error: AmountError }
 
 /** Parses an amount, returning a typed error instead of throwing. */
 export function tryParseAmount(

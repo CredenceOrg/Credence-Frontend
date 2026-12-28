@@ -10,52 +10,52 @@
 // This module intentionally only handles idempotent, non-financial writes
 // (settings). Financial mutation paths must not use it.
 
-import { getIdentityEpoch } from '../api/client';
-import { safeReadJson, safeWriteJson } from './storageJson';
+import { getIdentityEpoch } from '../api/client'
+import { safeReadJson, safeWriteJson } from './storageJson'
 
 /** Storage key for the persisted outbox. */
-export const OFFLINE_OUTBOX_STORAGE_KEY = 'credence-offline-outbox';
+export const OFFLINE_OUTBOX_STORAGE_KEY = 'credence-offline-outbox'
 
 /** Maximum number of replay attempts before an entry is dropped. */
-export const OFFLINE_OUTBOX_MAX_ATTEMPTS = 5;
+export const OFFLINE_OUTBOX_MAX_ATTEMPTS = 5
 
 /** Base delay (ms) used for exponential backoff between replay attempts. */
-export const OFFLINE_OUTBOX_BASE_DELAY_MS = 1_000;
+export const OFFLINE_OUTBOX_BASE_DELAY_MS = 1_000
 
 /** Maximum backoff delay (ms). */
-export const OFFLINE_OUTBOX_MAX_DELAY_MS = 30_000;
+export const OFFLINE_OUTBOX_MAX_DELAY_MS = 30_000
 
 /** A single queued settings write. */
 export interface OfflineOutboxRecord {
   /** Identity epoch captured at enqueue time. */
-  epoch: string;
+  epoch: string
   /** The PATCH body to replay. */
-  body: unknown;
+  body: unknown
   /** Creation timestamp (ms since epoch). */
-  createdAt: number;
+  createdAt: number
   /** Number of replay attempts so far. */
-  attempts: number;
+  attempts: number
 }
 
 /** Map of outbox key -> record. */
-export type OfflineOutboxState = Record<string, OfflineOutboxRecord>;
+export type OfflineOutboxState = Record<string, OfflineOutboxRecord>
 
 /** Public status surfaced to UI consumers. */
-export type OfflineOutboxStatus = 'idle' | 'pending' | 'syncing' | 'error';
+export type OfflineOutboxStatus = 'idle' | 'pending' | 'syncing' | 'error'
 
 /** Listener invoked whenever the outbox status changes. */
-export type OfflineOutboxListener = (status: OfflineOutboxStatus) => void;
+export type OfflineOutboxListener = (status: OfflineOutboxStatus) => void
 
 /** Replayer function: performs the actual write for a given body. */
-export type OfflineOutboxReplayer = (body: unknown) => Promise<void>;
+export type OfflineOutboxReplayer = (body: unknown) => Promise<void>
 
 interface OutboxInternalState {
-  status: OfflineOutboxStatus;
-  flushing: boolean;
-  timer: ReturnType<typeof setTimeout> | null;
-  listeners: Set<OfflineOutboxListener>;
-  replayer: OfflineOutboxReplayer | null;
-  onlineBound: boolean;
+  status: OfflineOutboxStatus
+  flushing: boolean
+  timer: ReturnType<typeof setTimeout> | null
+  listeners: Set<OfflineOutboxListener>
+  replayer: OfflineOutboxReplayer | null
+  onlineBound: boolean
 }
 
 const internal: OutboxInternalState = {
@@ -65,22 +65,22 @@ const internal: OutboxInternalState = {
   listeners: new Set(),
   replayer: null,
   onlineBound: false,
-};
+}
 
 function isRecord(value: unknown): value is OfflineOutboxRecord {
-  if (!value || typeof value !== 'object') return false;
-  const rec = value as Record<string, unknown>;
+  if (!value || typeof value !== 'object') return false
+  const rec = value as Record<string, unknown>
   return (
     typeof rec.epoch === 'string' &&
     'body' in rec &&
     typeof rec.createdAt === 'number' &&
     typeof rec.attempts === 'number'
-  );
+  )
 }
 
 function sanitizeState(raw: unknown): OfflineOutboxState {
-  if (!raw || typeof raw !== 'object') return {};
-  const out: OfflineOutboxState = {};
+  if (!raw || typeof raw !== 'object') return {}
+  const out: OfflineOutboxState = {}
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (isRecord(value)) {
       out[key] = {
@@ -88,25 +88,25 @@ function sanitizeState(raw: unknown): OfflineOutboxState {
         body: value.body,
         createdAt: value.createdAt,
         attempts: value.attempts,
-      };
+      }
     }
   }
-  return out;
+  return out
 }
 
 function readState(): OfflineOutboxState {
   try {
-    const result = safeReadJson<unknown>(OFFLINE_OUTBOX_STORAGE_KEY);
-    if (!result.ok || !result.value) return {};
-    return sanitizeState(result.value);
+    const result = safeReadJson<unknown>(OFFLINE_OUTBOX_STORAGE_KEY)
+    if (!result.ok || !result.value) return {}
+    return sanitizeState(result.value)
   } catch {
-    return {};
+    return {}
   }
 }
 
 function writeState(state: OfflineOutboxState): void {
   try {
-    safeWriteJson(OFFLINE_OUTBOX_STORAGE_KEY, state);
+    safeWriteJson(OFFLINE_OUTBOX_STORAGE_KEY, state)
   } catch {
     // Storage failures must never break the caller.
   }
@@ -114,36 +114,36 @@ function writeState(state: OfflineOutboxState): void {
 
 function currentEpoch(): string {
   try {
-    const epoch = getIdentityEpoch();
-    return typeof epoch === 'string' ? epoch : String(epoch ?? '');
+    const epoch = getIdentityEpoch()
+    return typeof epoch === 'string' ? epoch : String(epoch ?? '')
   } catch {
-    return '';
+    return ''
   }
 }
 
 function dropStaleEpochs(state: OfflineOutboxState): OfflineOutboxState {
-  const epoch = currentEpoch();
-  const next: OfflineOutboxState = {};
+  const epoch = currentEpoch()
+  const next: OfflineOutboxState = {}
   for (const [key, record] of Object.entries(state)) {
     if (record.epoch === epoch) {
-      next[key] = record;
+      next[key] = record
     }
   }
-  return next;
+  return next
 }
 
 function computeStatus(state: OfflineOutboxState): OfflineOutboxStatus {
-  if (internal.flushing) return 'syncing';
-  if (Object.keys(state).length > 0) return 'pending';
-  return 'idle';
+  if (internal.flushing) return 'syncing'
+  if (Object.keys(state).length > 0) return 'pending'
+  return 'idle'
 }
 
 function setStatus(status: OfflineOutboxStatus): void {
-  if (internal.status === status) return;
-  internal.status = status;
+  if (internal.status === status) return
+  internal.status = status
   for (const listener of internal.listeners) {
     try {
-      listener(status);
+      listener(status)
     } catch {
       // Listeners must not break the outbox.
     }
@@ -151,36 +151,36 @@ function setStatus(status: OfflineOutboxStatus): void {
 }
 
 function backoffDelay(attempts: number): number {
-  const exp = Math.max(0, attempts - 1);
-  const delay = OFFLINE_OUTBOX_BASE_DELAY_MS * Math.pow(2, exp);
-  return Math.min(delay, OFFLINE_OUTBOX_MAX_DELAY_MS);
+  const exp = Math.max(0, attempts - 1)
+  const delay = OFFLINE_OUTBOX_BASE_DELAY_MS * Math.pow(2, exp)
+  return Math.min(delay, OFFLINE_OUTBOX_MAX_DELAY_MS)
 }
 
 function clearTimer(): void {
   if (internal.timer !== null) {
-    clearTimeout(internal.timer);
-    internal.timer = null;
+    clearTimeout(internal.timer)
+    internal.timer = null
   }
 }
 
 function scheduleFlush(delay: number): void {
-  clearTimer();
-  if (typeof setTimeout !== 'function') return;
+  clearTimer()
+  if (typeof setTimeout !== 'function') return
   internal.timer = setTimeout(() => {
-    internal.timer = null;
-    void flush();
-  }, delay);
+    internal.timer = null
+    void flush()
+  }, delay)
 }
 
 function bindOnlineListener(): void {
-  if (internal.onlineBound) return;
+  if (internal.onlineBound) return
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
-    return;
+    return
   }
-  internal.onlineBound = true;
+  internal.onlineBound = true
   window.addEventListener('online', () => {
-    void flush();
-  });
+    void flush()
+  })
 }
 
 /**
@@ -188,9 +188,9 @@ function bindOnlineListener(): void {
  * raw settings PATCH call. Only one replayer is active at a time.
  */
 export function setOfflineOutboxReplayer(replayer: OfflineOutboxReplayer | null): void {
-  internal.replayer = replayer;
+  internal.replayer = replayer
   if (replayer) {
-    bindOnlineListener();
+    bindOnlineListener()
   }
 }
 
@@ -199,49 +199,49 @@ export function setOfflineOutboxReplayer(replayer: OfflineOutboxReplayer | null)
  * Returns the resulting status.
  */
 export function enqueue(key: string, body: unknown): OfflineOutboxStatus {
-  bindOnlineListener();
-  const state = dropStaleEpochs(readState());
+  bindOnlineListener()
+  const state = dropStaleEpochs(readState())
   state[key] = {
     epoch: currentEpoch(),
     body,
     createdAt: Date.now(),
     attempts: 0,
-  };
-  writeState(state);
-  const status = computeStatus(state);
-  setStatus(status);
-  return status;
+  }
+  writeState(state)
+  const status = computeStatus(state)
+  setStatus(status)
+  return status
 }
 
 /**
  * Remove all queued entries (optionally only for a given key).
  */
 export function clear(key?: string): void {
-  clearTimer();
-  const state = dropStaleEpochs(readState());
+  clearTimer()
+  const state = dropStaleEpochs(readState())
   if (typeof key === 'string') {
-    delete state[key];
+    delete state[key]
   } else {
     for (const k of Object.keys(state)) {
-      delete state[k];
+      delete state[k]
     }
   }
-  writeState(state);
-  setStatus(computeStatus(state));
+  writeState(state)
+  setStatus(computeStatus(state))
 }
 
 /**
  * Return a snapshot of the current (epoch-filtered) outbox state.
  */
 export function getPending(): OfflineOutboxState {
-  return dropStaleEpochs(readState());
+  return dropStaleEpochs(readState())
 }
 
 /**
  * Return the current status.
  */
 export function getStatus(): OfflineOutboxStatus {
-  return internal.status;
+  return internal.status
 }
 
 /**
@@ -249,15 +249,15 @@ export function getStatus(): OfflineOutboxStatus {
  * current status. Returns an unsubscribe function.
  */
 export function subscribe(listener: OfflineOutboxListener): () => void {
-  internal.listeners.add(listener);
+  internal.listeners.add(listener)
   try {
-    listener(internal.status);
+    listener(internal.status)
   } catch {
     // ignore
   }
   return () => {
-    internal.listeners.delete(listener);
-  };
+    internal.listeners.delete(listener)
+  }
 }
 
 /**
@@ -269,68 +269,68 @@ export function subscribe(listener: OfflineOutboxListener): () => void {
  * dropped.
  */
 export async function flush(): Promise<void> {
-  if (internal.flushing) return;
-  const replayer = internal.replayer;
-  if (!replayer) return;
+  if (internal.flushing) return
+  const replayer = internal.replayer
+  if (!replayer) return
 
-  clearTimer();
+  clearTimer()
 
-  let state = dropStaleEpochs(readState());
+  let state = dropStaleEpochs(readState())
   // Persist the epoch-filtered view so stale entries are truly gone.
-  writeState(state);
+  writeState(state)
 
   if (Object.keys(state).length === 0) {
-    setStatus('idle');
-    return;
+    setStatus('idle')
+    return
   }
 
-  internal.flushing = true;
-  setStatus('syncing');
+  internal.flushing = true
+  setStatus('syncing')
 
-  let failed = false;
-  let retryDelay = 0;
+  let failed = false
+  let retryDelay = 0
 
   // Replay in creation order for deterministic ordering.
   const orderedKeys = Object.keys(state).sort(
-    (a, b) => (state[a]?.createdAt ?? 0) - (state[b]?.createdAt ?? 0),
-  );
+    (a, b) => (state[a]?.createdAt ?? 0) - (state[b]?.createdAt ?? 0)
+  )
 
   for (const key of orderedKeys) {
     // Re-read to pick up any enqueue that happened during the await.
-    state = dropStaleEpochs(readState());
-    const record = state[key];
-    if (!record) continue;
+    state = dropStaleEpochs(readState())
+    const record = state[key]
+    if (!record) continue
 
     try {
-      await replayer(record.body);
+      await replayer(record.body)
       // Success: remove the entry.
-      const latest = dropStaleEpochs(readState());
-      delete latest[key];
-      writeState(latest);
+      const latest = dropStaleEpochs(readState())
+      delete latest[key]
+      writeState(latest)
     } catch {
-      failed = true;
-      const latest = dropStaleEpochs(readState());
-      const current = latest[key];
-      if (!current) continue;
-      const attempts = current.attempts + 1;
+      failed = true
+      const latest = dropStaleEpochs(readState())
+      const current = latest[key]
+      if (!current) continue
+      const attempts = current.attempts + 1
       if (attempts >= OFFLINE_OUTBOX_MAX_ATTEMPTS) {
-        delete latest[key];
+        delete latest[key]
       } else {
-        latest[key] = { ...current, attempts };
-        retryDelay = Math.max(retryDelay, backoffDelay(attempts));
+        latest[key] = { ...current, attempts }
+        retryDelay = Math.max(retryDelay, backoffDelay(attempts))
       }
-      writeState(latest);
+      writeState(latest)
     }
   }
 
-  internal.flushing = false;
+  internal.flushing = false
 
-  const finalState = dropStaleEpochs(readState());
+  const finalState = dropStaleEpochs(readState())
   if (failed && Object.keys(finalState).length > 0) {
-    setStatus('error');
-    scheduleFlush(retryDelay || OFFLINE_OUTBOX_BASE_DELAY_MS);
+    setStatus('error')
+    scheduleFlush(retryDelay || OFFLINE_OUTBOX_BASE_DELAY_MS)
   } else {
-    setStatus(computeStatus(finalState));
+    setStatus(computeStatus(finalState))
   }
 }
 
@@ -338,71 +338,71 @@ export async function flush(): Promise<void> {
  * Reset internal module state. Intended for tests only.
  */
 export function __resetOfflineOutboxForTests(): void {
-  clearTimer();
-  internal.status = 'idle';
-  internal.flushing = false;
-  internal.listeners.clear();
-  internal.replayer = null;
-  internal.onlineBound = false;
+  clearTimer()
+  internal.status = 'idle'
+  internal.flushing = false
+  internal.listeners.clear()
+  internal.replayer = null
+  internal.onlineBound = false
 }
 /** Symbol returned by settings saves that were deferred to the outbox. */
-export const OUTBOX_QUEUED = Symbol.for('offline-queued');
+export const OUTBOX_QUEUED = Symbol.for('offline-queued')
 
 /** Backwards-compatible storage key alias. */
-export const OUTBOX_STORAGE_KEY = OFFLINE_OUTBOX_STORAGE_KEY;
+export const OUTBOX_STORAGE_KEY = OFFLINE_OUTBOX_STORAGE_KEY
 
 /** Queue a settings PATCH body, coalescing with any pending settings write. */
 export function enqueueSettings(body: unknown): OfflineOutboxStatus {
-  return enqueue('settings', body);
+  return enqueue('settings', body)
 }
 
 /** Alias used by older settings callers and tests. */
-export const enqueueSettingsPatch = enqueueSettings;
+export const enqueueSettingsPatch = enqueueSettings
 
 /** Clear all queued entries. */
 export function clearOutbox(): void {
-  clear();
+  clear()
 }
 
 /** Replay queued entries, using the settings PATCH client by default. */
 export async function flushOutbox(): Promise<{ ok: boolean }> {
   if (!internal.replayer) {
-    const { updateSettings } = await import('../api/settings');
+    const { updateSettings } = await import('../api/settings')
     internal.replayer = async (body) => {
-      await updateSettings(body as Parameters<typeof updateSettings>[0]);
-    };
+      await updateSettings(body as Parameters<typeof updateSettings>[0])
+    }
   }
-  await flush();
-  return { ok: getStatus() !== 'error' };
+  await flush()
+  return { ok: getStatus() !== 'error' }
 }
 
 /** Number of queued settings writes in the current identity epoch. */
 export function getOutboxPendingCount(): number {
-  return Object.keys(getPending()).length;
+  return Object.keys(getPending()).length
 }
 
 /** Subscribe to outbox status changes; returns an unsubscribe function. */
 export function subscribeOutbox(listener: () => void): () => void {
-  return subscribe(() => listener());
+  return subscribe(() => listener())
 }
 
 /** Snapshot of queued entries. */
 export function readOutbox(): OfflineOutboxRecord[] {
-  return Object.values(getPending());
+  return Object.values(getPending())
 }
 
 /** Alias for readOutbox. */
 export function getOutboxEntries(): OfflineOutboxRecord[] {
-  return readOutbox();
+  return readOutbox()
 }
 
 /** Summary status for UI consumers. */
 export function getOutboxStatus(): { pending: number; status: OfflineOutboxStatus } {
-  return { pending: getOutboxPendingCount(), status: getStatus() };
+  return { pending: getOutboxPendingCount(), status: getStatus() }
 }
 
 /** Test helper: clear storage and reset internal module state. */
 export function resetOutboxForTests(): void {
-  clearOutbox();
-  __resetOfflineOutboxForTests();
+  clearOutbox()
+  __resetOfflineOutboxForTests()
 }

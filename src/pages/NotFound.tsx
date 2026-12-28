@@ -61,7 +61,10 @@ export default function NotFound() {
     <div className="not-found-page">
       {/* Subheading / error code badge — calm, not loud. */}
       <p className="not-found-page__code">
-        <Trans i18nKey="notFound.errorCode" components={{ code: <span className="not-found-code" /> }} />
+        <Trans
+          i18nKey="notFound.errorCode"
+          components={{ code: <span className="not-found-code" /> }}
+        />
       </p>
 
       {/* Page-level heading. Single <h1> on this page; the ErrorState panel

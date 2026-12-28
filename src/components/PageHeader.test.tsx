@@ -38,11 +38,7 @@ describe('PageHeader', () => {
 
   test('slots are independent: badge only renders badge wrapper; action wrapper is absent', () => {
     const { unmount } = render(
-      <PageHeader
-        title="Reports"
-        description="Your reports"
-        badge={<span>New</span>}
-      />
+      <PageHeader title="Reports" description="Your reports" badge={<span>New</span>} />
     )
 
     const root = screen.getByRole('banner')

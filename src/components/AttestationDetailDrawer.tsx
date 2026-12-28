@@ -178,7 +178,13 @@ export default function AttestationDetailDrawer({
             {item.evidenceHash && (
               <DetailRow
                 label="Evidence SHA-256"
-                valueNode={<CopyableHash hash={item.evidenceHash} truncate={false} showExplorerLink={false} />}
+                valueNode={
+                  <CopyableHash
+                    hash={item.evidenceHash}
+                    truncate={false}
+                    showExplorerLink={false}
+                  />
+                }
               />
             )}
             <DetailRow
@@ -217,7 +223,9 @@ interface DetailRowProps {
 
 function DetailRow({ label, value, valueNode, multiline }: DetailRowProps) {
   return (
-    <div className={`attestationDrawer__row${multiline ? ' attestationDrawer__row--multiline' : ''}`}>
+    <div
+      className={`attestationDrawer__row${multiline ? ' attestationDrawer__row--multiline' : ''}`}
+    >
       <span className="attestationDrawer__rowLabel">{label}</span>
       {valueNode ? (
         <span className="attestationDrawer__rowValue">{valueNode}</span>

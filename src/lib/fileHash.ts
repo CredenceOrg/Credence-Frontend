@@ -28,10 +28,7 @@ async function blobToArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
   })
 }
 
-function createFallbackBlobStream(
-  file: Blob,
-  chunkSize: number
-): ReadableStream<Uint8Array> {
+function createFallbackBlobStream(file: Blob, chunkSize: number): ReadableStream<Uint8Array> {
   let offset = 0
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -75,9 +72,7 @@ export async function hashFile(file: Blob, options: HashFileOptions = {}): Promi
   const digest = await cryptoApi.subtle.digest('SHA-256', buffer)
   throwIfAborted(options.signal)
 
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, '0')
-  ).join('')
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 async function collectChunkBuffer(

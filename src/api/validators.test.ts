@@ -246,9 +246,9 @@ describe('validateBondList', () => {
   it('rejects malformed lists and malformed bond rows', () => {
     expect(() => validateBondList(null)).toThrow(ApiResponseShapeError)
     expect(() => validateBondList({ items: 'not-an-array' })).toThrow(ApiResponseShapeError)
-    expect(() => validateBondList({ items: [VALID_BOND, { ...VALID_BOND, amount: 'abc' }] })).toThrow(
-      ApiResponseShapeError
-    )
+    expect(() =>
+      validateBondList({ items: [VALID_BOND, { ...VALID_BOND, amount: 'abc' }] })
+    ).toThrow(ApiResponseShapeError)
     expect(() => validateBondList({ items: [], nextCursor: '' })).toThrow(ApiResponseShapeError)
   })
 })
@@ -315,7 +315,16 @@ describe('validateActivityList', () => {
   it('rejects malformed lists, missing fields, and wrong types', () => {
     expect(() => validateActivityList(null)).toThrow(ApiResponseShapeError)
     expect(() => validateActivityList({ items: 'bad' })).toThrow(ApiResponseShapeError)
-    for (const field of ['id', 'timestamp', 'title', 'description', 'actor', 'statusLabel', 'tone', 'meta'] as const) {
+    for (const field of [
+      'id',
+      'timestamp',
+      'title',
+      'description',
+      'actor',
+      'statusLabel',
+      'tone',
+      'meta',
+    ] as const) {
       const malformed: Record<string, unknown> = { ...VALID_ACTIVITY }
       delete malformed[field]
       expect(() => validateActivityList({ items: [malformed] })).toThrow(ApiResponseShapeError)

@@ -37,7 +37,11 @@ export default function TrustHistoryChart({
 
   if (isLoading) {
     return (
-      <section className="trustHistory" aria-label={t('trustHistoryChart.sectionAriaLabel')} aria-busy="true">
+      <section
+        className="trustHistory"
+        aria-label={t('trustHistoryChart.sectionAriaLabel')}
+        aria-busy="true"
+      >
         <p role="status">{t('trustHistoryChart.loadingStatus')}</p>
       </section>
     )
@@ -98,19 +102,38 @@ export default function TrustHistoryChart({
   const x = (index: number) => PADDING.left + (index / (points.length - 1)) * plotWidth
   const y = (score: number) => PADDING.top + (1 - score / MAX_SCORE) * plotHeight
   const coords = points.map((point, index) => ({ x: x(index), y: y(point.score), point }))
-  const linePath = coords.map((coord, index) => `${index === 0 ? 'M' : 'L'} ${coord.x} ${coord.y}`).join(' ')
+  const linePath = coords
+    .map((coord, index) => `${index === 0 ? 'M' : 'L'} ${coord.x} ${coord.y}`)
+    .join(' ')
 
   const bands = [
-    { name: 'Bronze', min: TIER_THRESHOLDS.bronze.min, max: TIER_THRESHOLDS.bronze.max, className: 'bronze' },
-    { name: 'Silver', min: TIER_THRESHOLDS.silver.min, max: TIER_THRESHOLDS.silver.max, className: 'silver' },
-    { name: 'Gold', min: TIER_THRESHOLDS.gold.min, max: TIER_THRESHOLDS.gold.max, className: 'gold' },
+    {
+      name: 'Bronze',
+      min: TIER_THRESHOLDS.bronze.min,
+      max: TIER_THRESHOLDS.bronze.max,
+      className: 'bronze',
+    },
+    {
+      name: 'Silver',
+      min: TIER_THRESHOLDS.silver.min,
+      max: TIER_THRESHOLDS.silver.max,
+      className: 'silver',
+    },
+    {
+      name: 'Gold',
+      min: TIER_THRESHOLDS.gold.min,
+      max: TIER_THRESHOLDS.gold.max,
+      className: 'gold',
+    },
     { name: 'Platinum', min: TIER_THRESHOLDS.platinum.min, max: 1000, className: 'platinum' },
   ]
 
   return (
     <section className="trustHistory" aria-labelledby={titleId}>
       <div className="trustHistory__header">
-        <h3 id={titleId} className="trustHistory__title">{t('trustHistoryChart.title')}</h3>
+        <h3 id={titleId} className="trustHistory__title">
+          {t('trustHistoryChart.title')}
+        </h3>
         <button
           type="button"
           className="trustHistory__tableToggle"
@@ -148,7 +171,9 @@ export default function TrustHistoryChart({
         {[0, 250, 500, 750, 1000].map((tick) => (
           <g key={tick} className="trustHistory__tick">
             <line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y(tick)} y2={y(tick)} />
-            <text x={PADDING.left - 8} y={y(tick) + 4} textAnchor="end">{tick}</text>
+            <text x={PADDING.left - 8} y={y(tick) + 4} textAnchor="end">
+              {tick}
+            </text>
           </g>
         ))}
         <path
@@ -177,8 +202,18 @@ export default function TrustHistoryChart({
             />
             {activePoint === index && (
               <g className="trustHistory__tooltip" role="tooltip" aria-hidden="true">
-                <rect x={Math.min(WIDTH - 170, Math.max(PADDING.left, cx - 75))} y={Math.max(4, cy - 58)} width="150" height="44" rx="6" />
-                <text x={Math.min(WIDTH - 95, Math.max(PADDING.left + 75, cx))} y={Math.max(26, cy - 36)} textAnchor="middle">
+                <rect
+                  x={Math.min(WIDTH - 170, Math.max(PADDING.left, cx - 75))}
+                  y={Math.max(4, cy - 58)}
+                  width="150"
+                  height="44"
+                  rx="6"
+                />
+                <text
+                  x={Math.min(WIDTH - 95, Math.max(PADDING.left + 75, cx))}
+                  y={Math.max(26, cy - 36)}
+                  textAnchor="middle"
+                >
                   {point.score} · {formatDate(point.recordedAt)}
                 </text>
               </g>

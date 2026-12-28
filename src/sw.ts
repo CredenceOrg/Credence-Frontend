@@ -9,7 +9,7 @@ precacheAndRoute(self.__WB_MANIFEST)
 
 // Cache-First strategy for static assets (js, css, images)
 registerRoute(
-  ({ request }) => 
+  ({ request }) =>
     request.destination === 'style' ||
     request.destination === 'script' ||
     request.destination === 'image',
@@ -37,7 +37,7 @@ export function registerHandlers(scope: ServiceWorkerGlobalScope) {
     scope as ServiceWorkerGlobalScope & {
       addEventListener: (
         type: 'message',
-        listener: (event: { data?: unknown; waitUntil?: (f: Promise<unknown>) => void }) => void,
+        listener: (event: { data?: unknown; waitUntil?: (f: Promise<unknown>) => void }) => void
       ) => void
     }
   ).addEventListener('message', (event) => {
@@ -53,7 +53,7 @@ export function registerHandlers(scope: ServiceWorkerGlobalScope) {
     scope as ServiceWorkerGlobalScope & {
       addEventListener: (
         type: 'activate',
-        listener: (event: Event & { waitUntil: (f: Promise<unknown>) => void }) => void,
+        listener: (event: Event & { waitUntil: (f: Promise<unknown>) => void }) => void
       ) => void
     }
   ).addEventListener('activate', (event) => {
@@ -62,7 +62,8 @@ export function registerHandlers(scope: ServiceWorkerGlobalScope) {
         const request = indexedDB.deleteDatabase('credence-offline-db')
         request.onsuccess = () => resolve()
         request.onerror = () => reject(request.error)
-        request.onblocked = () => reject(new Error('Deleting the offline write database was blocked'))
+        request.onblocked = () =>
+          reject(new Error('Deleting the offline write database was blocked'))
       })
     )
   })

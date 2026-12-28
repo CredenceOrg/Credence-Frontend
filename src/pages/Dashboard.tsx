@@ -214,7 +214,9 @@ export default function Dashboard() {
         <ActionCard title={trustScoreTitle}>
           {trustScoreQuery.isLoading ? (
             <LoadingSkeleton variant="stat-widget" rows={2} />
-          ) : Boolean(trustScoreQuery.error) || trustScore === undefined || trustTier === undefined ? (
+          ) : Boolean(trustScoreQuery.error) ||
+            trustScore === undefined ||
+            trustTier === undefined ? (
             <ErrorState
               title={t('dashboard.widgets.trustScore.errorTitle')}
               message={t('dashboard.widgets.trustScore.errorMessage')}
@@ -303,10 +305,14 @@ export default function Dashboard() {
                       <p className="dashboard__bondAmount">{formatUsdc(Number(bond.amount))}</p>
                       <p className="dashboard__bondMeta">
                         {t('dashboard.unlocks', {
-                          date: bond.maturesAt ? new Date(bond.maturesAt).toLocaleDateString() : '—',
+                          date: bond.maturesAt
+                            ? new Date(bond.maturesAt).toLocaleDateString()
+                            : '—',
                         })}
                       </p>
-                      <p className="dashboard__bondMeta">Unlocks {bond.maturesAt ? formatLocaleDate(bond.maturesAt, 'short') : '—'}</p>
+                      <p className="dashboard__bondMeta">
+                        Unlocks {bond.maturesAt ? formatLocaleDate(bond.maturesAt, 'short') : '—'}
+                      </p>
                     </div>
                     <Badge
                       variant={bond.status}
@@ -370,8 +376,12 @@ export default function Dashboard() {
           <div className="dashboard__shortcutList">
             {shortcuts.map((shortcut) => (
               <Link className="dashboard__shortcut" key={shortcut.to} to={shortcut.to}>
-                <span className="dashboard__shortcutLabel">{t(`dashboard.shortcuts.${shortcut.key}.label`)}</span>
-                <span className="dashboard__shortcutDescription">{t(`dashboard.shortcuts.${shortcut.key}.description`)}</span>
+                <span className="dashboard__shortcutLabel">
+                  {t(`dashboard.shortcuts.${shortcut.key}.label`)}
+                </span>
+                <span className="dashboard__shortcutDescription">
+                  {t(`dashboard.shortcuts.${shortcut.key}.description`)}
+                </span>
               </Link>
             ))}
           </div>
@@ -401,9 +411,7 @@ export default function Dashboard() {
       <header className="dashboard__header">
         <div>
           <h1 className="dashboard__title">{t('dashboard.title')}</h1>
-          <p className="dashboard__description">
-            {t('dashboard.description')}
-          </p>
+          <p className="dashboard__description">{t('dashboard.description')}</p>
         </div>
         {connected && address && (
           <div className="dashboard__wallet" aria-label={t('dashboard.connectedWallet')}>
@@ -459,10 +467,15 @@ export default function Dashboard() {
                   </h2>
                 </div>
                 <span className="dashboard__onboardingProgress" role="status" aria-live="polite">
-                  {t('dashboard.tour.progress', { current: onboardingStep + 1, total: onboardingSteps.length })}
+                  {t('dashboard.tour.progress', {
+                    current: onboardingStep + 1,
+                    total: onboardingSteps.length,
+                  })}
                 </span>
               </div>
-              <p className="dashboard__onboardingDescription">{t(`dashboard.onboarding.${currentOnboardingStep.key}.description`)}</p>
+              <p className="dashboard__onboardingDescription">
+                {t(`dashboard.onboarding.${currentOnboardingStep.key}.description`)}
+              </p>
               <div className="dashboard__onboardingActions">
                 <Button type="button" variant="ghost" onClick={skipOnboarding}>
                   {t('dashboard.tour.skip')}
@@ -493,11 +506,7 @@ export default function Dashboard() {
                 <ErrorBoundary
                   resetKey={address}
                   fallback={(_error, reset) => (
-                    <WidgetCrashFallback
-                      slug={widget.slug}
-                      title={widget.title}
-                      onRetry={reset}
-                    />
+                    <WidgetCrashFallback slug={widget.slug} title={widget.title} onRetry={reset} />
                   )}
                   onError={() => ({ widget: widget.slug })}
                 >
@@ -511,7 +520,6 @@ export default function Dashboard() {
           </div>
         </>
       )}
-
     </div>
   )
 }

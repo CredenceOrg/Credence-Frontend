@@ -78,9 +78,10 @@ export function getNotificationLegacyStorageKey(walletAddress?: string | null): 
 }
 
 export function setActiveNotificationWallet(walletAddress?: string | null): void {
-  const next = typeof walletAddress === 'string' && walletAddress.trim().length > 0
-    ? walletAddress.trim().toUpperCase()
-    : null
+  const next =
+    typeof walletAddress === 'string' && walletAddress.trim().length > 0
+      ? walletAddress.trim().toUpperCase()
+      : null
   if (activeWalletScope === next) return
   activeWalletScope = next
   notifyListeners()
@@ -126,18 +127,20 @@ export function sanitizeNotificationHistory(
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue
     const candidate = entry as Record<string, unknown>
-    const id = typeof candidate.id === 'string' && candidate.id.trim().length > 0
-      ? candidate.id
-      : null
-    const type = typeof candidate.type === 'string' && VALID_SEVERITIES.has(candidate.type)
-      ? (candidate.type as ToastSeverity)
-      : null
-    const message = typeof candidate.message === 'string' && candidate.message.trim().length > 0
-      ? candidate.message.trim()
-      : null
-    const timestamp = typeof candidate.timestamp === 'number' && Number.isFinite(candidate.timestamp)
-      ? candidate.timestamp
-      : null
+    const id =
+      typeof candidate.id === 'string' && candidate.id.trim().length > 0 ? candidate.id : null
+    const type =
+      typeof candidate.type === 'string' && VALID_SEVERITIES.has(candidate.type)
+        ? (candidate.type as ToastSeverity)
+        : null
+    const message =
+      typeof candidate.message === 'string' && candidate.message.trim().length > 0
+        ? candidate.message.trim()
+        : null
+    const timestamp =
+      typeof candidate.timestamp === 'number' && Number.isFinite(candidate.timestamp)
+        ? candidate.timestamp
+        : null
     const read = typeof candidate.read === 'boolean' ? candidate.read : false
 
     if (!id || !type || !message || timestamp === null) continue

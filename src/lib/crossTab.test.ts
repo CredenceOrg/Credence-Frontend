@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  createCrossTabBus,
-  CROSS_TAB_STORAGE_EVENT_KEY,
-  type CrossTabMessage,
-} from './crossTab'
+import { createCrossTabBus, CROSS_TAB_STORAGE_EVENT_KEY, type CrossTabMessage } from './crossTab'
 
 class FakeChannel {
   onmessage: ((event: MessageEvent<CrossTabMessage>) => void) | null = null

@@ -22,7 +22,7 @@ import { purgeSessionStorage, requestServiceWorkerApiCachePurge } from '../lib/s
 import { clearApiQueryCache } from '../hooks/useApiQuery'
 import { getWalletAdapter } from '../lib/wallet/registry'
 import { createCrossTabBus, type CrossTabMessage, type CrossTabMessageType } from '../lib/crossTab'
-import { } from '../lib/freighterClient'
+import {} from '../lib/freighterClient'
 
 export type WalletStateValue = Pick<
   UseWalletState,
@@ -428,20 +428,23 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     }
   }, [addToast, disconnect, t])
 
-  const requestReauth = useCallback((reason?: ReauthReason) => {
-    if (!isReauthRequired()) return Promise.resolve(true)
-    if (pendingReauthRef.current) return pendingReauthRef.current.promise
+  const requestReauth = useCallback(
+    (reason?: ReauthReason) => {
+      if (!isReauthRequired()) return Promise.resolve(true)
+      if (pendingReauthRef.current) return pendingReauthRef.current.promise
 
-    let resolve!: (success: boolean) => void
-    const promise = new Promise<boolean>((yes) => {
-      resolve = yes
-    })
-    pendingReauthRef.current = { promise, resolve }
-    pendingReauthReasonRef.current = reason
-    setReauthReason(reason)
-    dialogControlsRef.current.setReauthPromptOpen(true)
-    return promise
-  }, [isReauthRequired])
+      let resolve!: (success: boolean) => void
+      const promise = new Promise<boolean>((yes) => {
+        resolve = yes
+      })
+      pendingReauthRef.current = { promise, resolve }
+      pendingReauthReasonRef.current = reason
+      setReauthReason(reason)
+      dialogControlsRef.current.setReauthPromptOpen(true)
+      return promise
+    },
+    [isReauthRequired]
+  )
 
   const handleReauthConfirm = useCallback(async () => {
     const success = await reauth()

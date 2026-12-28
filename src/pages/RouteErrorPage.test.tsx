@@ -10,7 +10,8 @@ const mockTranslation = (lng: 'en' | 'es') => {
     'routeError.genericTitle': 'Something went wrong',
     'routeError.genericMessage': 'An unexpected router error occurred. Try again in a moment.',
     'routeError.notFoundTitle': 'Page not found',
-    'routeError.notFoundMessage': 'The page you were looking for could not be found. It may have moved or been renamed.',
+    'routeError.notFoundMessage':
+      'The page you were looking for could not be found. It may have moved or been renamed.',
     'routeError.goHome': 'Go home',
     'routeError.returnToHomePage': 'Return to home page',
     'routeError.routerErrorAriaLabel': 'Router error',
@@ -18,9 +19,11 @@ const mockTranslation = (lng: 'en' | 'es') => {
   }
   const es = {
     'routeError.genericTitle': 'Algo ha ido mal',
-    'routeError.genericMessage': 'Se ha producido un error inesperado del enrutador. Inténtalo de nuevo en un momento.',
+    'routeError.genericMessage':
+      'Se ha producido un error inesperado del enrutador. Inténtalo de nuevo en un momento.',
     'routeError.notFoundTitle': 'Página no encontrada',
-    'routeError.notFoundMessage': 'La página que buscabas no se ha encontrado. Es posible que se haya movido o renombrado.',
+    'routeError.notFoundMessage':
+      'La página que buscabas no se ha encontrado. Es posible que se haya movido o renombrado.',
     'routeError.goHome': 'Ir al inicio',
     'routeError.returnToHomePage': 'Volver a la página de inicio',
     'routeError.routerErrorAriaLabel': 'Error del enrutador',
@@ -167,10 +170,15 @@ describe('RouteErrorPage', () => {
     })
 
     expect(
-      await screen.findByText('Se ha producido un error inesperado del enrutador. Inténtalo de nuevo en un momento.')
+      await screen.findByText(
+        'Se ha producido un error inesperado del enrutador. Inténtalo de nuevo en un momento.'
+      )
     ).toBeInTheDocument()
     expect(screen.getByRole('alert', { name: 'Error del enrutador' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ir al inicio' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a la página de inicio' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Volver a la página de inicio' })).toHaveAttribute(
+      'href',
+      '/'
+    )
   })
 })

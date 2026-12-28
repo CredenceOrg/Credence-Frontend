@@ -48,7 +48,8 @@ function pageParams(path: string): URLSearchParams {
 }
 
 function callsForCursor(cursor: string): number {
-  return apiFetchMock.mock.calls.filter(([path]) => pageParams(path).get('cursor') === cursor).length
+  return apiFetchMock.mock.calls.filter(([path]) => pageParams(path).get('cursor') === cursor)
+    .length
 }
 
 /** First page resolves from every cursor-less call; page 2 is deferred. */

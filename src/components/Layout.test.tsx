@@ -38,7 +38,13 @@ const mockRefetch = vi.fn()
 vi.mock('../hooks/useProductUpdates', () => ({
   useProductUpdates: () => ({
     updates: [
-      { id: '2026-03-01-test', date: '2026-03-01', title: 'Test update', description: 'Desc', tag: 'feature' },
+      {
+        id: '2026-03-01-test',
+        date: '2026-03-01',
+        title: 'Test update',
+        description: 'Desc',
+        tag: 'feature',
+      },
     ],
     unreadCount: 2,
     isLoading: false,
@@ -576,6 +582,3 @@ describe('Layout theme shortcut (T)', () => {
     expect(entry?.keys).toEqual(['T'])
   })
 })
-
-
-

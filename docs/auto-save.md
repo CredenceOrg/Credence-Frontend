@@ -61,7 +61,7 @@ const autoSave = useDebouncedAutoSave({
 
 | Field         | Type                  | Notes                                                                                                          |
 | ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `status`      | `AutoSaveStatus`      | `idle \| pending \| saving \| saved \| offline \| error`.                                                       |
+| `status`      | `AutoSaveStatus`      | `idle \| pending \| saving \| saved \| offline \| error`.                                                      |
 | `lastSavedAt` | `number \| null`      | `Date.now()` timestamp of the most recent successful save. Drives "Saved Ns ago" relative time.                |
 | `error`       | `Error \| null`       | Preserved across renders until the next successful save.                                                       |
 | `isDirty`     | `boolean`             | `true` whenever `value` differs from the value most recently sent.                                             |
@@ -124,14 +124,14 @@ import { AutoSaveIndicator } from '../components/indicators'
 />
 ```
 
-| Prop          | Type                      | Required | Notes                                                                                  |
-| ------------- | ------------------------- | -------- | -------------------------------------------------------------------------------------- |
-| `status`      | `AutoSaveStatus`          | yes      | Drives visual + content.                                                               |
-| `lastSavedAt` | `number \| null`          | yes      | Used to compute the relative-time string while `status === 'saved'`.                   |
+| Prop          | Type                      | Required | Notes                                                                                           |
+| ------------- | ------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `status`      | `AutoSaveStatus`          | yes      | Drives visual + content.                                                                        |
+| `lastSavedAt` | `number \| null`          | yes      | Used to compute the relative-time string while `status === 'saved'`.                            |
 | `labels`      | `AutoSaveIndicatorLabels` | yes      | `{ saving, saved, savedRelative, offline, error, retry }` — i18n-aware, supplied by the caller. |
-| `onRetry`     | `() => void`              | no       | When provided, an inline `<button>` shows next to the error message.                   |
-| `ttlMs`       | `number`                  | no       | Override `AUTO_SAVE_DEFAULTS.PILL_TTL_MS`. Defaults to 6 seconds (6 000 ms).           |
-| `className`   | `string`                  | no       | Appended to the root `className`.                                                      |
+| `onRetry`     | `() => void`              | no       | When provided, an inline `<button>` shows next to the error message.                            |
+| `ttlMs`       | `number`                  | no       | Override `AUTO_SAVE_DEFAULTS.PILL_TTL_MS`. Defaults to 6 seconds (6 000 ms).                    |
+| `className`   | `string`                  | no       | Appended to the root `className`.                                                               |
 
 > **Note on `error`**: this indicator intentionally does NOT take an `error` prop. The
 > caller already has access to the underlying `Error` via `useDebouncedAutoSave().error`

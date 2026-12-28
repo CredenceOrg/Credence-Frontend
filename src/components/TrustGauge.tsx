@@ -159,8 +159,7 @@ export function pointsToNextTier(score: number, tier: TrustTier): number {
   // callers passing values outside the TrustTier union, e.g. from
   // deserialized payloads). Fall back to the tier derived from the
   // normalized score so the result stays deterministic and safe.
-  const safeTier: TrustTier =
-    tier in TIER_INDEX_MAP ? tier : resolveTier(score)
+  const safeTier: TrustTier = tier in TIER_INDEX_MAP ? tier : resolveTier(score)
   const tierIndex = TIER_INDEX_MAP[safeTier]
   if (tierIndex === TIER_ORDER.length - 1) {
     return 0
@@ -295,14 +294,18 @@ export default function TrustGauge({
       {/* Accessible heading and description */}
       <div className="trust-gauge__header">
         <h3 className="trust-gauge__title">{t('trust.gauge.title')}</h3>
-        <p className="trust-gauge__description">
-          {t('trust.gauge.description')}
-        </p>
+        <p className="trust-gauge__description">{t('trust.gauge.description')}</p>
       </div>
 
       {!isPermitted ? (
         <div className="trust-gauge__permission-denied" role="alert">
-          <svg className="trust-gauge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            className="trust-gauge__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
@@ -312,7 +315,13 @@ export default function TrustGauge({
         <>
           {error && (
             <div className="trust-gauge__error-banner" role="alert">
-              <svg className="trust-gauge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="trust-gauge__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -330,7 +339,13 @@ export default function TrustGauge({
 
           {isStale && !error && (
             <div className="trust-gauge__stale-banner" role="status">
-              <svg className="trust-gauge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="trust-gauge__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
@@ -338,13 +353,19 @@ export default function TrustGauge({
             </div>
           )}
 
-          <div className={`trust-gauge__content-wrapper ${isLoading ? 'trust-gauge__content-wrapper--loading' : ''} ${isStale ? 'trust-gauge__content-wrapper--stale' : ''}`}>
+          <div
+            className={`trust-gauge__content-wrapper ${isLoading ? 'trust-gauge__content-wrapper--loading' : ''} ${isStale ? 'trust-gauge__content-wrapper--stale' : ''}`}
+          >
             {isLoading && (
-              <div className="trust-gauge__loading-overlay" role="status" aria-label={t('trust.gauge.loading')}>
+              <div
+                className="trust-gauge__loading-overlay"
+                role="status"
+                aria-label={t('trust.gauge.loading')}
+              >
                 <div className="trust-gauge__spinner" />
               </div>
             )}
-            
+
             {/* Main gauge container */}
             <div
               className="trust-gauge__container"
@@ -359,142 +380,144 @@ export default function TrustGauge({
                 tier: t(`trust.tiers.${resolvedTier}`),
               })}
             >
-        {/* Track background with tier divisions */}
-        <div className="trust-gauge__track">
-          {/* Tier threshold markers and fills */}
-          <div
-            className="trust-gauge__fill trust-gauge__fill--bronze"
-            role="presentation"
-            aria-hidden="true"
-          />
-          <div
-            className="trust-gauge__fill trust-gauge__fill--silver"
-            role="presentation"
-            aria-hidden="true"
-          />
-          <div
-            className="trust-gauge__fill trust-gauge__fill--gold"
-            role="presentation"
-            aria-hidden="true"
-          />
-          <div
-            className="trust-gauge__fill trust-gauge__fill--platinum"
-            role="presentation"
-            aria-hidden="true"
-          />
-
-          {/* Progress indicator - shows actual current progress */}
-          <div
-            className="trust-gauge__progress"
-            style={
-              {
-                '--progress-width': `${percentage}%`,
-                ...(reducedMotionTransition ? { transition: reducedMotionTransition } : {}),
-              } as React.CSSProperties & { '--progress-width': string }
-            }
-            role="presentation"
-            aria-hidden="true"
-          />
-
-          {/* Tier threshold markers */}
-          <div className="trust-gauge__markers">
-            {TIER_ORDER.map((tierId, index) => {
-              const markerPercentage = (TIERS[tierId].min / MAX_SCORE) * 100
-              const translatedTier = t(`trust.tiers.${tierId}`)
-              return (
+              {/* Track background with tier divisions */}
+              <div className="trust-gauge__track">
+                {/* Tier threshold markers and fills */}
                 <div
-                  key={tierId}
-                  className={`trust-gauge__marker trust-gauge__marker--${tierId}`}
-                  style={
-                    {
-                      '--marker-position': `${markerPercentage}%`,
-                    } as React.CSSProperties & { '--marker-position': string }
-                  }
-                  title={t('trust.gauge.markerTitle', {
-                    tier: translatedTier,
-                    min: TIERS[tierId].min,
-                    max: TIERS[tierId].max ?? MAX_SCORE,
-                  })}
-                >
-                  {/* Only show label for first marker on mobile, all on desktop */}
-                  {index === 0 && <span className="trust-gauge__marker-label">{translatedTier}</span>}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Current score indicator thumb */}
-          <div
-            className="trust-gauge__thumb"
-            style={
-              {
-                '--thumb-position': `${percentage}%`,
-                ...(reducedMotionTransition ? { transition: reducedMotionTransition } : {}),
-              } as React.CSSProperties & { '--thumb-position': string }
-            }
-            role="presentation"
-            aria-hidden="true"
-          />
-        </div>
-      </div>
-
-      <span className="sr-only" role="status">
-        {scoreAnnouncement}
-      </span>
-
-      {/* Score and tier display */}
-      <div className="trust-gauge__stats">
-        <div className="trust-gauge__score-display">
-          <span className="trust-gauge__score-value">{resolvedScore}</span>
-          <span className="trust-gauge__score-label">/ {MAX_SCORE}</span>
-        </div>
-
-        <div className="trust-gauge__tier-display">
-          <span className="trust-gauge__tier-badge" data-tier={resolvedTier}>
-            {t(`trust.tiers.${resolvedTier}`)}
-          </span>
-        </div>
-
-        <div className="trust-gauge__progress-caption">
-          {isAtMax ? (
-            <span className="trust-gauge__maxed">{t('trust.gauge.maxScoreAchieved')}</span>
-          ) : (
-            <span className="trust-gauge__next-tier">
-              {t('trust.gauge.pointsToNextTier', {
-                count: nextTierPoints,
-                tier: nextTierLabel ? t(`trust.tiers.${nextTierLabel}`) : '',
-              })}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Tier legend/explanation */}
-      <div className="trust-gauge__legend">
-        <p className="trust-gauge__legend-title">{t('trust.gauge.tierRanges')}</p>
-        <ul className="trust-gauge__legend-list">
-          {TIER_ORDER.map((tierId) => {
-            // Show each band's own upper bound (e.g. Bronze: 0–249, Platinum:
-            // 750–1000). Using TIER_CONFIG[tierId].max keeps the legend aligned with
-            // the canonical TIER_THRESHOLDS values: Bronze.max=249, Silver.max=499,
-            // etc., so the displayed upper bound is the last inclusive score in
-            // the band (the next band starts at upper+1).
-            const upper = TIER_CONFIG[tierId].max
-            return (
-              <li key={tierId} className="trust-gauge__legend-item">
-                <span
-                  className="trust-gauge__legend-dot"
-                  style={{ backgroundColor: TIER_CONFIG[tierId].color }}
+                  className="trust-gauge__fill trust-gauge__fill--bronze"
+                  role="presentation"
                   aria-hidden="true"
                 />
-                <span className="trust-gauge__legend-text">
-                  {t(`trust.tiers.${tierId}`)}: {TIER_CONFIG[tierId].min}–{upper}
+                <div
+                  className="trust-gauge__fill trust-gauge__fill--silver"
+                  role="presentation"
+                  aria-hidden="true"
+                />
+                <div
+                  className="trust-gauge__fill trust-gauge__fill--gold"
+                  role="presentation"
+                  aria-hidden="true"
+                />
+                <div
+                  className="trust-gauge__fill trust-gauge__fill--platinum"
+                  role="presentation"
+                  aria-hidden="true"
+                />
+
+                {/* Progress indicator - shows actual current progress */}
+                <div
+                  className="trust-gauge__progress"
+                  style={
+                    {
+                      '--progress-width': `${percentage}%`,
+                      ...(reducedMotionTransition ? { transition: reducedMotionTransition } : {}),
+                    } as React.CSSProperties & { '--progress-width': string }
+                  }
+                  role="presentation"
+                  aria-hidden="true"
+                />
+
+                {/* Tier threshold markers */}
+                <div className="trust-gauge__markers">
+                  {TIER_ORDER.map((tierId, index) => {
+                    const markerPercentage = (TIERS[tierId].min / MAX_SCORE) * 100
+                    const translatedTier = t(`trust.tiers.${tierId}`)
+                    return (
+                      <div
+                        key={tierId}
+                        className={`trust-gauge__marker trust-gauge__marker--${tierId}`}
+                        style={
+                          {
+                            '--marker-position': `${markerPercentage}%`,
+                          } as React.CSSProperties & { '--marker-position': string }
+                        }
+                        title={t('trust.gauge.markerTitle', {
+                          tier: translatedTier,
+                          min: TIERS[tierId].min,
+                          max: TIERS[tierId].max ?? MAX_SCORE,
+                        })}
+                      >
+                        {/* Only show label for first marker on mobile, all on desktop */}
+                        {index === 0 && (
+                          <span className="trust-gauge__marker-label">{translatedTier}</span>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Current score indicator thumb */}
+                <div
+                  className="trust-gauge__thumb"
+                  style={
+                    {
+                      '--thumb-position': `${percentage}%`,
+                      ...(reducedMotionTransition ? { transition: reducedMotionTransition } : {}),
+                    } as React.CSSProperties & { '--thumb-position': string }
+                  }
+                  role="presentation"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+
+            <span className="sr-only" role="status">
+              {scoreAnnouncement}
+            </span>
+
+            {/* Score and tier display */}
+            <div className="trust-gauge__stats">
+              <div className="trust-gauge__score-display">
+                <span className="trust-gauge__score-value">{resolvedScore}</span>
+                <span className="trust-gauge__score-label">/ {MAX_SCORE}</span>
+              </div>
+
+              <div className="trust-gauge__tier-display">
+                <span className="trust-gauge__tier-badge" data-tier={resolvedTier}>
+                  {t(`trust.tiers.${resolvedTier}`)}
                 </span>
-              </li>
-            )
-          })}
-        </ul>
-      </div>
+              </div>
+
+              <div className="trust-gauge__progress-caption">
+                {isAtMax ? (
+                  <span className="trust-gauge__maxed">{t('trust.gauge.maxScoreAchieved')}</span>
+                ) : (
+                  <span className="trust-gauge__next-tier">
+                    {t('trust.gauge.pointsToNextTier', {
+                      count: nextTierPoints,
+                      tier: nextTierLabel ? t(`trust.tiers.${nextTierLabel}`) : '',
+                    })}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Tier legend/explanation */}
+            <div className="trust-gauge__legend">
+              <p className="trust-gauge__legend-title">{t('trust.gauge.tierRanges')}</p>
+              <ul className="trust-gauge__legend-list">
+                {TIER_ORDER.map((tierId) => {
+                  // Show each band's own upper bound (e.g. Bronze: 0–249, Platinum:
+                  // 750–1000). Using TIER_CONFIG[tierId].max keeps the legend aligned with
+                  // the canonical TIER_THRESHOLDS values: Bronze.max=249, Silver.max=499,
+                  // etc., so the displayed upper bound is the last inclusive score in
+                  // the band (the next band starts at upper+1).
+                  const upper = TIER_CONFIG[tierId].max
+                  return (
+                    <li key={tierId} className="trust-gauge__legend-item">
+                      <span
+                        className="trust-gauge__legend-dot"
+                        style={{ backgroundColor: TIER_CONFIG[tierId].color }}
+                        aria-hidden="true"
+                      />
+                      <span className="trust-gauge__legend-text">
+                        {t(`trust.tiers.${tierId}`)}: {TIER_CONFIG[tierId].min}–{upper}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           </div>
         </>
       )}

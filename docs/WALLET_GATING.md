@@ -6,24 +6,24 @@ Credence uses a centralized layout route guard (`RequireWallet`) to protect wall
 
 ### Public Routes (Open)
 
-| Route | Page | Notes |
-| --- | --- | --- |
-| `/` | Home | Landing page |
-| `/trust` | Trust Score | Public trust score lookup |
-| `/trust/summary` | Trust Summary | Public trust score summary |
-| `/signin` | Sign In | Wallet connection entry point |
+| Route            | Page          | Notes                         |
+| ---------------- | ------------- | ----------------------------- |
+| `/`              | Home          | Landing page                  |
+| `/trust`         | Trust Score   | Public trust score lookup     |
+| `/trust/summary` | Trust Summary | Public trust score summary    |
+| `/signin`        | Sign In       | Wallet connection entry point |
 
 ### Private Routes (Wallet-Gated via `RequireWallet`)
 
-| Route | Page |
-| --- | --- |
-| `/dashboard` | Dashboard |
-| `/bond` | Bond overview |
-| `/bond/new` | Create bond flow |
-| `/bond/:id` | Bond detail |
-| `/attestations` | Attestations |
-| `/transactions` | Transactions |
-| `/settings` | Settings |
+| Route           | Page             |
+| --------------- | ---------------- |
+| `/dashboard`    | Dashboard        |
+| `/bond`         | Bond overview    |
+| `/bond/new`     | Create bond flow |
+| `/bond/:id`     | Bond detail      |
+| `/attestations` | Attestations     |
+| `/transactions` | Transactions     |
+| `/settings`     | Settings         |
 
 Page-level gating (`ConnectGate`, banners, etc.) on intentionally readable pages is preserved.
 

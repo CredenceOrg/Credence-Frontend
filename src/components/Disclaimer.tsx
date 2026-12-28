@@ -69,9 +69,7 @@ export default function Disclaimer({
             {t('disclaimer.fullTerms')}
           </span>
         ) : (
-          <a href={termsHref}>
-            {t('disclaimer.fullTerms')}
-          </a>
+          <a href={termsHref}>{t('disclaimer.fullTerms')}</a>
         )}
         {learnMoreHref && (
           <>

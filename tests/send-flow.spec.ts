@@ -24,7 +24,9 @@ test.describe('send flow (bond creation)', () => {
 
     // Connect wallet
     await page.locator('.createBondFlow__connectButton').click()
-    await expect(page.getByText(`Available: ${Number(5000).toLocaleString('en-US')} USDC`)).toBeVisible()
+    await expect(
+      page.getByText(`Available: ${Number(5000).toLocaleString('en-US')} USDC`)
+    ).toBeVisible()
 
     // Enter amount via the 90 USDC preset chip
     await page.getByRole('button', { name: 'Set amount to 90 USDC' }).click()
@@ -56,7 +58,9 @@ test.describe('send flow (bond creation)', () => {
     await page.waitForLoadState('networkidle')
 
     await page.locator('.createBondFlow__connectButton').click()
-    await expect(page.getByText(`Available: ${Number(5000).toLocaleString('en-US')} USDC`)).toBeVisible()
+    await expect(
+      page.getByText(`Available: ${Number(5000).toLocaleString('en-US')} USDC`)
+    ).toBeVisible()
 
     await page.getByRole('button', { name: 'Next' }).click()
 

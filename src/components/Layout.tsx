@@ -42,7 +42,7 @@ export default function Layout() {
   const location = useLocation()
   const { isConnected } = useWallet()
   const { needRefresh, isUpdateDeferred, updateError, applyUpdate } = usePwaUpdate()
-  
+
   const themeNames = {
     light: t('layout.themes.light'),
     dark: t('layout.themes.dark'),
@@ -214,9 +214,7 @@ export default function Layout() {
             dismissible
             onDismiss={dismissInstallPrompt}
           >
-            <p className="appInstallPrompt-copy">
-              {t('layout.installPrompt.message')}
-            </p>
+            <p className="appInstallPrompt-copy">{t('layout.installPrompt.message')}</p>
           </Banner>
         </div>
       )}
@@ -321,7 +319,3 @@ export default function Layout() {
     </div>
   )
 }
-
-
-
-

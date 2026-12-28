@@ -15,8 +15,7 @@ import { subscribeStorageKey } from '../lib/crossTabStore'
 export const ADDRESS_BOOK_UPDATED_EVENT = 'credence:address-book-updated'
 
 export type AddressBookMutationResult =
-  | { ok: true; entry: AddressBookEntry }
-  | { ok: false; error: string }
+  { ok: true; entry: AddressBookEntry } | { ok: false; error: string }
 
 function generateId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -70,9 +69,7 @@ export function useAddressBook() {
             !Array.isArray(parsed) &&
             (parsed as { schemaVersion?: unknown }).schemaVersion === 1
           ) {
-            return coerceAddressBookEntries(
-              (parsed as { entries?: unknown }).entries
-            )
+            return coerceAddressBookEntries((parsed as { entries?: unknown }).entries)
           }
           return null
         } catch {

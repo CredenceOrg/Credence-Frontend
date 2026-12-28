@@ -96,82 +96,76 @@ export default function WhatsNewDialog({
       initialFocusRef={closeButtonRef}
       returnFocusRef={returnFocusRef}
     >
-        <header className="whats-new-dialog__header">
-          <div className="whats-new-dialog__title-container">
-            <h2 id={titleId} className="whats-new-dialog__title">
-              What&rsquo;s New
-            </h2>
-            {unreadCount > 0 && (
-              <span className="whats-new-dialog__unread-badge">{unreadCount} unread</span>
-            )}
-          </div>
-          <Button
-            ref={closeButtonRef}
-            type="button"
-            variant="ghost"
-            className="whats-new-dialog__close"
-            aria-label="Close What's New"
-            onClick={handleClose}
-          >
-            <span aria-hidden="true">&#x2715;</span>
-          </Button>
-        </header>
+      <header className="whats-new-dialog__header">
+        <div className="whats-new-dialog__title-container">
+          <h2 id={titleId} className="whats-new-dialog__title">
+            What&rsquo;s New
+          </h2>
+          {unreadCount > 0 && (
+            <span className="whats-new-dialog__unread-badge">{unreadCount} unread</span>
+          )}
+        </div>
+        <Button
+          ref={closeButtonRef}
+          type="button"
+          variant="ghost"
+          className="whats-new-dialog__close"
+          aria-label="Close What's New"
+          onClick={handleClose}
+        >
+          <span aria-hidden="true">&#x2715;</span>
+        </Button>
+      </header>
 
-        {isLoading && updates.length === 0 ? (
-          <div className="whats-new-dialog__loading" role="status" aria-live="polite">
-            <div className="whats-new-dialog__spinner" />
-            <p>{t('whatsNew.loading')}</p>
-          </div>
-        ) : error && updates.length === 0 ? (
-          <div className="whats-new-dialog__error" role="alert">
-            <p>{t('whatsNew.loadError')}</p>
-            <Button type="button" variant="secondary" onClick={refetch}>
-              {t('whatsNew.retry')}
-            </Button>
-          </div>
-        ) : (
-          <VirtualizedList
-            className="whats-new-dialog__list"
-            role="list"
-            ariaLabel="Recent product updates"
-            items={updates}
-            itemHeight={118}
-            containerHeight={420}
-            getItemKey={(update, index) => `${update.id}-${index}`}
-            renderItem={(update) => (
-              <li className="whats-new-dialog__item">
-                <div className="whats-new-dialog__item-meta">
-                  <span
-                    className={`whats-new-dialog__tag whats-new-dialog__tag--${update.tag}`}
-                    aria-label={TAG_LABELS[update.tag] ?? update.tag}
-                  >
-                    {TAG_LABELS[update.tag] ?? update.tag}
-                  </span>
-                  <time className="whats-new-dialog__date" dateTime={update.date}>
-                    {formatDate(update.date, locale)}
-                  </time>
-                </div>
-                <p className="whats-new-dialog__item-title">{update.title}</p>
-                <p className="whats-new-dialog__item-description">{update.description}</p>
-              </li>
-            )}
-          />
-        )}
-
-        <footer className="whats-new-dialog__footer">
-          <Button type="button" variant="secondary" onClick={handleClose}>
-            {t('common.close')}
+      {isLoading && updates.length === 0 ? (
+        <div className="whats-new-dialog__loading" role="status" aria-live="polite">
+          <div className="whats-new-dialog__spinner" />
+          <p>{t('whatsNew.loading')}</p>
+        </div>
+      ) : error && updates.length === 0 ? (
+        <div className="whats-new-dialog__error" role="alert">
+          <p>{t('whatsNew.loadError')}</p>
+          <Button type="button" variant="secondary" onClick={refetch}>
+            {t('whatsNew.retry')}
           </Button>
-        </footer>
+        </div>
+      ) : (
+        <VirtualizedList
+          className="whats-new-dialog__list"
+          role="list"
+          ariaLabel="Recent product updates"
+          items={updates}
+          itemHeight={118}
+          containerHeight={420}
+          getItemKey={(update, index) => `${update.id}-${index}`}
+          renderItem={(update) => (
+            <li className="whats-new-dialog__item">
+              <div className="whats-new-dialog__item-meta">
+                <span
+                  className={`whats-new-dialog__tag whats-new-dialog__tag--${update.tag}`}
+                  aria-label={TAG_LABELS[update.tag] ?? update.tag}
+                >
+                  {TAG_LABELS[update.tag] ?? update.tag}
+                </span>
+                <time className="whats-new-dialog__date" dateTime={update.date}>
+                  {formatDate(update.date, locale)}
+                </time>
+              </div>
+              <p className="whats-new-dialog__item-title">{update.title}</p>
+              <p className="whats-new-dialog__item-description">{update.description}</p>
+            </li>
+          )}
+        />
+      )}
+
+      <footer className="whats-new-dialog__footer">
+        <Button type="button" variant="secondary" onClick={handleClose}>
+          {t('common.close')}
+        </Button>
+      </footer>
     </Modal>
   )
 }
 
 /** Alias export for ChangelogDrawer to provide descriptive component name. */
 export const ChangelogDrawer = WhatsNewDialog
-
-
-
-
-
-

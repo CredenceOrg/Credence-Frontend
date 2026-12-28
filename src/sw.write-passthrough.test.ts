@@ -79,7 +79,10 @@ describe('service worker API cache purge', () => {
   it('deletes api-cache on PURGE_API_CACHE and waits for it', async () => {
     await register()
     let pending: Promise<unknown> | undefined
-    handlers.message({ data: { type: 'PURGE_API_CACHE' }, waitUntil: (p: Promise<unknown>) => (pending = p) })
+    handlers.message({
+      data: { type: 'PURGE_API_CACHE' },
+      waitUntil: (p: Promise<unknown>) => (pending = p),
+    })
     expect(cachesDelete).toHaveBeenCalledWith('api-cache')
     expect(pending).toBeDefined()
     await pending

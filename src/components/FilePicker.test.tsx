@@ -309,9 +309,7 @@ describe('FilePicker', () => {
       const input = screen.getByTestId('file-picker-input') as HTMLInputElement
       fireEvent.change(input, { target: { files: [file] } })
 
-      expect(onValidationError).toHaveBeenCalledWith(
-        'File exceeds the maximum size of 500 B.'
-      )
+      expect(onValidationError).toHaveBeenCalledWith('File exceeds the maximum size of 500 B.')
     })
   })
 

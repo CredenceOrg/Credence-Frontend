@@ -91,12 +91,12 @@ function inspectOpeningElement(
   return [
     ...violations,
     ...directTargets
-    .filter(({ value }) => value === '_blank')
-    .map(({ position, value }) => ({
-      file,
-      line: sourceFile.getLineAndCharacterOfPosition(position).line + 1,
-      target: value,
-    })),
+      .filter(({ value }) => value === '_blank')
+      .map(({ position, value }) => ({
+        file,
+        line: sourceFile.getLineAndCharacterOfPosition(position).line + 1,
+        target: value,
+      })),
   ]
 }
 

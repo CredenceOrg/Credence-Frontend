@@ -72,13 +72,19 @@ test.describe('dashboard page', () => {
 
     // Trust score lookup is triggered via the widget retry/refresh action
     const trustWidget = page.locator('.dashboard__widget').filter({ hasText: 'Trust Score' })
-    await trustWidget.getByRole('button', { name: /Refresh trust score|Try again/i }).first().click()
+    await trustWidget
+      .getByRole('button', { name: /Refresh trust score|Try again/i })
+      .first()
+      .click()
     await expect(page.locator('#dashboard-trust-gauge .trust-gauge__score-value')).toHaveText('840')
     await expect(page.locator('#dashboard-trust-gauge')).toHaveAttribute('data-score', '840')
 
     // Recent activity lookup
     const activityWidget = page.locator('.dashboard__widget').filter({ hasText: 'Recent Activity' })
-    await activityWidget.getByRole('button', { name: /Refresh recent activity|Try again/i }).first().click()
+    await activityWidget
+      .getByRole('button', { name: /Refresh recent activity|Try again/i })
+      .first()
+      .click()
     await expect(page.getByText('Bond created')).toBeVisible()
     await expect(page.getByText('Locked 1,250 USDC into a reputation bond.')).toBeVisible()
   })
@@ -96,7 +102,10 @@ test.describe('dashboard page', () => {
     await expect(page.getByRole('heading', { name: 'No active bonds' })).toBeVisible()
 
     const activityWidget = page.locator('.dashboard__widget').filter({ hasText: 'Recent Activity' })
-    await activityWidget.getByRole('button', { name: /Refresh recent activity|Try again/i }).first().click()
+    await activityWidget
+      .getByRole('button', { name: /Refresh recent activity|Try again/i })
+      .first()
+      .click()
     await expect(page.getByRole('heading', { name: 'No activity yet' })).toBeVisible()
   })
 
@@ -147,12 +156,18 @@ test.describe('dashboard page', () => {
 
     // Trust Score fails on refresh
     const trustWidget = page.locator('.dashboard__widget').filter({ hasText: 'Trust Score' })
-    await trustWidget.getByRole('button', { name: /Refresh trust score|Try again/i }).first().click()
+    await trustWidget
+      .getByRole('button', { name: /Refresh trust score|Try again/i })
+      .first()
+      .click()
     await expect(trustWidget.getByText('Unable to load trust score')).toBeVisible()
 
     // Activity fails on refresh
     const activityWidget = page.locator('.dashboard__widget').filter({ hasText: 'Recent Activity' })
-    await activityWidget.getByRole('button', { name: /Refresh recent activity|Try again/i }).first().click()
+    await activityWidget
+      .getByRole('button', { name: /Refresh recent activity|Try again/i })
+      .first()
+      .click()
     await expect(activityWidget.getByText('Unable to load activity')).toBeVisible()
 
     // Clear overrides and retry all three widgets

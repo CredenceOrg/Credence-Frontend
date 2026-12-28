@@ -9,7 +9,7 @@ test.describe('prefers-reduced-motion', () => {
     const baseDuration = await page.evaluate(() =>
       getComputedStyle(document.documentElement)
         .getPropertyValue('--credence-motion-duration-base')
-        .trim(),
+        .trim()
     )
     expect(baseDuration).toBe('0ms')
   })
@@ -21,7 +21,7 @@ test.describe('prefers-reduced-motion', () => {
     const baseDuration = await page.evaluate(() =>
       getComputedStyle(document.documentElement)
         .getPropertyValue('--credence-motion-duration-base')
-        .trim(),
+        .trim()
     )
     expect(baseDuration).toBe('250ms')
   })

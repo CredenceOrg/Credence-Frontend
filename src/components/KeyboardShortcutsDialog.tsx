@@ -124,26 +124,27 @@ export default function KeyboardShortcutsDialog({
       initialFocusRef={closeButtonRef}
       returnFocusRef={returnFocusRef}
     >
-        <header className="shortcuts-dialog__header">
-          <h2 id={titleId} className="shortcuts-dialog__title">
-            Keyboard Shortcuts
-          </h2>
-          <Button
-            ref={closeButtonRef}
-            type="button"
-            variant="ghost"
-            className="shortcuts-dialog__close"
-            aria-label="Close keyboard shortcuts"
-            onClick={handleClose}
-          >
-            {/* × character */}
-            <span aria-hidden="true">&#x2715;</span>
-            <span className="sr-only">Close keyboard shortcuts</span>
-          </Button>
-        </header>
+      <header className="shortcuts-dialog__header">
+        <h2 id={titleId} className="shortcuts-dialog__title">
+          Keyboard Shortcuts
+        </h2>
+        <Button
+          ref={closeButtonRef}
+          type="button"
+          variant="ghost"
+          className="shortcuts-dialog__close"
+          aria-label="Close keyboard shortcuts"
+          onClick={handleClose}
+        >
+          {/* × character */}
+          <span aria-hidden="true">&#x2715;</span>
+          <span className="sr-only">Close keyboard shortcuts</span>
+        </Button>
+      </header>
 
-        <div id={descId} className="shortcuts-dialog__body">
-          {hasShortcuts ? Array.from(grouped.entries()).map(([group, shortcuts]) => (
+      <div id={descId} className="shortcuts-dialog__body">
+        {hasShortcuts ? (
+          Array.from(grouped.entries()).map(([group, shortcuts]) => (
             <section key={group} className="shortcuts-dialog__group">
               <h3 className="shortcuts-dialog__group-heading">{group}</h3>
               <ul className="shortcuts-dialog__list">
@@ -166,18 +167,19 @@ export default function KeyboardShortcutsDialog({
                 ))}
               </ul>
             </section>
-          )) : (
-            <p className="shortcuts-dialog__empty" role="status">
-              No keyboard shortcuts are available.
-            </p>
-          )}
-        </div>
+          ))
+        ) : (
+          <p className="shortcuts-dialog__empty" role="status">
+            No keyboard shortcuts are available.
+          </p>
+        )}
+      </div>
 
-        <footer className="shortcuts-dialog__footer">
-          <Button type="button" variant="secondary" onClick={handleClose}>
-            Close
-          </Button>
-        </footer>
+      <footer className="shortcuts-dialog__footer">
+        <Button type="button" variant="secondary" onClick={handleClose}>
+          Close
+        </Button>
+      </footer>
     </Modal>
   )
 }

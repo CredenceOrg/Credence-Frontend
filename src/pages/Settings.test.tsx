@@ -105,7 +105,12 @@ function settingsFixture(overrides: Partial<ReturnType<typeof mockUseSettings>> 
 
 beforeEach(() => {
   mockUseSettings.mockReturnValue(settingsFixture())
-  mockUseWallet.mockReturnValue({ address: '', isConnected: false, connected: false, network: null })
+  mockUseWallet.mockReturnValue({
+    address: '',
+    isConnected: false,
+    connected: false,
+    network: null,
+  })
   mockReadPendingTransactions.mockReturnValue([])
   addToastMock.mockReset()
 })
@@ -322,8 +327,7 @@ describe('Settings — unsaved-changes guard', () => {
       await act(async () => {})
 
       const handler = addListenerSpy.mock.calls.find(([event]) => event === 'beforeunload')?.[1] as
-        | ((e: Event) => void)
-        | undefined
+        ((e: Event) => void) | undefined
       expect(handler).toBeDefined()
 
       const event = new Event('beforeunload', { cancelable: true })

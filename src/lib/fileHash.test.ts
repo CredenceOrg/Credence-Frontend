@@ -28,7 +28,9 @@ describe('hashFile', () => {
     const controller = new AbortController()
     controller.abort()
 
-    await expect(hashFile(new Blob(['hello']), { signal: controller.signal })).rejects.toMatchObject({
+    await expect(
+      hashFile(new Blob(['hello']), { signal: controller.signal })
+    ).rejects.toMatchObject({
       name: 'AbortError',
     })
   })

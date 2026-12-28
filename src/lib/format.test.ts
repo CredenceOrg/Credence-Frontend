@@ -610,7 +610,10 @@ describe('Intl formatter caching', () => {
 
     // Fill 100 more distinct option combinations to evict the first entry
     for (let i = 1; i <= 100; i += 1) {
-      formatNumber(1, 'en-US', { minimumIntegerDigits: (i % 21) + 1, maximumFractionDigits: i % 20 })
+      formatNumber(1, 'en-US', {
+        minimumIntegerDigits: (i % 21) + 1,
+        maximumFractionDigits: i % 20,
+      })
     }
 
     const callsBeforeRequery = spy.mock.calls.length

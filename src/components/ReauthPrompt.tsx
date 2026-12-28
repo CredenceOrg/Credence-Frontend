@@ -62,47 +62,43 @@ export default function ReauthPrompt({
       returnFocusRef={returnFocusRef}
       busy={isSubmitting}
     >
-        <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
-          {t(`session.reauth.${ns}.announcement`)}
-        </div>
+      <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
+        {t(`session.reauth.${ns}.announcement`)}
+      </div>
 
-        <header className="confirm-dialog__header">
-          <h2 id={titleId} className="confirm-dialog__title">
-            {t(`session.reauth.${ns}.title`)}
-          </h2>
-          <p className="confirm-dialog__subtitle">
-            {t(`session.reauth.${ns}.subtitle`)}
-          </p>
-        </header>
+      <header className="confirm-dialog__header">
+        <h2 id={titleId} className="confirm-dialog__title">
+          {t(`session.reauth.${ns}.title`)}
+        </h2>
+        <p className="confirm-dialog__subtitle">{t(`session.reauth.${ns}.subtitle`)}</p>
+      </header>
 
-        <div id={descId} className="confirm-dialog__body">
-          <div className="confirm-dialog__description">
-            {t(`session.reauth.${ns}.description`)}
-          </div>
-        </div>
+      <div id={descId} className="confirm-dialog__body">
+        <div className="confirm-dialog__description">{t(`session.reauth.${ns}.description`)}</div>
+      </div>
 
-        <footer className="confirm-dialog__footer">
-          <Button
-            ref={cancelRef}
-            type="button"
-            variant="secondary"
-            onClick={handleCancel}
-            disabled={isSubmitting}
-          >
-            {t('session.reauth.cancel')}
-          </Button>
-          <Button
-            ref={confirmRef}
-            type="button"
-            variant="primary"
-            disabled={isSubmitting}
-            isLoading={isSubmitting}
-            onClick={handleConfirm}
-            aria-disabled={isSubmitting}
-          >
-            {t('session.reauth.confirm')}
-          </Button>
-        </footer>
+      <footer className="confirm-dialog__footer">
+        <Button
+          ref={cancelRef}
+          type="button"
+          variant="secondary"
+          onClick={handleCancel}
+          disabled={isSubmitting}
+        >
+          {t('session.reauth.cancel')}
+        </Button>
+        <Button
+          ref={confirmRef}
+          type="button"
+          variant="primary"
+          disabled={isSubmitting}
+          isLoading={isSubmitting}
+          onClick={handleConfirm}
+          aria-disabled={isSubmitting}
+        >
+          {t('session.reauth.confirm')}
+        </Button>
+      </footer>
     </Modal>
   )
 }

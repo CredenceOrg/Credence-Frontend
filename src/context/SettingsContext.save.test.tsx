@@ -11,12 +11,7 @@ import {
 import { SETTINGS_EVENTS } from '../events/schema'
 import { updateSettings } from '../api/settings'
 import { getIdentityEpoch } from '../lib/identityEpoch'
-import {
-  clearOutbox,
-  enqueueSettingsPatch,
-  flushOutbox,
-  readOutbox,
-} from '../lib/offlineOutbox'
+import { clearOutbox, enqueueSettingsPatch, flushOutbox, readOutbox } from '../lib/offlineOutbox'
 
 vi.mock('../api/settings', () => ({
   updateSettings: vi.fn(),

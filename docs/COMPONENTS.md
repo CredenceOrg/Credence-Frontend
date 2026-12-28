@@ -8,40 +8,40 @@ Related focused docs: [button system](./button-system.md), [notifications](./not
 
 ## Styling ownership snapshot
 
-| Component               | Styling owner                                                                       | Inline-style migration note                                                                                                         |
-| ----------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| BottomNav               | `src/components/navigation/BottomNav.css`                                           | None.                                                                                                                               |
-| Progress                | `src/components/Progress.css`                                                       | `color` prop for colour variants (`primary`, `success`, `warning`, `danger`).                                                       |
-| Button                  | `src/components/Button.css`                                                         | None.                                                                                                                               |
-| Badge                   | `src/components/Badge.css`                                                          | None.                                                                                                                               |
-| Banner                  | `src/components/Banner.css`                                                         | None.                                                                                                                               |
-| Toast / ToastProvider   | `src/components/Toast.css`                                                          | None.                                                                                                                               |
-| ConfirmDialog           | `src/components/ConfirmDialog.css`                                                  | None.                                                                                                                               |
-| AddressInput            | `src/components/AddressInput.css` + `FormField.css`                                 | None.                                                                                                                               |
-| AmountInput             | `src/components/AmountInput.css`                                                    | None.                                                                                                                               |
-| TrustGauge              | `src/components/TrustGauge.css`                                                     | Uses inline CSS custom properties for dynamic progress, marker, thumb, and legend-dot colors; keep scoped until migrated.           |
-| TierLadder              | `src/components/TierLadder.css` + `Badge.css`                                       | None.                                                                                                                               |
-| ActivityTimeline        | `src/components/ActivityTimeline.css` + EmptyState inline styles for empty fallback | Empty fallback inherits `EmptyState` inline styles; migrate with states components.                                                 |
-| VirtualizedList         | `src/components/VirtualizedList.tsx`                                                | Shared helper for large lists; uses the shared threshold in `src/config/virtualizedList.ts` and preserves list semantics.             |
-| FormField               | `src/components/forms/FormField.css`                                                | None.                                                                                                                               |
-| forms/Input             | `src/components/forms/Input.css`                                                    | None.                                                                                                                               |
-| forms/Textarea          | `src/components/forms/Input.css`                                                    | Shares Input.css.                                                                                                                   |
-| controls/Select         | `src/components/controls/controls.css`                                              | None.                                                                                                                               |
-| controls/Toggle         | `src/components/controls/controls.css`                                              | None.                                                                                                                               |
-| states/EmptyState       | Inline styles in `src/components/states/EmptyState.tsx`                             | Owns inline styles and should be migrated to CSS.                                                                                   |
-| states/ErrorState       | Inline styles in `src/components/states/ErrorState.tsx`                             | Owns inline styles and should be migrated to CSS.                                                                                   |
-| states/LoadingSkeleton  | Inline styles in `src/components/states/LoadingSkeleton.tsx`                        | Owns inline styles and should be migrated to CSS.                                                                                   |
-| SessionTimeoutDialog    | Inline styles in `src/components/SessionTimeoutDialog.tsx`                          | Uses `ConfirmDialog` primitive with internal warning styles.                                                                        |
-| ActionCard              | Inline styles in `src/components/ActionCard.tsx`                                    | Owns all inline styles; migrate to a CSS file when a module is added.                                                               |
-| VirtualizedList         | `src/components/VirtualizedList.tsx`                                                | No dedicated CSS file; uses consumer-provided layout and spacing.                                                                   |
-| Disclaimer              | `src/components/Disclaimer.css`                                                     | None.                                                                                                                               |
-| ThemeToggle             | `src/components/ThemeToggle.css`                                                    | None.                                                                                                                               |
-| Kbd                     | `src/components/Kbd.css`                                                            | None.                                                                                                                               |
-| KeyboardShortcutsDialog | `src/components/KeyboardShortcutsDialog.css`                                        | None.                                                                                                                               |
-| AttestationForm         | Delegates to `AddressInput`, `Select`, `FormField`, `Button`                        | No dedicated CSS file; inherits from composing components.                                                                          |
-| CreateBondFlow          | `src/components/CreateBondFlow.css`                                                 | None.                                                                                                                               |
-| ErrorBoundary           | Delegates to `states/ErrorState`                                                    | No dedicated CSS file.                                                                                                              |
-| RepoAvatar              | `src/components/RepoAvatar.css`                                                     | None.                                                                                                                               |
+| Component               | Styling owner                                                                       | Inline-style migration note                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| BottomNav               | `src/components/navigation/BottomNav.css`                                           | None.                                                                                                                     |
+| Progress                | `src/components/Progress.css`                                                       | `color` prop for colour variants (`primary`, `success`, `warning`, `danger`).                                             |
+| Button                  | `src/components/Button.css`                                                         | None.                                                                                                                     |
+| Badge                   | `src/components/Badge.css`                                                          | None.                                                                                                                     |
+| Banner                  | `src/components/Banner.css`                                                         | None.                                                                                                                     |
+| Toast / ToastProvider   | `src/components/Toast.css`                                                          | None.                                                                                                                     |
+| ConfirmDialog           | `src/components/ConfirmDialog.css`                                                  | None.                                                                                                                     |
+| AddressInput            | `src/components/AddressInput.css` + `FormField.css`                                 | None.                                                                                                                     |
+| AmountInput             | `src/components/AmountInput.css`                                                    | None.                                                                                                                     |
+| TrustGauge              | `src/components/TrustGauge.css`                                                     | Uses inline CSS custom properties for dynamic progress, marker, thumb, and legend-dot colors; keep scoped until migrated. |
+| TierLadder              | `src/components/TierLadder.css` + `Badge.css`                                       | None.                                                                                                                     |
+| ActivityTimeline        | `src/components/ActivityTimeline.css` + EmptyState inline styles for empty fallback | Empty fallback inherits `EmptyState` inline styles; migrate with states components.                                       |
+| VirtualizedList         | `src/components/VirtualizedList.tsx`                                                | Shared helper for large lists; uses the shared threshold in `src/config/virtualizedList.ts` and preserves list semantics. |
+| FormField               | `src/components/forms/FormField.css`                                                | None.                                                                                                                     |
+| forms/Input             | `src/components/forms/Input.css`                                                    | None.                                                                                                                     |
+| forms/Textarea          | `src/components/forms/Input.css`                                                    | Shares Input.css.                                                                                                         |
+| controls/Select         | `src/components/controls/controls.css`                                              | None.                                                                                                                     |
+| controls/Toggle         | `src/components/controls/controls.css`                                              | None.                                                                                                                     |
+| states/EmptyState       | Inline styles in `src/components/states/EmptyState.tsx`                             | Owns inline styles and should be migrated to CSS.                                                                         |
+| states/ErrorState       | Inline styles in `src/components/states/ErrorState.tsx`                             | Owns inline styles and should be migrated to CSS.                                                                         |
+| states/LoadingSkeleton  | Inline styles in `src/components/states/LoadingSkeleton.tsx`                        | Owns inline styles and should be migrated to CSS.                                                                         |
+| SessionTimeoutDialog    | Inline styles in `src/components/SessionTimeoutDialog.tsx`                          | Uses `ConfirmDialog` primitive with internal warning styles.                                                              |
+| ActionCard              | Inline styles in `src/components/ActionCard.tsx`                                    | Owns all inline styles; migrate to a CSS file when a module is added.                                                     |
+| VirtualizedList         | `src/components/VirtualizedList.tsx`                                                | No dedicated CSS file; uses consumer-provided layout and spacing.                                                         |
+| Disclaimer              | `src/components/Disclaimer.css`                                                     | None.                                                                                                                     |
+| ThemeToggle             | `src/components/ThemeToggle.css`                                                    | None.                                                                                                                     |
+| Kbd                     | `src/components/Kbd.css`                                                            | None.                                                                                                                     |
+| KeyboardShortcutsDialog | `src/components/KeyboardShortcutsDialog.css`                                        | None.                                                                                                                     |
+| AttestationForm         | Delegates to `AddressInput`, `Select`, `FormField`, `Button`                        | No dedicated CSS file; inherits from composing components.                                                                |
+| CreateBondFlow          | `src/components/CreateBondFlow.css`                                                 | None.                                                                                                                     |
+| ErrorBoundary           | Delegates to `states/ErrorState`                                                    | No dedicated CSS file.                                                                                                    |
+| RepoAvatar              | `src/components/RepoAvatar.css`                                                     | None.                                                                                                                     |
 
 ## Shared vocabularies
 
@@ -84,21 +84,21 @@ Source: [`TrustGauge.tsx`](../src/components/TrustGauge.tsx)
 
 Source: [`src/components/VirtualizedList.tsx`](../src/components/VirtualizedList.tsx).
 
-| Prop              | Type                                           | Default     |
-| ----------------- | ---------------------------------------------- | ----------- |
-| `items`              | `readonly T[]`                                 | Required    |
-| `itemHeight`         | `number`                                       | `64`        |
-| `overscan`           | `number`                                       | `3`         |
-| `renderItem`         | `(item: T, index: number) => ReactNode`        | Required    |
-| `className`          | `string`                                       | `undefined` |
-| `role`               | `string`                                       | `undefined` |
-| `ariaLabel`          | `string`                                       | `undefined` |
-| `emptyMessage`       | `ReactNode`                                    | `undefined` |
-| `getKey`             | `(item: T, index: number) => string \| number` | `undefined` |
-| `getItemKey`         | `(item: T, index: number) => string \| number` | `undefined` |
-| `height`             | `number`                                       | `320`       |
-| `containerHeight`    | `number`                                       | `undefined` |
-| `virtualizeThreshold`| `number`                                       | `1000`      |
+| Prop                  | Type                                           | Default     |
+| --------------------- | ---------------------------------------------- | ----------- |
+| `items`               | `readonly T[]`                                 | Required    |
+| `itemHeight`          | `number`                                       | `64`        |
+| `overscan`            | `number`                                       | `3`         |
+| `renderItem`          | `(item: T, index: number) => ReactNode`        | Required    |
+| `className`           | `string`                                       | `undefined` |
+| `role`                | `string`                                       | `undefined` |
+| `ariaLabel`           | `string`                                       | `undefined` |
+| `emptyMessage`        | `ReactNode`                                    | `undefined` |
+| `getKey`              | `(item: T, index: number) => string \| number` | `undefined` |
+| `getItemKey`          | `(item: T, index: number) => string \| number` | `undefined` |
+| `height`              | `number`                                       | `320`       |
+| `containerHeight`     | `number`                                       | `undefined` |
+| `virtualizeThreshold` | `number`                                       | `1000`      |
 
 The component uses the shared threshold from [`src/config/virtualizedList.ts`](../src/config/virtualizedList.ts) to switch into a windowed render path for large data sets. It preserves the existing DOM structure for shorter lists, supports `containerHeight` for viewport sizing, and keeps rendered content accessible for larger lists.
 

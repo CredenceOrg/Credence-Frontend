@@ -47,11 +47,7 @@ function getItemScore(item: ActionLauncherItem, query: string): number | null {
   return fuzzyScore(haystack, query)
 }
 
-export function sortResults(
-  items: ActionLauncherItem[],
-  query: string,
-  recentOrder: string[]
-) {
+export function sortResults(items: ActionLauncherItem[], query: string, recentOrder: string[]) {
   return [...items].sort((left, right) => {
     const leftScore = getItemScore(left, query) ?? 0
     const rightScore = getItemScore(right, query) ?? 0
@@ -129,10 +125,7 @@ export default function ActionLauncher({
     setRecentLookups(readRecentLookups().slice(0, MAX_RECENT_LOOKUPS))
   }, [open])
 
-  const lookupResults = useMemo(
-    () => resolveQuery(query, { network, t }),
-    [network, query, t]
-  )
+  const lookupResults = useMemo(() => resolveQuery(query, { network, t }), [network, query, t])
 
   const filteredRecentLookups = useMemo(() => {
     const trimmed = query.trim().toLowerCase()
@@ -267,92 +260,90 @@ export default function ActionLauncher({
       returnFocusRef={returnFocusRef}
       zIndex={1100}
     >
-        <header className="action-launcher__header">
-          <div>
-            <h2 id={titleId} className="action-launcher__title">
-              {t('actionLauncher.title')}
-            </h2>
-            <p id={descId} className="action-launcher__description">
-              {t('actionLauncher.description')}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            className="action-launcher__close"
-            aria-label={t('actionLauncher.close')}
-            onClick={onClose}
-          >
-            <span aria-hidden="true">×</span>
-          </Button>
-        </header>
+      <header className="action-launcher__header">
+        <div>
+          <h2 id={titleId} className="action-launcher__title">
+            {t('actionLauncher.title')}
+          </h2>
+          <p id={descId} className="action-launcher__description">
+            {t('actionLauncher.description')}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          className="action-launcher__close"
+          aria-label={t('actionLauncher.close')}
+          onClick={onClose}
+        >
+          <span aria-hidden="true">×</span>
+        </Button>
+      </header>
 
-        <div className="action-launcher__body">
-          <label htmlFor="action-launcher-search" className="sr-only">
-            {t('actionLauncher.searchLabel')}
-          </label>
-          <input
-            ref={inputRef}
-            id="action-launcher-search"
-            type="search"
-            autoComplete="off"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setActiveIndex(0)
-            }}
-            onKeyDown={handleInputKeyDown}
-            placeholder={t('actionLauncher.searchPlaceholder')}
-            className="action-launcher__input"
-          />
+      <div className="action-launcher__body">
+        <label htmlFor="action-launcher-search" className="sr-only">
+          {t('actionLauncher.searchLabel')}
+        </label>
+        <input
+          ref={inputRef}
+          id="action-launcher-search"
+          type="search"
+          autoComplete="off"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setActiveIndex(0)
+          }}
+          onKeyDown={handleInputKeyDown}
+          placeholder={t('actionLauncher.searchPlaceholder')}
+          className="action-launcher__input"
+        />
 
-          <section className="action-launcher__section">
-            {rows.length > 0 ? (
-              <VirtualizedList
-                items={rows}
-                itemHeight={72}
-                height={360}
-                role="listbox"
-                ariaLabel={t('actionLauncher.resultsLabel')}
-                className="action-launcher__list"
-                containerClassName="action-launcher__list-container"
-                getKey={(row) => row.id}
-                renderItem={(row) => {
-                  if (row.type === 'heading') {
-                    return (
-                      <div role="presentation">
-                        <h3 className="action-launcher__section-heading">{row.label}</h3>
-                      </div>
-                    )
-                  }
-                  const isActive = row.selectableIndex === clampedActiveIndex
+        <section className="action-launcher__section">
+          {rows.length > 0 ? (
+            <VirtualizedList
+              items={rows}
+              itemHeight={72}
+              height={360}
+              role="listbox"
+              ariaLabel={t('actionLauncher.resultsLabel')}
+              className="action-launcher__list"
+              containerClassName="action-launcher__list-container"
+              getKey={(row) => row.id}
+              renderItem={(row) => {
+                if (row.type === 'heading') {
                   return (
-                    <div role="option" aria-selected={isActive}>
-                      <button
-                        type="button"
-                        className={`action-launcher__item${isActive ? ' action-launcher__item--active' : ''}`}
-                        onMouseEnter={() => setActiveIndex(row.selectableIndex)}
-                        onClick={() => handleSelect(row.item)}
-                      >
-                        <span className="action-launcher__item-label">{row.item.label}</span>
-                        <span className="action-launcher__item-description">
-                          {row.item.description}
-                        </span>
-                      </button>
+                    <div role="presentation">
+                      <h3 className="action-launcher__section-heading">{row.label}</h3>
                     </div>
                   )
-                }}
-                emptyMessage={
-                  <p className="action-launcher__empty">{t('actionLauncher.noMatchingActions')}</p>
                 }
-              />
-            ) : (
-              <p className="action-launcher__empty">{t('actionLauncher.noMatchingActions')}</p>
-            )}
-          </section>
-        </div>
+                const isActive = row.selectableIndex === clampedActiveIndex
+                return (
+                  <div role="option" aria-selected={isActive}>
+                    <button
+                      type="button"
+                      className={`action-launcher__item${isActive ? ' action-launcher__item--active' : ''}`}
+                      onMouseEnter={() => setActiveIndex(row.selectableIndex)}
+                      onClick={() => handleSelect(row.item)}
+                    >
+                      <span className="action-launcher__item-label">{row.item.label}</span>
+                      <span className="action-launcher__item-description">
+                        {row.item.description}
+                      </span>
+                    </button>
+                  </div>
+                )
+              }}
+              emptyMessage={
+                <p className="action-launcher__empty">{t('actionLauncher.noMatchingActions')}</p>
+              }
+            />
+          ) : (
+            <p className="action-launcher__empty">{t('actionLauncher.noMatchingActions')}</p>
+          )}
+        </section>
+      </div>
     </Modal>
   )
 }
-
-

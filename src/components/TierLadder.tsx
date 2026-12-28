@@ -34,7 +34,10 @@ export type TierValidationError = {
  * Returns an array of errors – empty means the data is safe to use.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tiers record values are dynamically shaped
-function validateTierData(order: TrustTier[], tiers: Record<TrustTier, any>): TierValidationError[] {
+function validateTierData(
+  order: TrustTier[],
+  tiers: Record<TrustTier, any>
+): TierValidationError[] {
   const errors: TierValidationError[] = []
   const seen = new Set<TrustTier>()
 
@@ -197,9 +200,7 @@ export default function TierLadder({ className = '', defaultOpen = false }: Tier
       </button>
 
       <div id={panelId} className="tier-ladder__panel" hidden={!isOpen}>
-        <p className="tier-ladder__intro">
-          {t('trust.ladder.intro')}
-        </p>
+        <p className="tier-ladder__intro">{t('trust.ladder.intro')}</p>
 
         <ol className="tier-ladder__list">
           {ladder.map((tier, index) => (
@@ -213,7 +214,9 @@ export default function TierLadder({ className = '', defaultOpen = false }: Tier
                 <header className="tier-ladder__card-header">
                   <Badge variant={tier.id as BadgeVariant} />
                   <div className="tier-ladder__threshold">
-                    <span className="tier-ladder__threshold-label">{t('trust.ladder.scoreRange')}</span>
+                    <span className="tier-ladder__threshold-label">
+                      {t('trust.ladder.scoreRange')}
+                    </span>
                     <span className="tier-ladder__threshold-value">{formatThreshold(tier)}</span>
                   </div>
                 </header>

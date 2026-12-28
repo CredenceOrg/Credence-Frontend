@@ -183,7 +183,7 @@ describe('TrustScore', () => {
     const user = userEvent.setup()
     mockConnected = true
     mockSearchParams = new URLSearchParams({ address: VALID_ADDRESS })
-    
+
     // Initial state: data is loaded
     mockTrustScoreState = {
       data: {
@@ -222,7 +222,7 @@ describe('TrustScore', () => {
     const user = userEvent.setup()
     mockConnected = true
     mockSearchParams = new URLSearchParams({ address: VALID_ADDRESS })
-    
+
     // Simulate failed state
     mockTrustScoreState = {
       data: null,

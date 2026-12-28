@@ -8,11 +8,7 @@ import {
   useSettingsActions,
   useSettingsState,
 } from './SettingsContext'
-import {
-  WalletProvider,
-  useWalletActions,
-  useWalletStateContext,
-} from './WalletContext'
+import { WalletProvider, useWalletActions, useWalletStateContext } from './WalletContext'
 import { ToastProvider } from '../components/ToastProvider'
 import type { UseWalletState } from '../hooks/useWallet'
 

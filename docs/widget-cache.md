@@ -11,12 +11,12 @@ an optional identity scope (for example the selected network). Because every
 data hook goes through it, opening the Dashboard, moving to Trust Score for
 the same address and coming back makes **one** request within the stale time.
 
-| Hook | Endpoint | Fetches |
-| --- | --- | --- |
-| `useTrustScore(address)` | `GET /trust-score/:address` | on `refetch()` (lookup) |
-| `useActivity(address)` | `GET /activity/:address` | on `refetch()` (lookup) |
+| Hook                       | Endpoint                            | Fetches                                 |
+| -------------------------- | ----------------------------------- | --------------------------------------- |
+| `useTrustScore(address)`   | `GET /trust-score/:address`         | on `refetch()` (lookup)                 |
+| `useActivity(address)`     | `GET /activity/:address`            | on `refetch()` (lookup)                 |
 | `useTrustHistory(address)` | `GET /trust-score/:address/history` | automatically when the address is valid |
-| `useBond(address)` | `GET /bonds/:address` | automatically |
+| `useBond(address)`         | `GET /bonds/:address`               | automatically                           |
 
 Lookup hooks are built on `useApiLookup` (`src/hooks/useApiLookup.ts`): the
 first `refetch()` for a target reads the cache, and a second `refetch()` for

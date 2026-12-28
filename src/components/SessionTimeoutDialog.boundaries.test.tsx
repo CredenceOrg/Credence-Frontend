@@ -203,9 +203,7 @@ describe('SessionTimeoutDialog — one-click with accurate countdown (#1657)', (
         }
       })
 
-      const announcementEl = screen
-        .getByRole('dialog')
-        .querySelector('[aria-live="assertive"]')
+      const announcementEl = screen.getByRole('dialog').querySelector('[aria-live="assertive"]')
       if (announcementEl) {
         observer.observe(announcementEl, { characterData: true, subtree: true })
       }
@@ -401,4 +399,3 @@ describe('SessionTimeoutDialog — one-click with accurate countdown (#1657)', (
     })
   })
 })
-

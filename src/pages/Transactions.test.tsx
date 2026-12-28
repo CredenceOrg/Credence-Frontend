@@ -908,10 +908,7 @@ describe('Transactions page', () => {
       await user.click(screen.getByTestId(TEST_IDS.TX_EXPORT_ALL_BUTTON))
 
       await waitFor(() => {
-        expect(addToastMock).toHaveBeenCalledWith(
-          'error',
-          expect.stringMatching(/rate limit.*5s/i)
-        )
+        expect(addToastMock).toHaveBeenCalledWith('error', expect.stringMatching(/rate limit.*5s/i))
       })
       expect(downloadCsvMock).not.toHaveBeenCalled()
     })

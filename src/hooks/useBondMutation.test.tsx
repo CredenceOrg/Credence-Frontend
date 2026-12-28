@@ -77,12 +77,17 @@ describe('useBondMutation (adapter-agnostic)', () => {
     } as any)
 
     vi.mocked(stellar.buildCreateBondTransactionXdr).mockResolvedValue('UNSIGNED_CREATE_ENVELOPE')
-    vi.mocked(stellar.buildWithdrawBondTransactionXdr).mockResolvedValue('UNSIGNED_WITHDRAW_ENVELOPE')
+    vi.mocked(stellar.buildWithdrawBondTransactionXdr).mockResolvedValue(
+      'UNSIGNED_WITHDRAW_ENVELOPE'
+    )
     vi.mocked(horizon.submitTransaction).mockResolvedValue('REAL_TRANSACTION_HASH')
   })
 
   describe.each(ADAPTER_IDS)('with %s adapter', (adapterId) => {
-    function setup(signResult: any = { ok: true, signedTxXdr: 'SIGNED_ENVELOPE_MOCK' }, opts?: { address?: string | null; network?: any }) {
+    function setup(
+      signResult: any = { ok: true, signedTxXdr: 'SIGNED_ENVELOPE_MOCK' },
+      opts?: { address?: string | null; network?: any }
+    ) {
       const adapter = createWalletAdapterStub({
         id: adapterId,
         address: opts?.address === undefined ? mockAddress : opts.address,
@@ -93,7 +98,7 @@ describe('useBondMutation (adapter-agnostic)', () => {
       vi.mocked(useWallet).mockReturnValue(
         createMockWalletState({
           adapterId,
-          signTransaction: (adapter.signTransaction as any),
+          signTransaction: adapter.signTransaction as any,
         })
       )
       return adapter
@@ -105,18 +110,34 @@ describe('useBondMutation (adapter-agnostic)', () => {
 
       let createResult: any
       await act(async () => {
-        createResult = await result.current.createBond({ amountUsdc: 1000, durationDays: 90, balanceVersion: Date.now() })
+        createResult = await result.current.createBond({
+          amountUsdc: 1000,
+          durationDays: 90,
+          balanceVersion: Date.now(),
+        })
       })
 
       expect(createResult.ok).toBe(true)
       expect(createResult.data.transactionHash).toBe('REAL_TRANSACTION_HASH')
-      expect(stellar.buildCreateBondTransactionXdr).toHaveBeenCalledWith(1000, 90, mockAddress, 'public')
+      expect(stellar.buildCreateBondTransactionXdr).toHaveBeenCalledWith(
+        1000,
+        90,
+        mockAddress,
+        'public'
+      )
       expect((adapter as any).signCalls).toHaveLength(1)
       expect((adapter as any).signCalls[0]).toMatchObject({
         xdr: 'UNSIGNED_CREATE_ENVELOPE',
-        opts: { networkPassphrase: 'Public Global Stellar Network ; September 2015', address: mockAddress },
+        opts: {
+          networkPassphrase: 'Public Global Stellar Network ; September 2015',
+          address: mockAddress,
+        },
       })
-      expect(horizon.submitTransaction).toHaveBeenCalledWith('SIGNED_ENVELOPE_MOCK', 'public', undefined)
+      expect(horizon.submitTransaction).toHaveBeenCalledWith(
+        'SIGNED_ENVELOPE_MOCK',
+        'public',
+        undefined
+      )
     })
 
     it('withdraws bond through active adapter signer', async () => {
@@ -125,12 +146,23 @@ describe('useBondMutation (adapter-agnostic)', () => {
 
       let withdrawResult: any
       await act(async () => {
-        withdrawResult = await result.current.withdrawBond({ bondId: 'bond-123', expectedAmount: 1000, balanceVersion: Date.now() })
+        withdrawResult = await result.current.withdrawBond({
+          bondId: 'bond-123',
+          expectedAmount: 1000,
+          balanceVersion: Date.now(),
+        })
       })
 
       expect(withdrawResult.ok).toBe(true)
-      expect(withdrawResult.data).toMatchObject({ bondId: 'bond-123', transactionHash: 'REAL_TRANSACTION_HASH' })
-      expect(stellar.buildWithdrawBondTransactionXdr).toHaveBeenCalledWith(mockAddress, 'public', 1000)
+      expect(withdrawResult.data).toMatchObject({
+        bondId: 'bond-123',
+        transactionHash: 'REAL_TRANSACTION_HASH',
+      })
+      expect(stellar.buildWithdrawBondTransactionXdr).toHaveBeenCalledWith(
+        mockAddress,
+        'public',
+        1000
+      )
       expect((adapter as any).signCalls[0].xdr).toBe('UNSIGNED_WITHDRAW_ENVELOPE')
     })
 
@@ -138,17 +170,24 @@ describe('useBondMutation (adapter-agnostic)', () => {
       setup({ ok: false, code: 'rejected', message: 'User rejected' })
       const { result } = renderHook(() => useBondMutation())
       let res: any
-      await act(async () => { res = await result.current.createBond({ amountUsdc: 1000, durationDays: 90 }) })
+      await act(async () => {
+        res = await result.current.createBond({ amountUsdc: 1000, durationDays: 90 })
+      })
       expect(res.ok).toBe(false)
       expect(res.code).toBe('cancelled')
       expect(res.retryable).toBe(false)
     })
 
     it('blocks signing when adapter account mismatches session', async () => {
-      const adapter = setup({ ok: true, signedTxXdr: 'SIGNED' }, { address: 'GDIFFERENTXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX' })
+      const adapter = setup(
+        { ok: true, signedTxXdr: 'SIGNED' },
+        { address: 'GDIFFERENTXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX' }
+      )
       const { result } = renderHook(() => useBondMutation())
       let res: any
-      await act(async () => { res = await result.current.createBond({ amountUsdc: 1000, durationDays: 90 }) })
+      await act(async () => {
+        res = await result.current.createBond({ amountUsdc: 1000, durationDays: 90 })
+      })
       expect(res.ok).toBe(false)
       expect(res.code).toBe('rejected')
       expect(res.message).toMatch(/account changed/i)
@@ -159,7 +198,9 @@ describe('useBondMutation (adapter-agnostic)', () => {
       const adapter = setup({ ok: true, signedTxXdr: 'SIGNED' }, { network: 'test' })
       const { result } = renderHook(() => useBondMutation())
       let res: any
-      await act(async () => { res = await result.current.withdrawBond({ bondId: 'bond-1' }) })
+      await act(async () => {
+        res = await result.current.withdrawBond({ bondId: 'bond-1' })
+      })
       expect(res.ok).toBe(false)
       expect(res.code).toBe('network')
       expect(res.message).toMatch(/network changed/i)

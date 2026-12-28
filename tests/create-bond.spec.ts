@@ -63,13 +63,12 @@ test.describe('create bond flow', () => {
     await page.getByRole('checkbox').check()
     await page.getByRole('button', { name: 'Confirm & Create Bond' }).click()
 
-    const successToast = page
-      .getByRole('status')
-      .filter({ hasText: 'Bond created successfully.' })
+    const successToast = page.getByRole('status').filter({ hasText: 'Bond created successfully.' })
     await expect(successToast).toBeVisible()
-    await expect(
-      successToast.getByRole('link', { name: /Stellar Explorer/i })
-    ).toHaveAttribute('href', new RegExp(`/tx/${MOCK_TX_HASH}$`))
+    await expect(successToast.getByRole('link', { name: /Stellar Explorer/i })).toHaveAttribute(
+      'href',
+      new RegExp(`/tx/${MOCK_TX_HASH}$`)
+    )
     await expect(page).toHaveURL(/\/bond$/)
   })
 

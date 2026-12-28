@@ -77,10 +77,7 @@ describe('ErrorBoundary – async render throws (#988)', () => {
 
     // After the async import resolves the component tries to render and throws.
     await waitFor(() => {
-      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute(
-        'data-error-kind',
-        'generic'
-      )
+      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute('data-error-kind', 'generic')
     })
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
     // The Suspense fallback must no longer be visible.
@@ -126,10 +123,7 @@ describe('ErrorBoundary – async render throws (#988)', () => {
 
     // After the micro-task resolves the component re-renders and throws.
     await waitFor(() => {
-      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute(
-        'data-error-kind',
-        'generic'
-      )
+      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute('data-error-kind', 'generic')
     })
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
   })
@@ -250,10 +244,7 @@ describe('ErrorBoundary – async render throws (#988)', () => {
 
     // ── First failure ────────────────────────────────────────────────────────
     await waitFor(() => {
-      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute(
-        'data-error-kind',
-        'generic'
-      )
+      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute('data-error-kind', 'generic')
     })
 
     // ── Reset (second mount will also throw) ─────────────────────────────────
@@ -263,10 +254,7 @@ describe('ErrorBoundary – async render throws (#988)', () => {
 
     // ── Second failure ───────────────────────────────────────────────────────
     await waitFor(() => {
-      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute(
-        'data-error-kind',
-        'generic'
-      )
+      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute('data-error-kind', 'generic')
     })
 
     // componentDidCatch was invoked at least twice (once per caught cycle).
@@ -317,10 +305,7 @@ describe('ErrorBoundary – async render throws (#988)', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute(
-        'data-error-kind',
-        'generic'
-      )
+      expect(screen.getByRole('alert') as HTMLElement).toHaveAttribute('data-error-kind', 'generic')
     })
 
     // The boundary's componentDidCatch calls console.error with the error message.

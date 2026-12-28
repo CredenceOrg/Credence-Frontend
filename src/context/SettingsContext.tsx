@@ -778,9 +778,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <SettingsActionsContext.Provider value={actionsValue}>
-      <SettingsStateContext.Provider value={stateValue}>
-        {children}
-      </SettingsStateContext.Provider>
+      <SettingsStateContext.Provider value={stateValue}>{children}</SettingsStateContext.Provider>
     </SettingsActionsContext.Provider>
   )
 }

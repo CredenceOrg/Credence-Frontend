@@ -116,7 +116,9 @@ test.describe('bond detail page', () => {
 
     await expect(page).toHaveURL(/\/bond$/)
     await expect(
-      page.getByRole('status').filter({ hasText: '20 USDC was slashed per early withdrawal policy.' })
+      page
+        .getByRole('status')
+        .filter({ hasText: '20 USDC was slashed per early withdrawal policy.' })
     ).toBeVisible()
   })
 })

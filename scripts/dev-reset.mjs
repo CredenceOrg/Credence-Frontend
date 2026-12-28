@@ -18,7 +18,7 @@ async function main() {
     console.log('Local storage cleared successfully.')
   } catch (err) {
     console.error(
-      'Failed to clear local storage. Is the dev server running on http://localhost:5173?',
+      'Failed to clear local storage. Is the dev server running on http://localhost:5173?'
     )
     console.error(err.message)
     process.exit(1)

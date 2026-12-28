@@ -303,7 +303,15 @@ export function useBondMutation(): UseBondMutationResult {
         setIsCreating(false)
       }
     },
-    [address, isConnected, network, balance, adapterId, signTransaction, ensureAdapterSessionMatches]
+    [
+      address,
+      isConnected,
+      network,
+      balance,
+      adapterId,
+      signTransaction,
+      ensureAdapterSessionMatches,
+    ]
   )
 
   // ---------------------------------------------------------------------------
@@ -517,9 +525,7 @@ function cancelledMutation(): MutationFailure {
   }
 }
 
-function mapTransactionPreparationFailure(
-  error: unknown
-): MutationFailure {
+function mapTransactionPreparationFailure(error: unknown): MutationFailure {
   if (error instanceof HorizonError) {
     return {
       ok: false,
@@ -577,15 +583,26 @@ async function submitBondTransaction(
   } catch (error) {
     if (signal?.aborted) return cancelledMutation()
     if (error instanceof HorizonError) {
-      const details = (error as any).details as Record<string, unknown> | undefined; const resultCodes = ((details?.result_codes ?? {}) as Record<string, unknown>)
+      const details = (error as any).details as Record<string, unknown> | undefined
+      const resultCodes = (details?.result_codes ?? {}) as Record<string, unknown>
       const txCode = typeof resultCodes.transaction === 'string' ? resultCodes.transaction : ''
       if (txCode === 'tx_bad_seq') {
-        return { ok: false, code: 'conflict', message: 'Transaction sequence is stale. Refresh and retry.', retryable: true }
+        return {
+          ok: false,
+          code: 'conflict',
+          message: 'Transaction sequence is stale. Refresh and retry.',
+          retryable: true,
+        }
       }
       if (txCode === 'tx_insufficient_balance' || txCode === 'tx_insufficient_fee') {
         return { ok: false, code: 'rejected', message: error.message, retryable: false }
       }
-      return { ok: false, code: 'network', message: error.message, retryable: (error as any).status >= 500 || (error as any).status === 429 }
+      return {
+        ok: false,
+        code: 'network',
+        message: error.message,
+        retryable: (error as any).status >= 500 || (error as any).status === 429,
+      }
     }
     return {
       ok: false,

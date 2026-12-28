@@ -281,15 +281,17 @@ describe('useProductUpdates', () => {
   it('falls back to PRODUCT_UPDATES when every feed entry is invalid', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockImplementation(() =>
-        Promise.resolve(
-          jsonResponse([
-            { id: 1, date: '2026-07-01', title: 'Bad', description: 'Bad', tag: 'feature' },
-            { id: 'no-description', date: '2026-07-01', title: 'Bad', tag: 'feature' },
-            'not-an-object',
-          ])
+      vi
+        .fn()
+        .mockImplementation(() =>
+          Promise.resolve(
+            jsonResponse([
+              { id: 1, date: '2026-07-01', title: 'Bad', description: 'Bad', tag: 'feature' },
+              { id: 'no-description', date: '2026-07-01', title: 'Bad', tag: 'feature' },
+              'not-an-object',
+            ])
+          )
         )
-      )
     )
 
     const { result } = renderHook(() => useProductUpdates())

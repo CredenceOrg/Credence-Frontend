@@ -68,7 +68,7 @@ describe('openapi.yaml error response coverage (#1691)', () => {
     expect(
       missing,
       `Operation(s) missing 429/5XX responses in openapi.yaml: ${missing.join(', ')}. ` +
-        'Reference components/responses/TooManyRequests and components/responses/ServerError.',
+        'Reference components/responses/TooManyRequests and components/responses/ServerError.'
     ).toEqual([])
   })
 
@@ -76,13 +76,13 @@ describe('openapi.yaml error response coverage (#1691)', () => {
     const responsesByOperation = loadSpecResponses()
 
     const missing = WALLET_SCOPED_OPERATION_IDS.filter(
-      (operationId) => !responsesByOperation.get(operationId)?.includes('401'),
+      (operationId) => !responsesByOperation.get(operationId)?.includes('401')
     )
 
     expect(
       missing,
       `Wallet-scoped operation(s) missing a 401 response in openapi.yaml: ${missing.join(', ')}. ` +
-        'Reference components/responses/Unauthorized.',
+        'Reference components/responses/Unauthorized.'
     ).toEqual([])
   })
 

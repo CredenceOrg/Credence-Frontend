@@ -1,10 +1,6 @@
 import { explorerUrl } from '../lib/explorerUrl'
 import type { CredenceNetwork } from '../lib/networkLabels'
-import {
-  isValidStellarAddress,
-  sanitizeAddressInput,
-  truncateAddress,
-} from '../lib/stellar'
+import { isValidStellarAddress, sanitizeAddressInput, truncateAddress } from '../lib/stellar'
 
 export type ActionLauncherResolverKind = 'trust-profile' | 'explorer-tx' | 'bond'
 
@@ -17,10 +13,7 @@ export interface ActionLauncherResolvedResult {
   href?: string
 }
 
-export type ActionLauncherTranslate = (
-  key: string,
-  options?: Record<string, unknown>
-) => string
+export type ActionLauncherTranslate = (key: string, options?: Record<string, unknown>) => string
 
 export interface ResolveQueryContext {
   network: CredenceNetwork
@@ -141,12 +134,9 @@ export function resolveQuery(
     results.push({
       id: `lookup-bond-${bondId}`,
       kind: 'bond',
-      label: translateOrFallback(
-        ctx.t,
-        'actionLauncher.lookup.bondLabel',
-        `Open bond #${bondId}`,
-        { id: bondId }
-      ),
+      label: translateOrFallback(ctx.t, 'actionLauncher.lookup.bondLabel', `Open bond #${bondId}`, {
+        id: bondId,
+      }),
       description: translateOrFallback(
         ctx.t,
         'actionLauncher.lookup.bondDescription',

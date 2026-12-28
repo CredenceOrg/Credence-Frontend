@@ -72,7 +72,7 @@ All scripts are defined in `package.json`. Run them from the repo root.
 | `npm run test:coverage` | `vitest run --coverage`              | Tests + per-file coverage report                         |
 | `npm run lint`          | `eslint .`                           | Lint all source files                                    |
 | `npm run check:bundle`  | `node scripts/check-bundle-size.mjs` | Verify gzipped chunk budgets against `dist/`             |
-| `npm run format`        | `prettier --write`                   | Reformat source and docs in-place                        |
+| `npm run format`        | `prettier --write`                   | Reformat source, docs, tests, scripts and root configs   |
 | `npm run format:check`  | `prettier --check`                   | Check formatting without modifying files (CI gate)       |
 
 Run type-checking on its own without bundling:

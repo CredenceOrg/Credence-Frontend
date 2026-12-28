@@ -125,10 +125,8 @@ const SAMPLE_ATTESTATIONS: Attestation[] = [
   },
 ]
 
-const renderInRouter = (
-  ui: ReactElement,
-  options: { initialEntries?: string[] } = {}
-) => render(<MemoryRouter initialEntries={options.initialEntries}>{ui}</MemoryRouter>)
+const renderInRouter = (ui: ReactElement, options: { initialEntries?: string[] } = {}) =>
+  render(<MemoryRouter initialEntries={options.initialEntries}>{ui}</MemoryRouter>)
 
 async function submitAttestation() {
   const user = userEvent.setup()
@@ -171,14 +169,10 @@ describe('Attestations page', () => {
   it('renders the header, form, timeline, and status filter', async () => {
     renderInRouter(<Attestations />)
 
-    expect(
-      screen.getByRole('heading', { name: /^attestations$/i, level: 1 })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^attestations$/i, level: 1 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /submit attestation/i })).toBeInTheDocument()
 
-    expect(
-      await screen.findByRole('list', { name: /recent timeline events/i })
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('list', { name: /recent timeline events/i })).toBeInTheDocument()
 
     const filter = screen.getByRole('combobox', { name: /filter attestations/i })
     expect(filter).toBeInTheDocument()
@@ -277,9 +271,7 @@ describe('Attestations page', () => {
 
     const time = screen.getAllByRole('listitem')[0]!.querySelector('time')
     expect(time).not.toBeNull()
-    expect(time?.getAttribute('dateTime')).toMatch(
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
-    )
+    expect(time?.getAttribute('dateTime')).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
     expect(time?.textContent).not.toContain('T')
   })
 
@@ -352,10 +344,14 @@ describe('Attestations page', () => {
   it('reopens the drawer from ?attestation=<id> deep-link and shows notice for unknown id', async () => {
     renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=att-002'] })
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Signature payload differed from expected checksum for one field.')
+    expect(dialog).toHaveTextContent(
+      'Signature payload differed from expected checksum for one field.'
+    )
 
     cleanup()
-    renderInRouter(<Attestations />, { initialEntries: ['/attestations?attestation=does-not-exist'] })
+    renderInRouter(<Attestations />, {
+      initialEntries: ['/attestations?attestation=does-not-exist'],
+    })
     const notice = await screen.findByText(/does-not-exist/)
     expect(notice).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

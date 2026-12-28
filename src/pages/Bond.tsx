@@ -23,10 +23,7 @@ import { useNetworkMismatch } from '../hooks/useNetworkMismatch'
 import { useBonds } from '../hooks/useBonds'
 import { useBondMutation } from '../hooks/useBondMutation'
 import { useTransactions } from '../hooks/useTransactions'
-import {
-  bondMutationErrorMessage,
-  createPendingBondTransaction,
-} from '../lib/bondTransactions'
+import { bondMutationErrorMessage, createPendingBondTransaction } from '../lib/bondTransactions'
 import {
   applyBondFilters,
   BOND_SORTS,
@@ -105,10 +102,7 @@ function BondRow({ bond, isConnected, onWithdraw, onConnect }: BondRowProps) {
       <div className="bond__rowHeader">
         <div className="bond__amountColumn">
           <span className="bond__amount">{formatUsdc(bond.amountUsdc)}</span>
-          <Badge
-            variant={getBadgeVariant(bond.apiStatus)}
-            label={getStatusLabel(bond.apiStatus)}
-          />
+          <Badge variant={getBadgeVariant(bond.apiStatus)} label={getStatusLabel(bond.apiStatus)} />
         </div>
         <div className="bond__actionRow">
           {hasPenalty && (
@@ -399,9 +393,8 @@ export default function Bond() {
               isLoading={!isConnected && isConnecting}
               aria-controls={txStatusId}
               aria-describedby={
-                [networkMismatch.mismatch ? mismatchBannerId : null]
-                  .filter(Boolean)
-                  .join(' ') || undefined
+                [networkMismatch.mismatch ? mismatchBannerId : null].filter(Boolean).join(' ') ||
+                undefined
               }
               aria-haspopup={!isConnected ? 'dialog' : undefined}
             >

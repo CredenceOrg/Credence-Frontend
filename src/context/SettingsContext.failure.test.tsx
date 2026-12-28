@@ -19,14 +19,16 @@ describe('SettingsContext Failure Boundary', () => {
   })
 
   it('normal load/save flow', () => {
-    const { result } = renderHook(() => useSettings() as LegacySettingsState, { wrapper: SettingsProvider })
+    const { result } = renderHook(() => useSettings() as LegacySettingsState, {
+      wrapper: SettingsProvider,
+    })
     expect(result.current.canPersist).toBe(true)
     expect(result.current.lastError).toBeNull()
 
     act(() => {
       result.current.setThemeMode('dark')
     })
-    
+
     act(() => {
       result.current.saveSettings()
     })
@@ -38,8 +40,10 @@ describe('SettingsContext Failure Boundary', () => {
 
   it('corrupted JSON in storage -> fallback to defaults, lastError set', () => {
     localStorage.setItem(STORAGE_KEY, '{ invalid json')
-    const { result } = renderHook(() => useSettings() as LegacySettingsState, { wrapper: SettingsProvider })
-    
+    const { result } = renderHook(() => useSettings() as LegacySettingsState, {
+      wrapper: SettingsProvider,
+    })
+
     expect(result.current.themeMode).toBe('system') // default
     expect(result.current.lastError).toBeTruthy()
   })
@@ -49,12 +53,14 @@ describe('SettingsContext Failure Boundary', () => {
       throw new Error('QuotaExceededError')
     })
 
-    const { result } = renderHook(() => useSettings() as LegacySettingsState, { wrapper: SettingsProvider })
-    
+    const { result } = renderHook(() => useSettings() as LegacySettingsState, {
+      wrapper: SettingsProvider,
+    })
+
     act(() => {
       result.current.setThemeMode('dark')
     })
-    
+
     act(() => {
       result.current.saveSettings()
     })

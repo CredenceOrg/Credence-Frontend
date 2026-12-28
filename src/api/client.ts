@@ -20,7 +20,7 @@ export interface ApiFetchOptions<T = unknown> extends Omit<RequestInit, 'body'> 
    * validated and serialized exactly at this boundary.
    */
   amountFields?: ApiAmountFields
-/**
+  /**
    * When provided, the request is only dispatched if the active identity
    * epoch matches this value at call time **and** when the response arrives.
    * A mismatch at either point causes the promise to reject with
@@ -41,10 +41,7 @@ export interface ApiFetchOptions<T = unknown> extends Omit<RequestInit, 'body'> 
 }
 
 export type ApiErrorCode =
-  | 'invalid_request_url'
-  | 'network_error'
-  | 'http_error'
-  | 'invalid_response_shape'
+  'invalid_request_url' | 'network_error' | 'http_error' | 'invalid_response_shape'
 
 /**
  * Declaration of decimal amount fields for a request body.
@@ -185,7 +182,12 @@ export class ApiBodyTooLargeError extends ApiError {
   readonly bodySizeBytes: number
 
   constructor(limitBytes: number, payload?: { bodySize: number }) {
-    super(413, `Request body too large (limit ${limitBytes} bytes).`, payload ?? { limitBytes }, 'http_error')
+    super(
+      413,
+      `Request body too large (limit ${limitBytes} bytes).`,
+      payload ?? { limitBytes },
+      'http_error'
+    )
     this.name = 'ApiBodyTooLargeError'
     this.limitBytes = limitBytes
     this.bodySizeBytes = payload?.bodySize ?? 0
@@ -209,11 +211,7 @@ export class ApiResponseShapeError extends ApiError {
   readonly issues: readonly ApiResponseShapeIssue[]
   readonly retryable = true
 
-  constructor(
-    message: string,
-    issues: readonly ApiResponseShapeIssue[] = [],
-    payload?: unknown
-  ) {
+  constructor(message: string, issues: readonly ApiResponseShapeIssue[] = [], payload?: unknown) {
     super(502, message, payload ?? { issues }, 'invalid_response_shape')
     this.name = 'ApiResponseShapeError'
     this.issues = issues
@@ -455,11 +453,16 @@ type PathRejection =
   | 'path must not contain a URL fragment'
 
 function invalidPathError(reason: PathRejection, path: unknown): ApiError {
-  return new ApiError(0, `Invalid API request path: ${reason}`, {
-    code: 'invalid_request_url',
-    reason,
-    path: redactPathForDiagnostics(path),
-  }, 'invalid_request_url')
+  return new ApiError(
+    0,
+    `Invalid API request path: ${reason}`,
+    {
+      code: 'invalid_request_url',
+      reason,
+      path: redactPathForDiagnostics(path),
+    },
+    'invalid_request_url'
+  )
 }
 
 function normalizeApiPath(path: string): string {
@@ -468,9 +471,11 @@ function normalizeApiPath(path: string): string {
   }
   const trimmed = path.trim()
   if (!trimmed) throw invalidPathError('path must not be empty', path)
-  if (trimmed.startsWith('//')) throw invalidPathError('path must be relative, not origin-relative', path)
+  if (trimmed.startsWith('//'))
+    throw invalidPathError('path must be relative, not origin-relative', path)
   if (trimmed.includes('\\')) throw invalidPathError('path must not contain backslashes', path)
-  if (hasControlCharacters(trimmed)) throw invalidPathError('path must not contain control characters', path)
+  if (hasControlCharacters(trimmed))
+    throw invalidPathError('path must not contain control characters', path)
   if (trimmed.includes('#')) throw invalidPathError('path must not contain a URL fragment', path)
   return `/${trimmed.replace(/^\/+/, '')}`
 }
@@ -481,7 +486,9 @@ export function buildUrl(path: string, baseUrl: string = API_BASE_URL): string {
   return `${normalizeBaseUrl(baseUrl)}${normalizeApiPath(path)}`
 }
 
-export function isJsonBody(body: ApiFetchOptions['body']): body is Record<string, unknown> | unknown[] {
+export function isJsonBody(
+  body: ApiFetchOptions['body']
+): body is Record<string, unknown> | unknown[] {
   return (
     Boolean(body) &&
     typeof body === 'object' &&
@@ -526,13 +533,21 @@ function applyAmountFields(
     const hasField = Object.prototype.hasOwnProperty.call(record, field)
     const value = record[field]
     if (!hasField || value === undefined) {
-      throw new ApiAmountError(field, 'MISSING', `Declared amount field "${field}" is missing or undefined.`)
+      throw new ApiAmountError(
+        field,
+        'MISSING',
+        `Declared amount field "${field}" is missing or undefined.`
+      )
     }
     try {
       wireBody[field] = parseAmount(value as string | number | bigint, rules)
     } catch (error) {
       if (error instanceof AmountError) {
-        throw new ApiAmountError(field, error.code, `Invalid amount for field "${field}": ${error.message}`)
+        throw new ApiAmountError(
+          field,
+          error.code,
+          `Invalid amount for field "${field}": ${error.message}`
+        )
       }
       throw error
     }
@@ -589,7 +604,10 @@ export function errorMessage(statusOrErr: number | unknown, payload?: unknown): 
   if (typeof statusOrErr === 'number') {
     const status = statusOrErr
     const sanitize = (raw: string) =>
-      raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').trim().slice(0, _MAX_ERROR_MESSAGE_LENGTH)
+      raw
+        .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+        .trim()
+        .slice(0, _MAX_ERROR_MESSAGE_LENGTH)
     if (payload && typeof payload === 'object') {
       const record = payload as Record<string, unknown>
       for (const key of ['message', 'error'] as const) {
@@ -623,13 +641,22 @@ function requestFingerprint(
       comparableHeaders.push(`${lowerName}:${value}`)
     }
   })
-  return JSON.stringify([url, init.method || 'GET', comparableHeaders.join('\n'), serializedBody ?? null])
+  return JSON.stringify([
+    url,
+    init.method || 'GET',
+    comparableHeaders.join('\n'),
+    serializedBody ?? null,
+  ])
 }
 
 function replayConflict(key: string): ApiError {
-  return new ApiError(409, `Idempotency key has already been used for a different operation: ${key}`, {
-    code: 'idempotency_key_conflict',
-  })
+  return new ApiError(
+    409,
+    `Idempotency key has already been used for a different operation: ${key}`,
+    {
+      code: 'idempotency_key_conflict',
+    }
+  )
 }
 
 interface ApiFetchContext<T> {
@@ -766,7 +793,9 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T> = {}
   const { body, amountFields, headers, validate, ...init } = options
   const wireBody = applyAmountFields(body, amountFields)
   const hasJsonBody = isJsonBody(wireBody)
-  const serializedBody: BodyInit | undefined = hasJsonBody ? JSON.stringify(wireBody) : (wireBody as BodyInit | undefined)
+  const serializedBody: BodyInit | undefined = hasJsonBody
+    ? JSON.stringify(wireBody)
+    : (wireBody as BodyInit | undefined)
 
   if (hasJsonBody) {
     const encoded = new TextEncoder().encode(serializedBody as string)
@@ -787,7 +816,12 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions<T> = {}
       })
     }
 
-    const fingerprint = requestFingerprint(finalUrl, { ...init, method }, serializedBody, requestHeaders)
+    const fingerprint = requestFingerprint(
+      finalUrl,
+      { ...init, method },
+      serializedBody,
+      requestHeaders
+    )
     const existing = replayEntries.get(key)
     if (existing) {
       const expired = Date.now() - existing.createdAt >= REPLAY_TTL_MS

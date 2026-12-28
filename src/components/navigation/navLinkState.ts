@@ -7,5 +7,7 @@ import { PRIVATE_ROUTES } from '../../config/navigation'
  */
 export function isWalletRequired(path: string): boolean {
   const pathname = path.split(/[?#]/)[0]
-  return PRIVATE_ROUTES.some((pattern) => matchPath({ path: pattern, end: true }, pathname) !== null)
+  return PRIVATE_ROUTES.some(
+    (pattern) => matchPath({ path: pattern, end: true }, pathname) !== null
+  )
 }

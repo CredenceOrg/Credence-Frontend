@@ -40,7 +40,10 @@ vi.mock('./ToastProvider', () => ({
 // Minimal ErrorBoundary for testing hook-throw recovery
 // ---------------------------------------------------------------------------
 
-interface EBState { hasError: boolean; message: string }
+interface EBState {
+  hasError: boolean
+  message: string
+}
 
 class TestErrorBoundary extends Component<{ children: ReactNode }, EBState> {
   state: EBState = { hasError: false, message: '' }
@@ -206,13 +209,16 @@ describe('AddressDisplay – very long address (>1000 chars)', () => {
 // ===========================================================================
 
 describe('AddressDisplay – XSS / injection payloads rendered as inert text', () => {
-  it.each(XSS_PAYLOADS)('payload %s is never executed as HTML (no script/img injected)', (payload) => {
-    const { container } = render(<AddressDisplay address={payload} />)
+  it.each(XSS_PAYLOADS)(
+    'payload %s is never executed as HTML (no script/img injected)',
+    (payload) => {
+      const { container } = render(<AddressDisplay address={payload} />)
 
-    // Verify no <script> or executable <img> tags were injected into the DOM
-    expect(container.querySelector('script')).not.toBeInTheDocument()
-    expect(container.querySelector('img[onerror]')).not.toBeInTheDocument()
-  })
+      // Verify no <script> or executable <img> tags were injected into the DOM
+      expect(container.querySelector('script')).not.toBeInTheDocument()
+      expect(container.querySelector('img[onerror]')).not.toBeInTheDocument()
+    }
+  )
 
   it('XSS payload passed to copy is the raw string value, not sanitised away', async () => {
     const xss = XSS_PAYLOADS[0]
@@ -386,10 +392,7 @@ describe('AddressDisplay – rapid and concurrent copy clicks', () => {
 
   it('does not call addToast for a failed copy even when interleaved with successes', async () => {
     // First click succeeds, second fails, third succeeds
-    mockCopy
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true)
+    mockCopy.mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
 
     render(<AddressDisplay address={VALID_ADDR} />)
     const btn = screen.getByRole('button', { name: 'Copy address' })

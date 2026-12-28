@@ -67,8 +67,7 @@ export function createCrossTabBus(
   options: CrossTabBusOptions = {}
 ) {
   const tabId = options.tabId ?? createTabId()
-  const eventTarget =
-    options.eventTarget ?? (typeof window === 'undefined' ? undefined : window)
+  const eventTarget = options.eventTarget ?? (typeof window === 'undefined' ? undefined : window)
   let storage = options.storage
   if (storage === undefined && typeof window !== 'undefined') {
     try {
@@ -102,7 +101,10 @@ export function createCrossTabBus(
 
   return {
     tabId,
-    publish(type: CrossTabMessageType, payload: { correlationId?: string; network?: CredenceNetwork } = {}) {
+    publish(
+      type: CrossTabMessageType,
+      payload: { correlationId?: string; network?: CredenceNetwork } = {}
+    ) {
       const message: CrossTabMessage = {
         version: 1,
         type,

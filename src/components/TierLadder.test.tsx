@@ -183,7 +183,9 @@ describe('formatThreshold — deterministic failure-boundary coverage', () => {
       expect(formatThreshold({ scoreMin: Number.POSITIVE_INFINITY, scoreMax: null })).toBe('1000+')
       expect(formatThreshold({ scoreMin: Number.NEGATIVE_INFINITY, scoreMax: 200 })).toBe('0–200')
       expect(formatThreshold({ scoreMin: 100, scoreMax: NaN })).toBe('100+')
-      expect(formatThreshold({ scoreMin: 100, scoreMax: Number.POSITIVE_INFINITY })).toBe('100–1000')
+      expect(formatThreshold({ scoreMin: 100, scoreMax: Number.POSITIVE_INFINITY })).toBe(
+        '100–1000'
+      )
     })
 
     it('clamps negative scores to zero', () => {
@@ -310,7 +312,15 @@ describe('TierLadder — loading, error, retry, stale, and permission state cove
   })
 
   it('renders the error state with a sanitized message and role="alert"', () => {
-    render(<TierLadder defaultOpen={true} {...({ error: 'Failed to sync tier definitions from contract.' } as Record<string, unknown>)} />)
+    render(
+      <TierLadder
+        defaultOpen={true}
+        {...({ error: 'Failed to sync tier definitions from contract.' } as Record<
+          string,
+          unknown
+        >)}
+      />
+    )
 
     const alert = screen.getByRole('alert')
     expect(alert).toBeInTheDocument()
@@ -321,11 +331,21 @@ describe('TierLadder — loading, error, retry, stale, and permission state cove
   })
 
   it('extracts error message from an Error instance and displays safe default for non-string errors', () => {
-    const { unmount } = render(<TierLadder defaultOpen={true} {...({ error: new Error('Network failure') } as Record<string, unknown>)} />)
+    const { unmount } = render(
+      <TierLadder
+        defaultOpen={true}
+        {...({ error: new Error('Network failure') } as Record<string, unknown>)}
+      />
+    )
     expect(screen.getByRole('alert')).toHaveTextContent('Network failure')
     unmount()
 
-    render(<TierLadder defaultOpen={true} {...({ error: {} as unknown as Error } as Record<string, unknown>)} />)
+    render(
+      <TierLadder
+        defaultOpen={true}
+        {...({ error: {} as unknown as Error } as Record<string, unknown>)}
+      />
+    )
     expect(screen.getByRole('alert')).toHaveTextContent('Failed to load tier thresholds.')
   })
 
@@ -333,13 +353,7 @@ describe('TierLadder — loading, error, retry, stale, and permission state cove
     const user = userEvent.setup()
     const onRetry = vi.fn().mockResolvedValue(undefined)
 
-    render(
-      <TierLadder
-        defaultOpen={true}
-        error="Temporary connection loss."
-        onRetry={onRetry}
-      />
-    )
+    render(<TierLadder defaultOpen={true} error="Temporary connection loss." onRetry={onRetry} />)
 
     const retryBtn = screen.getByRole('button', { name: /retry/i })
     expect(retryBtn).toBeInTheDocument()
@@ -356,13 +370,7 @@ describe('TierLadder — loading, error, retry, stale, and permission state cove
     })
     const onRetry = vi.fn().mockReturnValue(pendingPromise)
 
-    render(
-      <TierLadder
-        defaultOpen={true}
-        error="Temporary connection loss."
-        onRetry={onRetry}
-      />
-    )
+    render(<TierLadder defaultOpen={true} error="Temporary connection loss." onRetry={onRetry} />)
 
     const retryBtn = screen.getByRole('button', { name: /retry/i })
     await user.click(retryBtn)
@@ -388,13 +396,7 @@ describe('TierLadder — loading, error, retry, stale, and permission state cove
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const onRetry = vi.fn().mockRejectedValue(new Error('Persistent server error'))
 
-    render(
-      <TierLadder
-        defaultOpen={true}
-        error="Initial error."
-        onRetry={onRetry}
-      />
-    )
+    render(<TierLadder defaultOpen={true} error="Initial error." onRetry={onRetry} />)
 
     const retryBtn = screen.getByRole('button', { name: /retry/i })
     await user.click(retryBtn)
@@ -420,7 +422,9 @@ describe('TierLadder — loading, error, retry, stale, and permission state cove
   })
 
   it('enforces permission boundary and withholds tier cards when hasPermission is false', () => {
-    render(<TierLadder defaultOpen={true} {...({ hasPermission: false } as Record<string, unknown>)} />)
+    render(
+      <TierLadder defaultOpen={true} {...({ hasPermission: false } as Record<string, unknown>)} />
+    )
 
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('You do not have permission to view tier thresholds.')
@@ -458,7 +462,9 @@ describe('TierLadder — loading, error, retry, stale, and permission state cove
     ] as unknown as TierDefinition[]
 
     expect(() => {
-      render(<TierLadder defaultOpen={true} {...({ tiers: corruptTiers } as Record<string, unknown>)} />)
+      render(
+        <TierLadder defaultOpen={true} {...({ tiers: corruptTiers } as Record<string, unknown>)} />
+      )
     }).not.toThrow()
 
     // Non-nullish corrupted tier was rendered safely with fallback label and threshold

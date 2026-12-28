@@ -11,10 +11,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useBond } from '../hooks/useBond'
 import { useBondMutation } from '../hooks/useBondMutation'
 import { useTransactions } from '../hooks/useTransactions'
-import {
-  bondMutationErrorMessage,
-  createPendingBondTransaction,
-} from '../lib/bondTransactions'
+import { bondMutationErrorMessage, createPendingBondTransaction } from '../lib/bondTransactions'
 import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { formatUsdc } from '../lib/format'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -95,7 +92,9 @@ export default function BondDetail() {
 
     const createdAtMs = Date.parse(bond.createdAt)
     const hasValidCreatedAt = Number.isFinite(createdAtMs)
-    const lockStartDate = hasValidCreatedAt ? formatLocaleDate(createdAtMs, 'medium') : calcLockStartDate()
+    const lockStartDate = hasValidCreatedAt
+      ? formatLocaleDate(createdAtMs, 'medium')
+      : calcLockStartDate()
 
     const maturesAtMs = bond.maturesAt ? Date.parse(bond.maturesAt) : NaN
     const hasValidMaturesAt = Number.isFinite(maturesAtMs)
@@ -200,14 +199,8 @@ export default function BondDetail() {
     )
   }
 
-  const {
-    amountUsdc,
-    lockStartDate,
-    unlockDate,
-    totalDurationDays,
-    remainingDays,
-    breakdown,
-  } = bondMetrics
+  const { amountUsdc, lockStartDate, unlockDate, totalDurationDays, remainingDays, breakdown } =
+    bondMetrics
   const connectBannerId = `bond-detail-connect-required-${bond.id}`
   const slashDisclaimerId = `bond-detail-slash-disclaimer-${bond.id}`
 
@@ -253,9 +246,7 @@ export default function BondDetail() {
       if (!result.ok) throw new Error(bondMutationErrorMessage(result))
 
       const transactionHash = result.data.transactionHash
-      addPendingTransaction(
-        createPendingBondTransaction('withdraw', transactionHash, amountUsdc)
-      )
+      addPendingTransaction(createPendingBondTransaction('withdraw', transactionHash, amountUsdc))
       const toastOptions = { txHash: transactionHash, network: walletNetwork ?? 'public' }
       if (breakdown.penaltyUsdc > 0) {
         addToast(
@@ -348,7 +339,9 @@ export default function BondDetail() {
 
           <div className="bond-detail__actions">
             <div className="bond-detail__action-section">
-              <span className="bond-detail__action-label">{t('bond.detail.extendLockDuration')}</span>
+              <span className="bond-detail__action-label">
+                {t('bond.detail.extendLockDuration')}
+              </span>
               <div className="bond-detail__btn-group">
                 <Button
                   type="button"
@@ -394,11 +387,9 @@ export default function BondDetail() {
                 variant={breakdown.penaltyUsdc > 0 ? 'danger' : 'primary'}
                 onClick={handleWithdrawClick}
                 aria-haspopup="dialog"
-                aria-describedby={
-                  [slashDisclaimerId, !isConnected ? connectBannerId : null]
-                    .filter(Boolean)
-                    .join(' ')
-                }
+                aria-describedby={[slashDisclaimerId, !isConnected ? connectBannerId : null]
+                  .filter(Boolean)
+                  .join(' ')}
               >
                 {isConnected ? t('bond.detail.withdraw') : t('bond.detail.connectToWithdraw')}
               </Button>

@@ -31,7 +31,11 @@ import { useRecentLookups } from '../hooks/useRecentLookups'
 import TrustHistoryChart from '../components/TrustHistoryChart'
 import { useTrustHistory } from '../hooks/useTrustHistory'
 import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
-import { addRecentLookup, removeRecentLookup, sanitizeRecentLookups } from '../lib/recentLookupsStorage'
+import {
+  addRecentLookup,
+  removeRecentLookup,
+  sanitizeRecentLookups,
+} from '../lib/recentLookupsStorage'
 
 export interface RecentLookupItem {
   address: string

@@ -429,8 +429,7 @@ export default function CreateBondFlow({
       })
       return t('createBondFlow.errorSessionExpired')
     }
-    if (balanceStatus !== 'ready')
-      return t('createBondFlow.errorBalanceLoading')
+    if (balanceStatus !== 'ready') return t('createBondFlow.errorBalanceLoading')
     const numericAmount = Number(amount)
     if (
       !amount ||
@@ -620,7 +619,9 @@ export default function CreateBondFlow({
       if (!isConnectedRef.current) {
         recordAudit('BOND_CREATE_FAILED', 'WALLET_DISCONNECTED_DURING_SUBMISSION')
         if (mountedRef.current) {
-          setConfirmError('Wallet disconnected during bond creation. Please reconnect and try again.')
+          setConfirmError(
+            'Wallet disconnected during bond creation. Please reconnect and try again.'
+          )
           triggerErrorSummaryFocus()
         }
         return
@@ -645,8 +646,7 @@ export default function CreateBondFlow({
       }
       if (mountedRef.current) safeReset()
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : t('createBondFlow.errorCreationFailed')
+      const message = err instanceof Error ? err.message : t('createBondFlow.errorCreationFailed')
       if (mountedRef.current) {
         setConfirmError(message)
         triggerErrorSummaryFocus()
@@ -788,9 +788,7 @@ export default function CreateBondFlow({
             {t('createBondFlow.step1Heading')}
           </h2>
 
-          <Banner severity="info">
-            {t('createBondFlow.step1Banner')}
-          </Banner>
+          <Banner severity="info">{t('createBondFlow.step1Banner')}</Banner>
 
           {/* ── Balance display ── */}
           <div className="createBondFlow__balanceRow" aria-live="polite" aria-atomic="true">
@@ -817,11 +815,17 @@ export default function CreateBondFlow({
                 </Button>
               </span>
             ) : (
-              <span className="createBondFlow__balanceText">{t('createBondFlow.balanceAvailable', { balance: formatUsdc(balance) })}</span>
+              <span className="createBondFlow__balanceText">
+                {t('createBondFlow.balanceAvailable', { balance: formatUsdc(balance) })}
+              </span>
             )}
           </div>
 
-          <FormField id="bond-amount" label={t('createBondFlow.amountLabel')} error={error || undefined}>
+          <FormField
+            id="bond-amount"
+            label={t('createBondFlow.amountLabel')}
+            error={error || undefined}
+          >
             <AmountInput
               value={amount}
               error={error || undefined}
@@ -847,9 +851,7 @@ export default function CreateBondFlow({
           <h2 ref={step2Ref} tabIndex={-1} className="createBondFlow__heading">
             {t('createBondFlow.step2Heading')}
           </h2>
-          <p className="createBondFlow__stepDescription">
-            {t('createBondFlow.step2Description')}
-          </p>
+          <p className="createBondFlow__stepDescription">{t('createBondFlow.step2Description')}</p>
 
           <div
             className="createBondFlow__durationRow"
@@ -898,7 +900,9 @@ export default function CreateBondFlow({
           <div className="createBondFlow__reviewCard">
             {/* Bond amount */}
             <div className="createBondFlow__reviewRow">
-              <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewBondAmount')}</span>
+              <span className="createBondFlow__reviewLabel">
+                {t('createBondFlow.reviewBondAmount')}
+              </span>
               <strong className="createBondFlow__reviewValue" data-testid="review-bond-amount">
                 {formatUsdc(Number(amount))}
               </strong>
@@ -906,7 +910,9 @@ export default function CreateBondFlow({
 
             {/* Lock duration */}
             <div className="createBondFlow__reviewRow">
-              <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewLockDuration')}</span>
+              <span className="createBondFlow__reviewLabel">
+                {t('createBondFlow.reviewLockDuration')}
+              </span>
               <strong className="createBondFlow__reviewValue" data-testid="review-duration">
                 {t('createBondFlow.durationDays', { days: duration })}
               </strong>
@@ -914,7 +920,9 @@ export default function CreateBondFlow({
 
             {/* Unlock date */}
             <div className="createBondFlow__reviewRow">
-              <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewUnlockDate')}</span>
+              <span className="createBondFlow__reviewLabel">
+                {t('createBondFlow.reviewUnlockDate')}
+              </span>
               <strong className="createBondFlow__reviewValue" data-testid="review-unlock-date">
                 {duration ? calcUnlockDate(duration) : ''}
               </strong>
@@ -924,7 +932,9 @@ export default function CreateBondFlow({
 
             {/* ── Early-withdrawal slash section ── */}
             <div className="createBondFlow__reviewSectionHeader">
-              <span className="createBondFlow__reviewBadgeLabel">{t('createBondFlow.reviewEarlyWithdraw')}</span>
+              <span className="createBondFlow__reviewBadgeLabel">
+                {t('createBondFlow.reviewEarlyWithdraw')}
+              </span>
             </div>
 
             {slashBreakdown ? (
@@ -932,7 +942,9 @@ export default function CreateBondFlow({
                 {/* Slash penalty % + amount */}
                 <div className="createBondFlow__penaltyRow">
                   <span className="createBondFlow__penaltyLabel">
-                    {t('createBondFlow.reviewSlashPenalty', { percent: slashBreakdown.penaltyPercent })}
+                    {t('createBondFlow.reviewSlashPenalty', {
+                      percent: slashBreakdown.penaltyPercent,
+                    })}
                   </span>
                   <strong
                     className="createBondFlow__penaltyAmount"
@@ -963,8 +975,12 @@ export default function CreateBondFlow({
             ) : (
               /* Fallback: breakdown unavailable (should not normally be reached in step 3) */
               <div className="createBondFlow__reviewRow">
-                <span className="createBondFlow__reviewLabel">{t('createBondFlow.reviewSlashTerms')}</span>
-                <strong className="createBondFlow__penaltyAmount">{t('createBondFlow.reviewPenaltiesApply')}</strong>
+                <span className="createBondFlow__reviewLabel">
+                  {t('createBondFlow.reviewSlashTerms')}
+                </span>
+                <strong className="createBondFlow__penaltyAmount">
+                  {t('createBondFlow.reviewPenaltiesApply')}
+                </strong>
               </div>
             )}
           </div>
@@ -978,10 +994,7 @@ export default function CreateBondFlow({
             {t('createBondFlow.step4Heading')}
           </h2>
 
-          <Disclaimer
-            context={t('bond.disclaimerContext')}
-            termsHref="#"
-          />
+          <Disclaimer context={t('bond.disclaimerContext')} termsHref="#" />
           <label className="createBondFlow__ackLabel" htmlFor="bond-ack-checkbox">
             <input
               id="bond-ack-checkbox"

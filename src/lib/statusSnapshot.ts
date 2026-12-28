@@ -23,11 +23,7 @@ export const BOND_STATUSES: ReadonlySet<string> = new Set([
   'cancelled',
 ])
 
-export const TRANSACTION_STATUSES: ReadonlySet<string> = new Set([
-  'pending',
-  'confirmed',
-  'failed',
-])
+export const TRANSACTION_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed', 'failed'])
 
 export const ATTESTATION_STATUS_VALUES: ReadonlySet<string> = new Set([
   'accepted',
@@ -102,9 +98,8 @@ export function buildStatusSnapshot(input: BuildSnapshotInput): StatusSnapshot {
   for (const bond of input.bonds ?? []) {
     if (!bond || typeof bond.id !== 'string' || !BOND_STATUSES.has(bond.status)) continue
     if (Object.keys(snapshot.bonds).length >= STATUS_SNAPSHOT_MAX_ENTRIES) break
-    const maturesAt = typeof bond.maturesAt === 'string' && bond.maturesAt.trim() !== ''
-      ? bond.maturesAt
-      : null
+    const maturesAt =
+      typeof bond.maturesAt === 'string' && bond.maturesAt.trim() !== '' ? bond.maturesAt : null
     snapshot.bonds[bond.id] = {
       status: bond.status,
       maturesAt,
@@ -173,11 +168,7 @@ export function sanitizeStatusSnapshot(raw: unknown): StatusSnapshot {
   if (attestations && typeof attestations === 'object' && !Array.isArray(attestations)) {
     for (const [id, value] of Object.entries(attestations as Record<string, unknown>)) {
       if (Object.keys(snapshot.attestations).length >= STATUS_SNAPSHOT_MAX_ENTRIES) break
-      if (
-        typeof value !== 'string' ||
-        !ATTESTATION_STATUS_VALUES.has(value) ||
-        id.trim() === ''
-      ) {
+      if (typeof value !== 'string' || !ATTESTATION_STATUS_VALUES.has(value) || id.trim() === '') {
         continue
       }
       snapshot.attestations[id] = value
@@ -221,10 +212,7 @@ export function saveStatusSnapshot(
   safeWriteJson(getStatusSnapshotStorageKey(walletAddress, network), payload)
 }
 
-export function clearStatusSnapshot(
-  walletAddress?: string | null,
-  network?: string | null
-): void {
+export function clearStatusSnapshot(walletAddress?: string | null, network?: string | null): void {
   safeRemoveItem(getStatusSnapshotStorageKey(walletAddress, network))
 }
 

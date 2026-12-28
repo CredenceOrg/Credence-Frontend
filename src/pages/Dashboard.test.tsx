@@ -398,10 +398,7 @@ describe('Dashboard', () => {
   })
 
   it('formats the header wallet address using the addressDisplay setting', () => {
-    localStorage.setItem(
-      'credence:settings',
-      JSON.stringify({ addressDisplay: 'full' })
-    )
+    localStorage.setItem('credence:settings', JSON.stringify({ addressDisplay: 'full' }))
 
     const { unmount } = render(
       <MemoryRouter>
@@ -416,10 +413,7 @@ describe('Dashboard', () => {
     ).toBeInTheDocument()
     unmount()
 
-    localStorage.setItem(
-      'credence:settings',
-      JSON.stringify({ addressDisplay: 'friendly' })
-    )
+    localStorage.setItem('credence:settings', JSON.stringify({ addressDisplay: 'friendly' }))
 
     render(
       <MemoryRouter>

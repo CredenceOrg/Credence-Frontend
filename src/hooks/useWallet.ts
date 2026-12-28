@@ -3,11 +3,7 @@ import { advanceIdentityEpoch } from '../api'
 import { DOM_EVENTS } from '../events'
 import type { CredenceNetwork } from '../lib/networkLabels'
 import { emitWalletSessionEvent, generateCorrelationId } from '../lib/walletAudit'
-import type {
-  SignTransactionOptions,
-  WalletAdapter,
-  WalletSignResult,
-} from '../lib/wallet/adapter'
+import type { SignTransactionOptions, WalletAdapter, WalletSignResult } from '../lib/wallet/adapter'
 import {
   DEFAULT_WALLET_ADAPTER_ID,
   getWalletAdapter,
@@ -131,7 +127,8 @@ function readPersistedWalletSession(): PersistedWalletSession | null {
         version: WALLET_SESSION_STORAGE_VERSION,
         address: legacy.address,
         network: parseNetwork(String(legacy.network ?? '')) || null,
-        adapterId: typeof legacy.adapterId === 'string' ? legacy.adapterId : DEFAULT_WALLET_ADAPTER_ID,
+        adapterId:
+          typeof legacy.adapterId === 'string' ? legacy.adapterId : DEFAULT_WALLET_ADAPTER_ID,
         updatedAt: typeof legacy.updatedAt === 'number' ? legacy.updatedAt : Date.now(),
       }
 

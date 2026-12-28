@@ -70,13 +70,9 @@ describe('ReauthPrompt', () => {
       'Your session has expired. Please reconnect your wallet to confirm the bond.'
     )
     expect(
-      screen.getByText(
-        'We need to verify your wallet connection before creating this bond.'
-      )
+      screen.getByText('We need to verify your wallet connection before creating this bond.')
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Re-authentication required to create a bond')
-    ).toBeInTheDocument()
+    expect(screen.getByText('Re-authentication required to create a bond')).toBeInTheDocument()
   })
 
   it('renders withdraw-bond copy when reason is "withdraw-bond"', () => {

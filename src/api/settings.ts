@@ -35,7 +35,7 @@ function isNetworkError(error: unknown): boolean {
  */
 export async function updateSettings(
   settings: SettingsBlob,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<UpdateSettingsResult> {
   try {
     await patchSettings(settings, { signal })

@@ -10,10 +10,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import { useToast } from '../components/ToastProvider'
 import type { ActivityItem, AttestationPayload } from '../events'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import {
-  createAttestationIdempotencyKey,
-  useAttestations,
-} from '../hooks/useAttestations'
+import { createAttestationIdempotencyKey, useAttestations } from '../hooks/useAttestations'
 import './Attestations.css'
 
 export function formatTimestamp(date: Date = new Date()): string {
@@ -169,9 +166,7 @@ export default function Attestations() {
     <div className="attestationsPage">
       <header>
         <h1>{t('attestations.title')}</h1>
-        <p className="attestationsPage__description">
-          {t('attestations.description')}
-        </p>
+        <p className="attestationsPage__description">{t('attestations.description')}</p>
       </header>
 
       <div className="attestationsPage__columns">

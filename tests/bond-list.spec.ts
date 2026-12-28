@@ -29,9 +29,7 @@ test.describe('bond list', () => {
 
     await expect(amounts(page)).toHaveText(['100 USDC', '300 USDC'])
     await expect(page.getByText('1 bond could not be read and is not shown.')).toBeVisible()
-    await expect(
-      page.getByText('Showing 2 of 2 loaded bonds. More are available.')
-    ).toBeVisible()
+    await expect(page.getByText('Showing 2 of 2 loaded bonds. More are available.')).toBeVisible()
 
     await page.getByRole('button', { name: 'Load more' }).click()
     await expect(amounts(page)).toHaveCount(3)

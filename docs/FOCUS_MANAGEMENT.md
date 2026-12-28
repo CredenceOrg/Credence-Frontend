@@ -48,17 +48,17 @@ is not yet laid out.
 
 Chosen initial-focus targets today:
 
-| Component                                     | File                                         | Initial focus |
-| --------------------------------------------- | -------------------------------------------- | ------------- |
-| `ConnectWalletModal` (canonical; `ConnectWalletDialog` re-exports it) | `src/components/ConnectWalletModal.tsx` | Cancel button |
-| `ConfirmDialog`                               | `src/components/ConfirmDialog.tsx`           | Cancel button |
-| `SessionTimeoutModal` (wraps `ConfirmDialog`) | `src/components/SessionTimeoutModal.tsx`     | Cancel button |
-| `ReauthPrompt`                                | `src/components/ReauthPrompt.tsx`            | Cancel button |
-| `WhatsNewDialog`                              | `src/components/WhatsNewDialog.tsx`          | Close button  |
-| `KeyboardShortcutsDialog`                     | `src/components/KeyboardShortcutsDialog.tsx` | Close button  |
-| `QRScannerModal`                              | `src/components/QRScannerModal.tsx`          | Close button  |
-| `MobileNav`                                   | `src/components/navigation/MobileNav.tsx`    | Close button  |
-| `ActionLauncher`                              | `src/components/ActionLauncher.tsx`          | Search input  |
+| Component                                                             | File                                         | Initial focus |
+| --------------------------------------------------------------------- | -------------------------------------------- | ------------- |
+| `ConnectWalletModal` (canonical; `ConnectWalletDialog` re-exports it) | `src/components/ConnectWalletModal.tsx`      | Cancel button |
+| `ConfirmDialog`                                                       | `src/components/ConfirmDialog.tsx`           | Cancel button |
+| `SessionTimeoutModal` (wraps `ConfirmDialog`)                         | `src/components/SessionTimeoutModal.tsx`     | Cancel button |
+| `ReauthPrompt`                                                        | `src/components/ReauthPrompt.tsx`            | Cancel button |
+| `WhatsNewDialog`                                                      | `src/components/WhatsNewDialog.tsx`          | Close button  |
+| `KeyboardShortcutsDialog`                                             | `src/components/KeyboardShortcutsDialog.tsx` | Close button  |
+| `QRScannerModal`                                                      | `src/components/QRScannerModal.tsx`          | Close button  |
+| `MobileNav`                                                           | `src/components/navigation/MobileNav.tsx`    | Close button  |
+| `ActionLauncher`                                                      | `src/components/ActionLauncher.tsx`          | Search input  |
 
 Destructive dialogs (`ConfirmDialog`) focus **Cancel**, not the confirm action,
 so keyboard/Enter cannot trigger the destructive path by accident.

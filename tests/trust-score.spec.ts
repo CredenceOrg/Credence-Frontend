@@ -1,10 +1,4 @@
-import {
-  buildTrustScore,
-  DEFAULT_WALLET_ADDRESS,
-  expect,
-  test,
-  type Page,
-} from './fixtures/api'
+import { buildTrustScore, DEFAULT_WALLET_ADDRESS, expect, test, type Page } from './fixtures/api'
 
 const ADDRESS = DEFAULT_WALLET_ADDRESS
 
@@ -41,7 +35,9 @@ test.describe('trust score page', () => {
 
     await page.getByRole('button', { name: /^Look up address/ }).click()
 
-    const gauge = page.getByRole('progressbar', { name: /Trust score: 840 out of 1000, gold tier/i })
+    const gauge = page.getByRole('progressbar', {
+      name: /Trust score: 840 out of 1000, gold tier/i,
+    })
     await expect(gauge).toBeVisible()
 
     await expect(page.locator('.trust-gauge__score-value')).toHaveText('840')

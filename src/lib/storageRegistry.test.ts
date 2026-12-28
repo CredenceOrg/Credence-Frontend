@@ -10,7 +10,10 @@ import {
   requestServiceWorkerApiCachePurge,
 } from './storageRegistry'
 import { getAddressBookStorageKey, getAddressBookLegacyKey } from './addressBookStorage'
-import { NOTIFICATION_HISTORY_V1_PREFIX, NOTIFICATION_HISTORY_LEGACY_PREFIX } from './notificationHistory'
+import {
+  NOTIFICATION_HISTORY_V1_PREFIX,
+  NOTIFICATION_HISTORY_LEGACY_PREFIX,
+} from './notificationHistory'
 import {
   PENDING_TXS_LEGACY_KEY,
   PENDING_TXS_V1_KEY,
@@ -20,7 +23,10 @@ import { RECENT_LOOKUPS_LEGACY_KEY, RECENT_LOOKUPS_V1_KEY } from './recentLookup
 import { OFFLINE_OUTBOX_STORAGE_KEY } from './offlineOutbox'
 import { MUTATION_STORAGE_V2_KEY, MUTATION_STORAGE_V1_KEY } from './mutationStorage'
 import { BOND_ACTIONS_V1_KEY } from './bondActionStorage'
-import { ONBOARDING_COMPLETION_STORAGE_KEY, ONBOARDING_STEP_STORAGE_KEY } from '../config/onboarding'
+import {
+  ONBOARDING_COMPLETION_STORAGE_KEY,
+  ONBOARDING_STEP_STORAGE_KEY,
+} from '../config/onboarding'
 import { CHANGELOG_STORAGE_KEY } from '../config/changelog'
 import { PINNED_WIDGETS_STORAGE_KEY } from '../config/pinnedWidgets'
 import { LOCAL_STORAGE_KEYS } from '../config/constants'
@@ -122,7 +128,12 @@ describe('purgeSessionStorage', () => {
     const removed = purgeSessionStorage()
 
     expect(removed.sort()).toEqual(
-      ['credence:wallet-session', OFFLINE_OUTBOX_STORAGE_KEY, 'credence:idempotent-operation:x:y', RECENT_LOOKUPS_V1_KEY].sort()
+      [
+        'credence:wallet-session',
+        OFFLINE_OUTBOX_STORAGE_KEY,
+        'credence:idempotent-operation:x:y',
+        RECENT_LOOKUPS_V1_KEY,
+      ].sort()
     )
     expect(localStorage.getItem('credence:settings')).toBe('{"theme":"dark"}')
     expect(localStorage.getItem('theme')).toBe('dark')

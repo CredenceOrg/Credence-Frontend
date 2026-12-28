@@ -60,11 +60,11 @@ type UpdateSettingsBody = ApiRequestBody<operations['updateSettings']>
 
 Every operation declares the error responses the client actually handles, so backend changes to error bodies surface as type drift after `npm run generate:api`:
 
-| Status | Reusable component | When it occurs |
-| ------ | ------------------ | -------------- |
-| `401` | `components/responses/Unauthorized` | Wallet-scoped operations (`listTransactions`, `listBonds`, `getBond`, `updateSettings`) called without valid wallet authorization. |
-| `429` | `components/responses/TooManyRequests` | Rate limit exceeded on any operation. Carries the `Retry-After` header (`components/headers/RetryAfter`, delta-seconds or HTTP-date); `apiFetch` converts it via `retryAfterMsFromResponse` into `ApiRateLimitError.retryAfterMs`. |
-| `5XX` | `components/responses/ServerError` | Server error (500/503) on any operation. Retry with backoff; no retry directive is sent. |
+| Status | Reusable component                     | When it occurs                                                                                                                                                                                                                     |
+| ------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401`  | `components/responses/Unauthorized`    | Wallet-scoped operations (`listTransactions`, `listBonds`, `getBond`, `updateSettings`) called without valid wallet authorization.                                                                                                 |
+| `429`  | `components/responses/TooManyRequests` | Rate limit exceeded on any operation. Carries the `Retry-After` header (`components/headers/RetryAfter`, delta-seconds or HTTP-date); `apiFetch` converts it via `retryAfterMsFromResponse` into `ApiRateLimitError.retryAfterMs`. |
+| `5XX`  | `components/responses/ServerError`     | Server error (500/503) on any operation. Retry with backoff; no retry directive is sent.                                                                                                                                           |
 
 All three return the `ApiMessageResponse` JSON envelope (`{ message }`). `src/api/spec.test.ts` fails if an operation drops its `429`/`5XX` responses (or `401` for wallet-scoped operations), or if the regenerated types lose them.
 
@@ -93,23 +93,23 @@ npm test               # src/api/types.test.ts guards all public aliases
 
 ## What to do when the backend changes a schema
 
-| Change                  | Impact       | Action                                                         |
-| ----------------------- | ------------ | -------------------------------------------------------------- |
-| Add optional field      | Non-breaking | Run `generate:api`, types remain backwards-compatible          |
-| Add required field      | Breaking     | Run `generate:api`, fix any callers that produce the type      |
-| Remove / rename a field | Breaking     | Run `generate:api`, `tsc` will surface every affected callsite |
-| Change an enum value    | Breaking     | Run `generate:api`, `tsc` will surface literal-type mismatches |
+| Change                  | Impact       | Action                                                                                  |
+| ----------------------- | ------------ | --------------------------------------------------------------------------------------- |
+| Add optional field      | Non-breaking | Run `generate:api`, types remain backwards-compatible                                   |
+| Add required field      | Breaking     | Run `generate:api`, fix any callers that produce the type                               |
+| Remove / rename a field | Breaking     | Run `generate:api`, `tsc` will surface every affected callsite                          |
+| Change an enum value    | Breaking     | Run `generate:api`, `tsc` will surface literal-type mismatches                          |
 | Add a new endpoint      | Non-breaking | Add path + schema to spec, run `generate:api`, add a wrapper in `src/api/operations.ts` |
 
 ## File index
 
-| File                        | Purpose                                                           |
-| --------------------------- | ----------------------------------------------------------------- |
-| `openapi.yaml`              | OpenAPI 3.1 spec — the single source of truth                     |
-| `src/api/generated.ts`      | Auto-generated types (do not edit by hand)                        |
-| `src/api/types.ts`          | Public aliases + `ApiResponse<Op>` / `ApiRequestBody<Op>` helpers |
-| `src/api/operations.ts`     | Typed 1:1 operation wrappers with parameter encoding              |
-| `src/api/operations.test.ts`| Operation wrapper unit tests + `openapi.yaml` coverage guard      |
-| `src/api/spec.test.ts`      | Guards 401/429/5XX error-response coverage in `openapi.yaml` (#1691)|
-| `src/api/client.ts`         | `apiFetch<T>()` generic HTTP wrapper                              |
-| `src/api/types.test.ts`     | Structural type + runtime shape tests                             |
+| File                         | Purpose                                                              |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `openapi.yaml`               | OpenAPI 3.1 spec — the single source of truth                        |
+| `src/api/generated.ts`       | Auto-generated types (do not edit by hand)                           |
+| `src/api/types.ts`           | Public aliases + `ApiResponse<Op>` / `ApiRequestBody<Op>` helpers    |
+| `src/api/operations.ts`      | Typed 1:1 operation wrappers with parameter encoding                 |
+| `src/api/operations.test.ts` | Operation wrapper unit tests + `openapi.yaml` coverage guard         |
+| `src/api/spec.test.ts`       | Guards 401/429/5XX error-response coverage in `openapi.yaml` (#1691) |
+| `src/api/client.ts`          | `apiFetch<T>()` generic HTTP wrapper                                 |
+| `src/api/types.test.ts`      | Structural type + runtime shape tests                                |

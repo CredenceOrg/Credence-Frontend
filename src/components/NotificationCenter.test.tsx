@@ -76,7 +76,10 @@ describe('NotificationCenter', () => {
 
   it('renders bell button with unread badge and updates/resets unread count', () => {
     appendNotification({ id: '1', type: 'info', message: 'First event', timestamp: 1000 }, WALLET_A)
-    appendNotification({ id: '2', type: 'success', message: 'Second event', timestamp: 2000 }, WALLET_A)
+    appendNotification(
+      { id: '2', type: 'success', message: 'Second event', timestamp: 2000 },
+      WALLET_A
+    )
 
     renderCenter()
 
@@ -100,7 +103,10 @@ describe('NotificationCenter', () => {
   })
 
   it('handles Escape key and returns focus to the bell trigger button', async () => {
-    appendNotification({ id: '1', type: 'warning', message: 'Watch out', timestamp: 1000 }, WALLET_A)
+    appendNotification(
+      { id: '1', type: 'warning', message: 'Watch out', timestamp: 1000 },
+      WALLET_A
+    )
 
     renderCenter()
 
@@ -179,10 +185,20 @@ describe('NotificationCenter', () => {
   })
 
   it('scopes history to the connected wallet', () => {
-    appendNotification({ id: 'a1', type: 'info', message: 'Wallet A only', timestamp: 1000 }, WALLET_A)
-    appendNotification({ id: 'b1', type: 'info', message: 'Wallet B only', timestamp: 2000 }, WALLET_B)
+    appendNotification(
+      { id: 'a1', type: 'info', message: 'Wallet A only', timestamp: 1000 },
+      WALLET_A
+    )
+    appendNotification(
+      { id: 'b1', type: 'info', message: 'Wallet B only', timestamp: 2000 },
+      WALLET_B
+    )
 
-    const { rerender } = render(<MemoryRouter><NotificationCenter /></MemoryRouter>)
+    const { rerender } = render(
+      <MemoryRouter>
+        <NotificationCenter />
+      </MemoryRouter>
+    )
     fireEvent.click(screen.getByRole('button', { name: /notifications/i }))
     expect(screen.getByText('Wallet A only')).toBeInTheDocument()
     expect(screen.queryByText('Wallet B only')).not.toBeInTheDocument()

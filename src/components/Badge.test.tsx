@@ -285,7 +285,12 @@ function evaluateBadgeContrast(
   }
 
   const background = selectedPalette.surface.startsWith('rgba(')
-    ? (compositeColor(selectedPalette.surface, themeTokens.page) as [number, number, number, number])
+    ? (compositeColor(selectedPalette.surface, themeTokens.page) as [
+        number,
+        number,
+        number,
+        number,
+      ])
     : selectedPalette.surface
   const textRatio = getContrastRatio(selectedPalette.text, background)
   const borderRatio = getContrastRatio(selectedPalette.border, background)
@@ -368,9 +373,9 @@ describe('Badge', () => {
 
       it('removes control characters from label', () => {
         // First verify the string actually contains control characters
-        const testLabel = "Test\x00\x01\x1FLabel"
+        const testLabel = 'Test\x00\x01\x1FLabel'
         expect(testLabel.charCodeAt(4)).toBe(0) // \x00 at position 4
-        
+
         render(<Badge variant="gold" label={testLabel} />)
         const badge = document.querySelector('.badge')
         // Control characters should be stripped, leaving only "TestLabel"
@@ -378,7 +383,10 @@ describe('Badge', () => {
         // Debug: log the actual character codes
         if (actual !== 'TestLabel') {
           console.log('Actual text:', actual)
-          console.log('Char codes:', Array.from(actual).map(c => c.charCodeAt(0)))
+          console.log(
+            'Char codes:',
+            Array.from(actual).map((c) => c.charCodeAt(0))
+          )
         }
         expect(actual).toBe('TestLabel')
       })

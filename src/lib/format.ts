@@ -193,10 +193,7 @@ function setBounded<K, V>(cache: Map<K, V>, key: K, value: V): void {
   cache.set(key, value)
 }
 
-function getNumberFormat(
-  locale: string,
-  options?: Intl.NumberFormatOptions
-): Intl.NumberFormat {
+function getNumberFormat(locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
   const key = `${locale}|${JSON.stringify(options ?? {})}`
   const cached = numberFormatCache.get(key)
   if (cached) return cached

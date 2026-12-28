@@ -62,7 +62,10 @@ function extractResponseBearingOperationIds(yamlSource: string): string[] {
   const ids: string[] = []
   matches.forEach((match, index) => {
     const start = match.index ?? 0
-    const end = index + 1 < matches.length ? (matches[index + 1].index ?? yamlSource.length) : yamlSource.length
+    const end =
+      index + 1 < matches.length
+        ? (matches[index + 1].index ?? yamlSource.length)
+        : yamlSource.length
     const block = yamlSource.slice(start, end)
     if (/["']?200["']?:/.test(block) && /application\/json:/.test(block)) {
       ids.push(match[1])
@@ -250,11 +253,9 @@ describe('typed API operation wrappers', () => {
       expect(apiFetchMock).toHaveBeenNthCalledWith(1, '/bonds', { validate: validateBondList })
 
       await listBonds({ limit: 100, cursor: 'bond-cursor' })
-      expect(apiFetchMock).toHaveBeenNthCalledWith(
-        2,
-        '/bonds?limit=100&cursor=bond-cursor',
-        { validate: validateBondList }
-      )
+      expect(apiFetchMock).toHaveBeenNthCalledWith(2, '/bonds?limit=100&cursor=bond-cursor', {
+        validate: validateBondList,
+      })
 
       await listBonds({})
       expect(apiFetchMock).toHaveBeenNthCalledWith(3, '/bonds', { validate: validateBondList })

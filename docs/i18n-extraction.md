@@ -81,8 +81,12 @@ For copy whose grammar depends on a count, add a base key with `_one` and `_othe
 ```
 
 ```tsx
-{t('transactions.bulk.selected', { count: selectedIds.size })}
-{t('activityTimeline.recentEvents', { count: items.length })}
+{
+  t('transactions.bulk.selected', { count: selectedIds.size })
+}
+{
+  t('activityTimeline.recentEvents', { count: items.length })
+}
 ```
 
 Do not concatenate counts with translated words or branch on `count === 1`; other locales can have different plural rules. Keep `{{count}}` in every variant, including `_one`, so number formatting and interpolation stay consistent. `_other` is required for English, and translations should add `_zero`, `_two`, `_few`, or `_many` when their locale uses those categories. Test counts of 0, 1, and more than 1.

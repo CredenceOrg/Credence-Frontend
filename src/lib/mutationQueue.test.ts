@@ -278,7 +278,12 @@ describe('mutationQueue', () => {
     it('allows retry after first mutation completes', async () => {
       const mutationFn = vi
         .fn()
-        .mockResolvedValueOnce({ ok: false, code: 'network', message: 'Network error', retryable: true })
+        .mockResolvedValueOnce({
+          ok: false,
+          code: 'network',
+          message: 'Network error',
+          retryable: true,
+        })
         .mockResolvedValueOnce({ ok: true, data: { txHash: 'tx-retry' } })
 
       const result1 = await executeMutation('create:GA...', mutationFn)

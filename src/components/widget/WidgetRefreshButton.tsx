@@ -68,7 +68,8 @@ const WidgetRefreshButton = forwardRef<HTMLButtonElement, WidgetRefreshButtonPro
     const isDisabled = disabled || isLoading
     const ariaLabel = isLoading
       ? `Refreshing ${label}`
-      : `Refresh ${label}` + (lastUpdated ? `. Last updated ${formatRelative(lastUpdated, dateTime)}` : '')
+      : `Refresh ${label}` +
+        (lastUpdated ? `. Last updated ${formatRelative(lastUpdated, dateTime)}` : '')
 
     const classes = ['widget-refresh', isLoading ? 'widget-refresh--loading' : '', className ?? '']
       .filter(Boolean)

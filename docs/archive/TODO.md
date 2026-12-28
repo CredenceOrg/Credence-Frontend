@@ -18,4 +18,3 @@
   - [x] `npm run lint` (or repo lint command)
   - [ ] `tsc -b` (or repo TS command)
   - [x] `npm run build`
-

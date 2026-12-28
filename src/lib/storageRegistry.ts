@@ -129,7 +129,11 @@ export function requestServiceWorkerApiCachePurge(): boolean {
 const DEFAULT_REGISTRATIONS: StorageKeyRegistration[] = [
   // device — preferences of this browser
   { key: 'credence:settings', scope: 'device', owner: 'context/SettingsContext' },
-  { key: 'theme', scope: 'device', owner: 'components/ThemeToggle (legacy, migrated by SettingsContext)' },
+  {
+    key: 'theme',
+    scope: 'device',
+    owner: 'components/ThemeToggle (legacy, migrated by SettingsContext)',
+  },
   { key: 'credence:locale', scope: 'device', owner: 'hooks/useLocale' },
   { key: 'i18nextLng', scope: 'device', owner: 'i18n/config (i18next language detector cache)' },
   { key: 'credence:onboarding:onboardedAt', scope: 'device', owner: 'config/onboarding' },
@@ -138,18 +142,34 @@ const DEFAULT_REGISTRATIONS: StorageKeyRegistration[] = [
   { key: 'credence:pinned_widgets', scope: 'device', owner: 'config/pinnedWidgets' },
   { key: 'credence:dev:breakpoints', scope: 'device', owner: 'config/constants' },
   { key: 'credence:recent-actions', scope: 'device', owner: 'config/navigation (action launcher)' },
-  { key: 'credence:wallet-adapter', scope: 'device', owner: 'hooks/useWallet (last chosen wallet extension)' },
+  {
+    key: 'credence:wallet-adapter',
+    scope: 'device',
+    owner: 'hooks/useWallet (last chosen wallet extension)',
+  },
 
   // wallet-scoped — namespaced by network and wallet address
   // Drafts live in sessionStorage and are cleared explicitly on disconnect.
-  { prefix: 'credence:bond-draft:v1:', scope: 'wallet-scoped', owner: 'components/createBondDraft' },
-  { prefix: 'credence:address-book:', scope: 'wallet-scoped', owner: 'lib/addressBookStorage (v1 and legacy)' },
+  {
+    prefix: 'credence:bond-draft:v1:',
+    scope: 'wallet-scoped',
+    owner: 'components/createBondDraft',
+  },
+  {
+    prefix: 'credence:address-book:',
+    scope: 'wallet-scoped',
+    owner: 'lib/addressBookStorage (v1 and legacy)',
+  },
   {
     prefix: 'credence:notification-history',
     scope: 'wallet-scoped',
     owner: 'lib/notificationHistory (v1 and legacy)',
   },
-  { prefix: 'credence:pendingTransactions:v2', scope: 'wallet-scoped', owner: 'lib/pendingTransactionsStorage' },
+  {
+    prefix: 'credence:pendingTransactions:v2',
+    scope: 'wallet-scoped',
+    owner: 'lib/pendingTransactionsStorage',
+  },
 
   // session — purged at teardown
   { key: 'credence:wallet-session', scope: 'session', owner: 'hooks/useWallet' },
@@ -157,16 +177,32 @@ const DEFAULT_REGISTRATIONS: StorageKeyRegistration[] = [
   { key: 'wallet', scope: 'session', owner: 'hooks/useWallet (legacy)' },
   { key: 'wallet:address', scope: 'session', owner: 'hooks/useWallet (legacy)' },
   { key: 'wallet:network', scope: 'session', owner: 'hooks/useWallet (legacy)' },
-  { key: 'credence:wallet-session:event', scope: 'session', owner: 'lib/crossTab (transient message)' },
+  {
+    key: 'credence:wallet-session:event',
+    scope: 'session',
+    owner: 'lib/crossTab (transient message)',
+  },
   { key: 'credence-offline-outbox', scope: 'session', owner: 'lib/offlineOutbox' },
   { prefix: 'credence:idempotent-operation:', scope: 'session', owner: 'lib/idempotentOperation' },
   { key: 'credence:unlock-reminders:notified', scope: 'session', owner: 'lib/unlockReminders' },
   { key: 'credence:recent-lookups', scope: 'session', owner: 'lib/recentLookupsStorage (legacy)' },
   { key: 'credence:recent-lookups:v1', scope: 'session', owner: 'lib/recentLookupsStorage' },
-  { key: 'credence:pendingTransactions', scope: 'session', owner: 'lib/pendingTransactionsStorage (unscoped legacy)' },
-  { key: 'credence:pendingTransactions:v1', scope: 'session', owner: 'lib/pendingTransactionsStorage (unscoped)' },
+  {
+    key: 'credence:pendingTransactions',
+    scope: 'session',
+    owner: 'lib/pendingTransactionsStorage (unscoped legacy)',
+  },
+  {
+    key: 'credence:pendingTransactions:v1',
+    scope: 'session',
+    owner: 'lib/pendingTransactionsStorage (unscoped)',
+  },
   { key: 'credence:mutations:v2', scope: 'session', owner: 'lib/mutationStorage' },
-  { key: 'credence:bond-actions:v1', scope: 'session', owner: 'lib/bondActionStorage, lib/mutationStorage' },
+  {
+    key: 'credence:bond-actions:v1',
+    scope: 'session',
+    owner: 'lib/bondActionStorage, lib/mutationStorage',
+  },
   { key: 'credence:trust-actions:v1', scope: 'session', owner: 'lib/mutationStorage (legacy)' },
   { key: 'credence.bond.audit.v1', scope: 'session', owner: 'components/CreateBondFlow' },
 ]

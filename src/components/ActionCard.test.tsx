@@ -250,11 +250,7 @@ describe('ActionCard', () => {
     })
 
     it('ignores touch events if onDismiss is not provided', () => {
-      const { container } = render(
-        <ActionCard title="Test">
-          Content
-        </ActionCard>
-      )
+      const { container } = render(<ActionCard title="Test">Content</ActionCard>)
       const article = container.querySelector('article')!
       fireEvent.touchStart(article, { touches: [{ clientX: 0 }] })
       fireEvent.touchMove(article, { touches: [{ clientX: 200 }] })

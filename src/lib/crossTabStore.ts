@@ -88,9 +88,7 @@ export function subscribeStorageKey<T>({
 
   const handleStorage = (event: StorageEvent) => {
     if (event.key === null) return // storage.clear() — not a targeted write
-    const matched = matchPrefix
-      ? event.key.startsWith(key)
-      : event.key === key
+    const matched = matchPrefix ? event.key.startsWith(key) : event.key === key
     if (!matched) return
 
     const eventKey = event.key

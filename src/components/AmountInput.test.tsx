@@ -94,11 +94,11 @@ describe('AmountInput', () => {
         const onMaxRequest = vi.fn().mockResolvedValue(400.123)
         const { onChange } = renderInput({ balance: 0, onMaxRequest })
         const btn = screen.getByRole('button', { name: /set max amount/i })
-        
+
         fireEvent.click(btn)
         expect(btn).toHaveTextContent('Loading...')
         expect(btn).toBeDisabled()
-        
+
         // Wait for state update
         await screen.findByText('Max')
         expect(onChange).toHaveBeenCalledWith('400.12')
@@ -108,7 +108,7 @@ describe('AmountInput', () => {
         const onMaxRequest = vi.fn().mockRejectedValue(new Error('Network error'))
         renderInput({ balance: 100, onMaxRequest })
         fireEvent.click(screen.getByRole('button', { name: /set max amount/i }))
-        
+
         const errorAlert = await screen.findByRole('alert', { name: '' })
         expect(errorAlert).toHaveTextContent('Failed to get max amount.')
       })
@@ -117,7 +117,7 @@ describe('AmountInput', () => {
         const onMaxRequest = vi.fn().mockRejectedValue(new Error('Permission denied'))
         renderInput({ balance: 100, onMaxRequest })
         fireEvent.click(screen.getByRole('button', { name: /set max amount/i }))
-        
+
         const errorAlert = await screen.findByRole('alert', { name: '' })
         expect(errorAlert).toHaveTextContent('Permission denied getting max amount.')
       })
@@ -128,7 +128,7 @@ describe('AmountInput', () => {
         const onMaxRequest = vi.fn().mockRejectedValue(err)
         renderInput({ balance: 100, onMaxRequest })
         fireEvent.click(screen.getByRole('button', { name: /set max amount/i }))
-        
+
         const errorAlert = await screen.findByRole('alert', { name: '' })
         expect(errorAlert).toHaveTextContent('Max amount data is stale.')
       })
@@ -142,31 +142,35 @@ describe('AmountInput', () => {
         })
         const { onChange } = renderInput({ balance: 100, onMaxRequest })
         fireEvent.click(screen.getByRole('button', { name: /set max amount/i }))
-        
+
         await screen.findByText('Failed to get max amount.')
         const retryBtn = screen.getByRole('button', { name: /retry getting max amount/i })
-        
+
         fireEvent.click(retryBtn)
         await screen.findByText('Max')
         expect(onChange).toHaveBeenCalledWith('500.00')
       })
-      
+
       it('prevents concurrent execution and uses latest result', async () => {
         let resolve1!: (v: number) => void
         let resolve2!: (v: number) => void
-        const p1 = new Promise<number>(r => { resolve1 = r })
-        const p2 = new Promise<number>(r => { resolve2 = r })
-        
+        const p1 = new Promise<number>((r) => {
+          resolve1 = r
+        })
+        const p2 = new Promise<number>((r) => {
+          resolve2 = r
+        })
+
         let calls = 0
         const onMaxRequest = vi.fn().mockImplementation(() => {
           calls++
           if (calls === 1) return p1
           return p2
         })
-        
+
         const { onChange } = renderInput({ balance: 100, onMaxRequest })
         const maxBtn = screen.getByRole('button', { name: /set max amount/i })
-        
+
         // The first click starts a request and blocks the button.
         fireEvent.click(maxBtn)
         expect(maxBtn).toBeDisabled()
@@ -181,8 +185,12 @@ describe('AmountInput', () => {
 
         // The newest request settles first; the superseded one arrives late and
         // must be discarded rather than overwriting it.
-        await act(async () => { resolve2(200) })
-        await act(async () => { resolve1(100) })
+        await act(async () => {
+          resolve2(200)
+        })
+        await act(async () => {
+          resolve1(100)
+        })
 
         await screen.findByText('Max')
         expect(onChange).toHaveBeenCalledTimes(1)
@@ -267,7 +275,9 @@ describe('AmountInput', () => {
       await i18n.changeLanguage('es')
       try {
         renderInput({ value: '150.00', balance: 100 })
-        expect(screen.getByRole('alert')).toHaveTextContent('El importe supera el saldo disponible.')
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'El importe supera el saldo disponible.'
+        )
       } finally {
         await i18n.changeLanguage('en')
       }
@@ -480,8 +490,12 @@ describe('onMaxRequest boundary cases', () => {
   it('ignores stale result when a second request supersedes the first', async () => {
     let resolveFirst!: (v: number) => void
     let resolveSecond!: (v: number) => void
-    const p1 = new Promise<number>((r) => { resolveFirst = r })
-    const p2 = new Promise<number>((r) => { resolveSecond = r })
+    const p1 = new Promise<number>((r) => {
+      resolveFirst = r
+    })
+    const p2 = new Promise<number>((r) => {
+      resolveSecond = r
+    })
 
     let call = 0
     const onMaxRequest = vi.fn().mockImplementation(() => {

@@ -7,9 +7,11 @@ Implemented deterministic failure-boundary coverage for the `Badge` component in
 ## Issues Identified and Fixed
 
 ### 1. XSS Vulnerability in Text Props
+
 **Problem**: `label`, `srPrefix`, and `ariaLabel` props accepted unsanitized user input that could contain malicious HTML/JavaScript.
 
 **Fix**: Implemented `sanitizeText()` function that:
+
 - Removes all control characters (C0: 0x00-0x1F, DEL: 0x7F, C1: 0x80-0x9F)
 - Enforces maximum length limits (200 chars for label/ariaLabel, 100 for srPrefix)
 - Guards against null/undefined/non-string values
@@ -22,7 +24,7 @@ function sanitizeText(value: unknown, maxLength = 200): string {
   const trimmed = value.trim()
   if (trimmed.length === 0) return ''
   const bounded = trimmed.slice(0, maxLength)
-  
+
   // Remove control characters
   let sanitized = ''
   for (let i = 0; i < bounded.length; i++) {
@@ -36,9 +38,11 @@ function sanitizeText(value: unknown, maxLength = 200): string {
 ```
 
 ### 2. CSS Injection Risk in className Prop
+
 **Problem**: `className` prop accepted arbitrary strings that could contain special characters enabling CSS injection attacks.
 
 **Fix**: Implemented `sanitizeClassName()` function that:
+
 - Allows only alphanumeric, hyphen, underscore, and space characters
 - Removes all special characters (`{}()=;:` etc.)
 - Collapses consecutive spaces
@@ -57,9 +61,11 @@ function sanitizeClassName(value: unknown, maxLength = 500): string {
 ```
 
 ### 3. No Error Boundary for TooltipOnOverflow
+
 **Problem**: If `TooltipOnOverflow` component threw an error, the entire Badge would fail to render, breaking the UI.
 
 **Fix**: Implemented `BadgeTooltipBoundary` error boundary component that:
+
 - Catches errors from TooltipOnOverflow
 - Falls back to rendering the badge without tooltip enhancement
 - Logs errors in development for debugging
@@ -73,13 +79,13 @@ class BadgeTooltipBoundary extends Component<
   static getDerivedStateFromError(_error: Error) {
     return { hasError: true }
   }
-  
+
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     if (process.env.NODE_ENV !== 'production') {
       console.error('Badge tooltip error:', error, errorInfo)
     }
   }
-  
+
   render() {
     return this.state.hasError ? this.props.fallback : this.props.children
   }
@@ -87,38 +93,43 @@ class BadgeTooltipBoundary extends Component<
 ```
 
 ### 4. Insufficient Null/Undefined Guards
+
 **Problem**: Optional props could be null/undefined, causing type errors in string operations.
 
 **Fix**: All inputs validated before processing:
+
 - `variant`: Checked with `typeof variant === 'string' && variant`, defaults to 'unknown'
 - `label`: Checked before passing to sanitizeText
 - `className`: Defaults to empty string, sanitized before use
 - `srPrefix`/`ariaLabel`: Checked before sanitization and rendering
 
 ### 5. Type Coercion Vulnerabilities
+
 **Problem**: Non-string values (numbers, objects) could be passed as variant, causing unexpected behavior.
 
 **Fix**: Explicit type checking:
+
 ```typescript
-const variantString = typeof variant === 'string' && variant 
-  ? variant.toLowerCase() 
-  : 'unknown'
+const variantString = typeof variant === 'string' && variant ? variant.toLowerCase() : 'unknown'
 ```
 
 ## Security Guarantees
 
 ### XSS Prevention
+
 - ✅ All text inputs sanitized before rendering
 - ✅ React's built-in HTML escaping prevents script injection
 - ✅ Control characters stripped to prevent encoding exploits
 - ✅ Maximum length enforced to prevent DoS via huge strings
 
 ### CSS Injection Prevention
+
 - ✅ className restricted to safe characters only
 - ✅ Special characters that could break out of CSS context removed
 - ✅ No eval, attribute selectors, or pseudo-classes possible
 
 ### Control Character Removal
+
 - ✅ C0 controls (0x00-0x1F): null bytes, line feeds, carriage returns, tabs
 - ✅ DEL character (0x7F)
 - ✅ C1 controls (0x80-0x9F): Unicode control block
@@ -127,12 +138,14 @@ const variantString = typeof variant === 'string' && variant
 ## Rendering Guarantees
 
 ### Deterministic Behavior
+
 1. **Always renders**: Never returns null/undefined, always produces valid DOM
 2. **Predictable normalization**: Unknown variants always map to 'unknown' style
 3. **Fallback chain**: label → default label → 'Unknown'
 4. **Error resilience**: Tooltip failure doesn't break badge display
 
 ### State Consistency
+
 - No partial rendering states
 - No race conditions (synchronous rendering)
 - Idempotent: same inputs always produce same output
@@ -140,30 +153,31 @@ const variantString = typeof variant === 'string' && variant
 ## Test Coverage
 
 ### New Tests Added (18 tests)
+
 ```
 ✓ XSS prevention in label (4 tests)
   - Escapes HTML to prevent script execution
   - Escapes HTML entities
   - Removes control characters
   - Enforces maximum length
-  
+
 ✓ XSS prevention in srPrefix (2 tests)
   - Escapes HTML
   - Removes control characters
-  
+
 ✓ XSS prevention in ariaLabel (1 test)
   - Escapes HTML and verifies no script execution
-  
+
 ✓ CSS injection prevention (3 tests)
   - Removes dangerous characters from className
   - Allows only safe characters
   - Collapses consecutive spaces
   - Enforces maximum length
-  
+
 ✓ Null/undefined handling (7 tests)
   - Handles null variant, label, className, srPrefix, ariaLabel
   - Handles undefined values
-  
+
 ✓ Type coercion and boundary cases (6 tests)
   - Coerces number/object variants to unknown
   - Handles whitespace-only inputs
@@ -172,7 +186,9 @@ const variantString = typeof variant === 'string' && variant
 ```
 
 ### Existing Tests (65 tests)
+
 All existing tests continue to pass:
+
 - Variant normalization (9 tests)
 - Label override (2 tests)
 - TooltipOnOverflow integration (3 tests)
@@ -187,6 +203,7 @@ All existing tests continue to pass:
 ## Backward Compatibility
 
 ### Preserved Behaviors
+
 1. ✅ All known variants render with correct labels
 2. ✅ Unknown variants normalize to 'unknown' style
 3. ✅ Custom label override works as before
@@ -197,12 +214,14 @@ All existing tests continue to pass:
 8. ✅ title attribute behavior preserved
 
 ### API Compatibility
+
 - ✅ No prop signature changes
 - ✅ No breaking changes to public interface
 - ✅ All existing callers work without modification
 - ✅ New security features are transparent to consumers
 
 ### DOM Structure
+
 - ✅ Same CSS classes generated
 - ✅ Same HTML structure
 - ✅ TooltipOnOverflow wrapper preserved
@@ -211,18 +230,21 @@ All existing tests continue to pass:
 ## Invariants Documented
 
 ### Input Validation Invariants
+
 1. **Sanitization is total**: No unsanitized user input reaches the DOM
 2. **Validation never throws**: Invalid input normalizes to safe defaults
 3. **Length bounds enforced**: No unbounded string processing
 4. **Type safety enforced**: Runtime type checking prevents coercion bugs
 
 ### Rendering Invariants
+
 1. **Always produces output**: Never null/undefined
 2. **Deterministic mapping**: Same input → same output
 3. **No side effects**: Pure function behavior
 4. **Error recovery**: Dependency failures don't break component
 
 ### Security Invariants
+
 1. **No script execution**: XSS attacks prevented
 2. **No CSS escape**: Injection attacks blocked
 3. **No control character exploits**: Terminal/log injection prevented
@@ -231,6 +253,7 @@ All existing tests continue to pass:
 ## Files Modified
 
 ### `src/components/Badge.tsx`
+
 - Added `sanitizeText()` function with JSDoc
 - Added `sanitizeClassName()` function with JSDoc
 - Added `BadgeTooltipBoundary` error boundary class
@@ -241,6 +264,7 @@ All existing tests continue to pass:
 - Wrapped TooltipOnOverflow with error boundary
 
 ### `src/components/Badge.test.tsx`
+
 - Added 18 new security and boundary tests
 - Updated XSS tests to match React's escaping behavior
 - Added control character tests
@@ -268,7 +292,8 @@ All existing tests continue to pass:
 
 ## Performance Impact
 
-**Negligible**: 
+**Negligible**:
+
 - Sanitization adds ~O(n) character iteration per prop
 - Maximum ~400 characters processed (200 label + 100 srPrefix + 100 ariaLabel)
 - Error boundary adds minimal overhead (only on error path)
@@ -278,7 +303,7 @@ All existing tests continue to pass:
 
 ```tsx
 // Safe usage with untrusted input
-<Badge 
+<Badge
   variant={userInput.tier}  // Safely normalizes to known variant or 'unknown'
   label={userInput.customLabel}  // XSS-safe: HTML escaped, control chars removed
   className={userInput.classes}  // CSS-safe: special chars stripped

@@ -162,9 +162,7 @@ describe('getTransactionDetail', () => {
   })
 
   it('throws HorizonError on malformed transaction payload', async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ hash: HASH }), { status: 200 })
-    )
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ hash: HASH }), { status: 200 }))
 
     await expect(getTransactionDetail(HASH, 'public')).rejects.toThrow(HorizonError)
   })

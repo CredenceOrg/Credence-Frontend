@@ -16,9 +16,12 @@ vi.mock('../i18n/config', () => ({
     t: (key: string) => {
       const translations: Record<string, string> = {
         'errors.boundary.somethingWentWrong': 'Something went wrong',
-        'errors.boundary.terminalMessage': 'The app hit an unexpected error and couldn\'t recover on its own. Reload the page or head back to the home page.',
-        'errors.boundary.chunkExhaustedMessage': 'Failed to load this application resource. Please reload the page or head back to the home page.',
-        'errors.boundary.retryMessage': 'The app hit an unexpected error and couldn\'t recover on its own. Try again, and if it persists, head back to the home page.',
+        'errors.boundary.terminalMessage':
+          "The app hit an unexpected error and couldn't recover on its own. Reload the page or head back to the home page.",
+        'errors.boundary.chunkExhaustedMessage':
+          'Failed to load this application resource. Please reload the page or head back to the home page.',
+        'errors.boundary.retryMessage':
+          "The app hit an unexpected error and couldn't recover on its own. Try again, and if it persists, head back to the home page.",
         'errors.boundary.technicalDetails': 'Technical details',
         'errors.boundary.copyErrorId': 'Copy error ID',
         'errors.boundary.copied': 'Copied',

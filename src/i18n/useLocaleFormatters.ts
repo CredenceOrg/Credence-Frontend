@@ -37,15 +37,8 @@ export interface LocaleFormatters {
     formatStyle?: 'short' | 'medium' | 'long',
     timeZone?: string
   ) => string
-  time: (
-    dateInput: Date | string | number,
-    style?: '12h' | '24h',
-    timeZone?: string
-  ) => string
-  dateTime: (
-    dateInput: Date | string | number,
-    options?: Intl.DateTimeFormatOptions
-  ) => string
+  time: (dateInput: Date | string | number, style?: '12h' | '24h', timeZone?: string) => string
+  dateTime: (dateInput: Date | string | number, options?: Intl.DateTimeFormatOptions) => string
   relative: (
     value: number,
     unit: Intl.RelativeTimeFormatUnit,

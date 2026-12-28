@@ -81,9 +81,12 @@ export default function AddressDisplay({
   }
 
   const showFull = isHovered || isFocused
-  const formattedAddress = formatAddressForDisplay(safeAddress, addressDisplay as AddressDisplayMode)
+  const formattedAddress = formatAddressForDisplay(
+    safeAddress,
+    addressDisplay as AddressDisplayMode
+  )
   const displayText = showFull ? safeAddress : formattedAddress
-  
+
   // For screen readers: announce label and address when both are present
   const ariaLabel = shouldShowLabel ? `${label}, ${safeAddress}` : safeAddress
   const tooltipContent = shouldShowLabel ? `${label}\n${safeAddress}` : safeAddress
@@ -102,7 +105,8 @@ export default function AddressDisplay({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
         >
-          {shouldShowLabel ? `${label} · ` : ''}{displayText}
+          {shouldShowLabel ? `${label} · ` : ''}
+          {displayText}
         </code>
       </TooltipOnOverflow>
       {showCopyButton && safeAddress && (

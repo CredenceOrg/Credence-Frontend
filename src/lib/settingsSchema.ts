@@ -161,7 +161,9 @@ export function validateAndNormalize(raw: unknown): ValidationResult {
         return !sanitized.ok || !isValidStellarAddress(sanitized.value)
       })
       if (invalidIndex !== -1) {
-        errors.push(`addressBook[${invalidIndex}] must have a non-empty label and valid Stellar address`)
+        errors.push(
+          `addressBook[${invalidIndex}] must have a non-empty label and valid Stellar address`
+        )
       } else {
         result.addressBook = coerceAddressBookEntries(input.addressBook)
       }

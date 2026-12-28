@@ -3,5 +3,9 @@ dist
 build
 .git
 coverage
+lhci-reports
+storybook-static
+# Tracked separately: this test currently has a syntax error that Prettier cannot parse.
+src/components/controls/SegmentedControl.test.tsx
 *.min.js
 *.min.css

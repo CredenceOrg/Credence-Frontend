@@ -82,10 +82,10 @@ export function listBonds(
   params?: ApiQueryParams<operations['listBonds']>,
   options?: OperationOptions<ApiResponse<operations['listBonds']>>
 ): Promise<ApiResponse<operations['listBonds']>> {
-  return apiFetch<ApiResponse<operations['listBonds']>>(
-    `/bonds${buildQueryString(params)}`,
-    { ...options, validate: validateBondList }
-  )
+  return apiFetch<ApiResponse<operations['listBonds']>>(`/bonds${buildQueryString(params)}`, {
+    ...options,
+    validate: validateBondList,
+  })
 }
 
 /** `GET /bonds/{id}` — Retrieve a single bond by ID. */
@@ -93,10 +93,10 @@ export function getBond(
   params: ApiPathParams<operations['getBond']>,
   options?: OperationOptions<ApiResponse<operations['getBond']>>
 ): Promise<ApiResponse<operations['getBond']>> {
-  return apiFetch<ApiResponse<operations['getBond']>>(
-    `/bonds/${encodeURIComponent(params.id)}`,
-    { ...options, validate: validateBond }
-  )
+  return apiFetch<ApiResponse<operations['getBond']>>(`/bonds/${encodeURIComponent(params.id)}`, {
+    ...options,
+    validate: validateBond,
+  })
 }
 
 /** `GET /activity/{address}` — Retrieve activity timeline for a Stellar address. */

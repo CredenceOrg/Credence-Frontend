@@ -15,8 +15,7 @@ export interface AddressBookEntry {
 }
 
 export type AddressBookValidationResult =
-  | { ok: true; label: string; address: string }
-  | { ok: false; error: string }
+  { ok: true; label: string; address: string } | { ok: false; error: string }
 
 type AddressBookV1 = {
   schemaVersion: 1
@@ -83,7 +82,8 @@ export function coerceAddressBookEntries(raw: unknown): AddressBookEntry[] {
     if (seenAddresses.has(address)) continue
 
     seenAddresses.add(address)
-    const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim() : generateEntryId()
+    const id =
+      typeof record.id === 'string' && record.id.trim() ? record.id.trim() : generateEntryId()
     const createdAt =
       typeof record.createdAt === 'string' && record.createdAt.trim() ? record.createdAt : now
     const updatedAt =
@@ -134,9 +134,7 @@ export function validateAddressBookEntry(
     }
   }
 
-  const isDuplicate = existing.some(
-    (entry) => entry.address === address && entry.id !== editingId
-  )
+  const isDuplicate = existing.some((entry) => entry.address === address && entry.id !== editingId)
   if (isDuplicate) {
     return { ok: false, error: 'This address is already in your address book.' }
   }

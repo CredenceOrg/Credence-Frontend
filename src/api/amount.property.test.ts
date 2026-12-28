@@ -9,10 +9,9 @@ const plainDecimal = (maxFrac: number) =>
   fc
     .tuple(
       fc.bigInt({ min: 0n, max: 10n ** 15n }).map((n) => n.toString()),
-      fc.option(
-        fc.array(fc.integer({ min: 0, max: 9 }), { minLength: 1, maxLength: maxFrac }),
-        { nil: undefined }
-      )
+      fc.option(fc.array(fc.integer({ min: 0, max: 9 }), { minLength: 1, maxLength: maxFrac }), {
+        nil: undefined,
+      })
     )
     .map(([whole, frac]) => (frac ? `${whole}.${frac.join('')}` : whole))
 
@@ -40,12 +39,9 @@ describe('amount property tests', () => {
 
   it('rejects any amount whose scaled integer exceeds int64', () => {
     fc.assert(
-      fc.property(
-        fc.bigInt({ min: MAX_INT64 / 100n + 1n, max: 10n ** 30n }),
-        (n) => {
-          expect(() => parseAmount(n.toString())).toThrow()
-        }
-      ),
+      fc.property(fc.bigInt({ min: MAX_INT64 / 100n + 1n, max: 10n ** 30n }), (n) => {
+        expect(() => parseAmount(n.toString())).toThrow()
+      }),
       RUNS
     )
   })

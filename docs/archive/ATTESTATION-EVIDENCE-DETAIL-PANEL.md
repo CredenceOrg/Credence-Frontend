@@ -27,11 +27,11 @@ ActivityTimeline
 
 ### Tone to Badge Variant Mapping
 
-| ActivityTone | BadgeVariant | Visual Meaning |
-|-------------|-------------|----------------|
-| success | active | Green state |
-| warning | grace-period | Amber warning |
-| info | locked | Blue informational |
+| ActivityTone | BadgeVariant | Visual Meaning     |
+| ------------ | ------------ | ------------------ |
+| success      | active       | Green state        |
+| warning      | grace-period | Amber warning      |
+| info         | locked       | Blue informational |
 
 ### Transaction Hash Detection
 
@@ -49,10 +49,10 @@ The implementation follows the TierLadder disclosure pattern with:
 
 ### Keyboard Support
 
-| Key | Action |
-|-----|--------|
-| Enter | Toggles panel visibility |
-| Space | Toggles panel visibility |
+| Key    | Action                                 |
+| ------ | -------------------------------------- |
+| Enter  | Toggles panel visibility               |
+| Space  | Toggles panel visibility               |
 | Escape | Closes panel, returns focus to trigger |
 
 ### Focus Management
@@ -78,10 +78,12 @@ Note: The current implementation uses the `hidden` attribute for instant show/hi
 ## Files Changed
 
 ### New Files
+
 - `src/components/CopyableHash.tsx` - Reusable hash display with copy functionality
 - `src/components/CopyableHash.css` - Styles for CopyableHash
 
 ### Modified Files
+
 - `src/components/ActivityTimeline.tsx` - Core implementation
 - `src/components/ActivityTimeline.css` - Panel and disclosure styles
 - `src/components/ActivityTimeline.test.tsx` - Test coverage
@@ -89,10 +91,12 @@ Note: The current implementation uses the `hidden` attribute for instant show/hi
 ## Test Coverage
 
 ### Helper Functions
+
 - `toneToBadgeVariant` - Maps all three tone values to correct badge variants
 - `isTxHash` - Detects tx hash patterns correctly
 
 ### Disclosure Interaction
+
 - Button renders with `aria-expanded="false"` initially
 - Button has correct `aria-controls` reference
 - Click expands panel and sets `aria-expanded="true"`
@@ -102,6 +106,7 @@ Note: The current implementation uses the `hidden` attribute for instant show/hi
 - Escape key closes panel and returns focus
 
 ### Meta Rendering
+
 - Tx hash meta renders via CopyableHash component
 - Non-tx meta renders as plain text
 

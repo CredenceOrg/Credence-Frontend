@@ -43,8 +43,7 @@ const SINGLE_SUCCESS_ATTESTATION: Attestation = {
   meta: 'Tx 0xabc...1234',
 }
 
-const renderInRouter = (ui: React.ReactElement) =>
-  render(<MemoryRouter>{ui}</MemoryRouter>)
+const renderInRouter = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>)
 
 describe('Attestations Page — empty-state wiring', () => {
   beforeEach(() => {
@@ -90,8 +89,6 @@ describe('Attestations Page — empty-state wiring', () => {
     apiFetchMock.mockResolvedValue({ items: [] })
     renderInRouter(<Attestations />)
 
-    expect(
-      await screen.findByRole('heading', { name: /no attestations yet/i })
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /no attestations yet/i })).toBeInTheDocument()
   })
 })

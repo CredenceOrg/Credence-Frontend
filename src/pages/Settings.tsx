@@ -9,9 +9,7 @@ import {
 import { useWallet } from '../context/WalletContext'
 import { useToast } from '../components/ToastProvider'
 import ConfirmDialog from '../components/ConfirmDialog'
-import UnsavedChangesGuard, {
-  UnsavedChangesDialog,
-} from '../components/UnsavedChangesGuard'
+import UnsavedChangesGuard, { UnsavedChangesDialog } from '../components/UnsavedChangesGuard'
 import { FormField, Input } from '../components/forms'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { parseHHmm } from '../lib/quietHours'
@@ -238,7 +236,7 @@ export default function Settings() {
       a.quietHoursEnd === b.quietHoursEnd &&
       a.unlockRemindersEnabled === b.unlockRemindersEnabled &&
       a.locale === b.locale,
-    [],
+    []
   )
 
   // Committed settings live in the context; they only change when the user
@@ -287,8 +285,7 @@ export default function Settings() {
     () => ({
       saving: t('settings.autoSave.saving'),
       saved: t('settings.autoSave.saved'),
-      savedRelative: (relative: string) =>
-        t('settings.autoSave.savedRelative', { when: relative }),
+      savedRelative: (relative: string) => t('settings.autoSave.savedRelative', { when: relative }),
       error: t('settings.autoSave.error'),
       retry: t('settings.autoSave.retry'),
     }),
@@ -382,10 +379,7 @@ export default function Settings() {
         onChange={(v) => updateDraft('themeMode', v)}
       />
 
-      <NetworkSection
-        network={draft.network}
-        onChange={handleNetworkChange}
-      />
+      <NetworkSection network={draft.network} onChange={handleNetworkChange} />
 
       <DisplaySection
         addressDisplay={draft.addressDisplay}
@@ -399,7 +393,11 @@ export default function Settings() {
           {maxEntries}).
         </p>
 
-        <form onSubmit={handleAddAddressBookEntry} className="settings-address-book-form" noValidate>
+        <form
+          onSubmit={handleAddAddressBookEntry}
+          className="settings-address-book-form"
+          noValidate
+        >
           <FormField id="address-book-label" label="Label">
             <Input
               value={newLabel}
@@ -586,7 +584,6 @@ export default function Settings() {
           {t('settings.actions.resetToDefaults')}
         </button>
       </div>
-
 
       <ConfirmDialog
         open={pendingNetworkSwitch !== null}

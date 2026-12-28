@@ -22,12 +22,10 @@ export default function RouteErrorPage() {
         type={isNotFound ? 'pageNotFound' : 'generic'}
         severity={isNotFound ? 'info' : 'danger'}
         title={isNotFound ? t('routeError.notFoundTitle') : t('routeError.genericTitle')}
-        message={
-          isNotFound
-            ? t('routeError.notFoundMessage')
-            : t('routeError.genericMessage')
+        message={isNotFound ? t('routeError.notFoundMessage') : t('routeError.genericMessage')}
+        ariaLabel={
+          isNotFound ? t('routeError.notFoundAriaLabel') : t('routeError.routerErrorAriaLabel')
         }
-        ariaLabel={isNotFound ? t('routeError.notFoundAriaLabel') : t('routeError.routerErrorAriaLabel')}
         action={{
           label: t('routeError.goHome'),
           onClick: () => {

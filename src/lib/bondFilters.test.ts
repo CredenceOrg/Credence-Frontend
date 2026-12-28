@@ -32,7 +32,9 @@ describe('bond filter URL state', () => {
   })
 
   it('omits defaults and rejects unknown values', () => {
-    expect(serializeBondFilters(DEFAULT_BOND_FILTERS, new URLSearchParams('sort=amount')).size).toBe(0)
+    expect(
+      serializeBondFilters(DEFAULT_BOND_FILTERS, new URLSearchParams('sort=amount')).size
+    ).toBe(0)
     expect(parseBondFilters(new URLSearchParams('status=nope&sort=toString'))).toEqual(
       DEFAULT_BOND_FILTERS
     )

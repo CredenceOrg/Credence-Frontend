@@ -170,9 +170,7 @@ export default function ConfirmDialog({
     } catch (err) {
       if (!isMountedRef.current) return
       const message =
-        err instanceof Error && err.message
-          ? err.message
-          : t('confirmDialog.errors.submitFailed')
+        err instanceof Error && err.message ? err.message : t('confirmDialog.errors.submitFailed')
       setSubmitError(message)
       setAnnouncement(t('confirmDialog.announcements.submitFailed'))
     }
@@ -199,102 +197,102 @@ export default function ConfirmDialog({
       returnFocusRef={returnFocusRef}
       busy={isSubmitting}
     >
-        <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
-          {announcement}
-        </div>
+      <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
+        {announcement}
+      </div>
 
-        {submitError && (
-          <div role="alert" className="confirm-dialog__error">
-            <p>{submitError}</p>
-            <Button type="button" variant="secondary" onClick={handleRetry} disabled={isSubmitting}>
-              {t('confirmDialog.retry')}
-            </Button>
+      {submitError && (
+        <div role="alert" className="confirm-dialog__error">
+          <p>{submitError}</p>
+          <Button type="button" variant="secondary" onClick={handleRetry} disabled={isSubmitting}>
+            {t('confirmDialog.retry')}
+          </Button>
+        </div>
+      )}
+
+      <header className="confirm-dialog__header">
+        <h2 id={titleId} className="confirm-dialog__title">
+          {title}
+        </h2>
+        {subtitle && <p className="confirm-dialog__subtitle">{subtitle}</p>}
+      </header>
+
+      <div id={descId} className="confirm-dialog__body">
+        {breakdown ? (
+          <dl className="confirm-dialog__breakdown">
+            <div className="confirm-dialog__breakdown-row">
+              <dt>{t('confirmDialog.breakdown.bondAmount')}</dt>
+              <dd>{breakdown.bondAmount}</dd>
+            </div>
+            <div className="confirm-dialog__breakdown-row confirm-dialog__breakdown-row--penalty">
+              <dt>
+                {t('confirmDialog.breakdown.slashPenalty', { percent: breakdown.penaltyPercent })}
+              </dt>
+              <dd>−{breakdown.penaltyAmount}</dd>
+            </div>
+            <div className="confirm-dialog__breakdown-row confirm-dialog__breakdown-row--total">
+              <dt>{t('confirmDialog.breakdown.youReceive')}</dt>
+              <dd>{breakdown.resultingBalance}</dd>
+            </div>
+          </dl>
+        ) : description ? (
+          <div className="confirm-dialog__description">{description}</div>
+        ) : null}
+
+        {children}
+
+        {requireTypedConfirmation && (
+          <div className="confirm-dialog__confirm-field">
+            <label htmlFor={`${titleId}-confirm-input`}>
+              {confirmInputLabel || (
+                <Trans
+                  i18nKey="confirmDialog.typeToConfirm"
+                  values={{
+                    phrase: confirmPhrase,
+                    action:
+                      confirmLabel !== 'Withdraw bond' ? confirmLabel.toLowerCase() : 'withdrawal',
+                  }}
+                  components={{ strong: <strong /> }}
+                />
+              )}
+            </label>
+            <input
+              id={`${titleId}-confirm-input`}
+              type="text"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              aria-required="true"
+              placeholder={confirmPhrase}
+            />
+            <p className="confirm-dialog__confirm-hint">{confirmInputHint || confirmHint}</p>
           </div>
         )}
+      </div>
 
-        <header className="confirm-dialog__header">
-          <h2 id={titleId} className="confirm-dialog__title">
-            {title}
-          </h2>
-          {subtitle && <p className="confirm-dialog__subtitle">{subtitle}</p>}
-        </header>
-
-        <div id={descId} className="confirm-dialog__body">
-          {breakdown ? (
-            <dl className="confirm-dialog__breakdown">
-              <div className="confirm-dialog__breakdown-row">
-                <dt>{t('confirmDialog.breakdown.bondAmount')}</dt>
-                <dd>{breakdown.bondAmount}</dd>
-              </div>
-              <div className="confirm-dialog__breakdown-row confirm-dialog__breakdown-row--penalty">
-                <dt>
-                  {t('confirmDialog.breakdown.slashPenalty', { percent: breakdown.penaltyPercent })}
-                </dt>
-                <dd>−{breakdown.penaltyAmount}</dd>
-              </div>
-              <div className="confirm-dialog__breakdown-row confirm-dialog__breakdown-row--total">
-                <dt>{t('confirmDialog.breakdown.youReceive')}</dt>
-                <dd>{breakdown.resultingBalance}</dd>
-              </div>
-            </dl>
-          ) : description ? (
-            <div className="confirm-dialog__description">{description}</div>
-          ) : null}
-
-          {children}
-
-          {requireTypedConfirmation && (
-            <div className="confirm-dialog__confirm-field">
-              <label htmlFor={`${titleId}-confirm-input`}>
-                {confirmInputLabel || (
-                  <Trans
-                    i18nKey="confirmDialog.typeToConfirm"
-                    values={{
-                      phrase: confirmPhrase,
-                      action:
-                        confirmLabel !== 'Withdraw bond' ? confirmLabel.toLowerCase() : 'withdrawal',
-                    }}
-                    components={{ strong: <strong /> }}
-                  />
-                )}
-              </label>
-              <input
-                id={`${titleId}-confirm-input`}
-                type="text"
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                aria-required="true"
-                placeholder={confirmPhrase}
-              />
-              <p className="confirm-dialog__confirm-hint">{confirmInputHint || confirmHint}</p>
-            </div>
-          )}
-        </div>
-
-        <footer className="confirm-dialog__footer">
-          <Button
-            ref={cancelRef}
-            type="button"
-            variant="secondary"
-            onClick={handleCancel}
-            disabled={isSubmitting}
-          >
-            {cancelLabel}
-          </Button>
-          <Button
-            ref={confirmRef}
-            type="button"
-            variant={variant === 'danger' ? 'danger' : 'primary'}
-            disabled={!isConfirmEnabled || isSubmitting}
-            isLoading={isSubmitting || isRetrying}
-            onClick={handleConfirm}
-            aria-disabled={!isConfirmEnabled || isSubmitting}
-          >
-            {confirmLabel}
-          </Button>
-        </footer>
+      <footer className="confirm-dialog__footer">
+        <Button
+          ref={cancelRef}
+          type="button"
+          variant="secondary"
+          onClick={handleCancel}
+          disabled={isSubmitting}
+        >
+          {cancelLabel}
+        </Button>
+        <Button
+          ref={confirmRef}
+          type="button"
+          variant={variant === 'danger' ? 'danger' : 'primary'}
+          disabled={!isConfirmEnabled || isSubmitting}
+          isLoading={isSubmitting || isRetrying}
+          onClick={handleConfirm}
+          aria-disabled={!isConfirmEnabled || isSubmitting}
+        >
+          {confirmLabel}
+        </Button>
+      </footer>
     </Modal>
   )
 }

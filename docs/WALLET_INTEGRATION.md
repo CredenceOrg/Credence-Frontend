@@ -17,7 +17,9 @@ export interface WalletAdapter {
   getNetwork: () => Promise<CredenceNetwork | null>
   signTransaction: (xdr: string, opts?: SignTransactionOptions) => Promise<WalletSignResult>
   disconnect: () => Promise<void> | void
-  watchChanges?: (onChange: (event: WalletChangeEvent) => void) => Promise<WalletWatcherHandle | null>
+  watchChanges?: (
+    onChange: (event: WalletChangeEvent) => void
+  ) => Promise<WalletWatcherHandle | null>
 }
 ```
 

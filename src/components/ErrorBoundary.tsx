@@ -99,7 +99,9 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
             className={`error-fallback-copy-btn ${copied ? 'error-fallback-copy-btn--copied' : ''}`}
             onClick={handleCopy}
             aria-label={i18n.t('errors.boundary.copyErrorId')}
-            title={copied ? i18n.t('errors.boundary.copied') : i18n.t('errors.boundary.copyErrorId')}
+            title={
+              copied ? i18n.t('errors.boundary.copied') : i18n.t('errors.boundary.copyErrorId')
+            }
           >
             {copied ? (
               <svg
@@ -145,7 +147,9 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
                 />
               </svg>
             )}
-            <span className="error-fallback-copy-text">{copied ? i18n.t('errors.boundary.copied') : i18n.t('common.copy')}</span>
+            <span className="error-fallback-copy-text">
+              {copied ? i18n.t('errors.boundary.copied') : i18n.t('common.copy')}
+            </span>
           </button>
         </span>
         <span className="sr-only" role="status" aria-live="polite">
@@ -155,7 +159,9 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
 
       {scrubbedMessage && (
         <details className="error-fallback-details">
-          <summary className="error-fallback-details__summary">{i18n.t('errors.boundary.technicalDetails')}</summary>
+          <summary className="error-fallback-details__summary">
+            {i18n.t('errors.boundary.technicalDetails')}
+          </summary>
           <p className="error-fallback-details__message" data-testid="error-boundary-message">
             {scrubbedMessage}
           </p>
@@ -268,7 +274,9 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
     if (value instanceof Error) return value
     if (typeof value === 'string') return new Error(value)
     try {
-      return new Error(typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value))
+      return new Error(
+        typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
+      )
     } catch {
       return new Error('Unknown error')
     }
@@ -294,7 +302,14 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
         extraContext = this.props.onError(payload) ?? {}
       } else {
         // Dev-only diagnostic - do not log the full message in production.
-        console.error('[ErrorBoundary]', this.state.errorId, payload.name, kind, severity, retryCount)
+        console.error(
+          '[ErrorBoundary]',
+          this.state.errorId,
+          payload.name,
+          kind,
+          severity,
+          retryCount
+        )
       }
     } catch {
       // Telemetry must never break the fallback render.
@@ -367,7 +382,11 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
     const { kind, severity } = this.classifyError(normalized)
 
     return (
-      <div className="error-fallback-container" data-error-boundary="true" data-error-terminal="true">
+      <div
+        className="error-fallback-container"
+        data-error-boundary="true"
+        data-error-terminal="true"
+      >
         <ErrorState
           type={kind}
           severity={severity}

@@ -2,7 +2,14 @@ import { ALL_NAV_LINKS } from './navLinks'
 
 export const DEFAULT_FALLBACK_ROUTE = '/dashboard'
 
-export const PUBLIC_ROUTES = ['/', '/trust', '/trust/summary', '/signin'] as const
+export const PUBLIC_ROUTES = [
+  '/',
+  '/trust',
+  '/trust/compare',
+  '/trust/summary',
+  '/trust/:address',
+  '/signin',
+] as const
 
 export const PRIVATE_ROUTES = [
   '/dashboard',
@@ -11,6 +18,7 @@ export const PRIVATE_ROUTES = [
   '/bond/:id',
   '/attestations',
   '/transactions',
+  '/transactions/:hash',
   '/settings',
 ] as const
 
@@ -116,5 +124,3 @@ export const ROUTE_LABELS: Record<string, string> = {
   '/settings': 'Settings page',
   '/signin': 'Sign in page',
 }
-
-

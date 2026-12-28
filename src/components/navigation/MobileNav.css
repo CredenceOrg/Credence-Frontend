@@ -117,7 +117,9 @@
 }
 
 .mobileNav-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--credence-space-2);
   padding: var(--credence-space-3) var(--credence-space-4);
   font-size: var(--credence-font-size-base);
   font-weight: var(--credence-font-weight-semibold);
@@ -125,6 +127,11 @@
   text-decoration: none;
   border-radius: var(--credence-radius-lg);
   transition: background var(--credence-motion-duration-fast) var(--credence-motion-easing-standard);
+}
+
+.mobileNav-lockIcon {
+  flex-shrink: 0;
+  opacity: 0.7;
 }
 
 .mobileNav-link:hover {

@@ -5,6 +5,33 @@ import i18n, { loadLocale } from '../../i18n/config'
 import MobileNav from './MobileNav'
 import ErrorBoundary from '../ErrorBoundary'
 
+const mockIsConnected = { current: false }
+vi.mock('../../context/WalletContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../context/WalletContext')>()
+  return {
+    ...actual,
+    useWallet: () => ({
+      address: mockIsConnected.current ? 'GABC1234567890' : '',
+      isConnected: mockIsConnected.current,
+      connected: mockIsConnected.current,
+      isConnecting: false,
+      isRestoring: false,
+      error: null,
+      network: null,
+      adapterId: undefined,
+      availableAdapters: undefined,
+      lastReauthTime: null,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      selectAdapter: undefined,
+      signTransaction: undefined,
+      reauth: vi.fn(),
+      requestReauth: vi.fn(),
+      isReauthRequired: () => false,
+    }),
+  }
+})
+
 vi.mock('../../config/routes', () => ({
   PRELOADS_BY_PATH: {
     '/': vi.fn().mockResolvedValue({}),
@@ -33,6 +60,7 @@ describe('MobileNav', () => {
   beforeEach(() => {
     document.body.style.overflow = ''
     sessionStorage.clear()
+    mockIsConnected.current = false
   })
 
   afterEach(async () => {
@@ -637,5 +665,37 @@ describe('MobileNav', () => {
 
     expect(getDrawer()).toHaveAttribute('aria-label', 'Navegación móvil')
     expect(screen.getByRole('button', { name: 'Cerrar menú de navegación' })).toBeInTheDocument()
+  })
+
+  it('shows lock icon, sr-only suffix, and title on private links only when disconnected', () => {
+    mockIsConnected.current = false
+    renderNav()
+    openDrawer()
+
+    const homeLink = screen.getByRole('link', { name: /^home$/i })
+    expect(homeLink.querySelector('svg.mobileNav-lockIcon')).not.toBeInTheDocument()
+    expect(homeLink.querySelector('.sr-only')).not.toBeInTheDocument()
+    expect(homeLink).not.toHaveAttribute('title')
+
+    const settingsLink = screen.getByRole('link', { name: /settings/i })
+    const lockIcon = settingsLink.querySelector('svg.mobileNav-lockIcon')
+    expect(lockIcon).toBeInTheDocument()
+    expect(lockIcon).toHaveAttribute('aria-hidden', 'true')
+    expect(settingsLink.querySelector('.sr-only')).toHaveTextContent('(requires wallet)')
+    expect(settingsLink).toHaveAttribute('title', 'Settings (requires wallet)')
+  })
+
+  it('shows no lock icon, sr-only suffix, or title on mobile nav links when connected', () => {
+    mockIsConnected.current = true
+    renderNav()
+    openDrawer()
+
+    const links = screen.getAllByRole('link')
+    expect(links).toHaveLength(2)
+    for (const link of links) {
+      expect(link.querySelector('svg.mobileNav-lockIcon')).not.toBeInTheDocument()
+      expect(link.querySelector('.sr-only')).not.toBeInTheDocument()
+      expect(link).not.toHaveAttribute('title')
+    }
   })
 })

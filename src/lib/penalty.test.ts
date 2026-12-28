@@ -3,9 +3,6 @@ import { getPenaltyRate, computeWithdrawBreakdown } from './penalty'
 import type { BondStatus } from './penalty'
 import type { Bond } from './bondPenalty'
 
-/** Test-only alias; production code uses `Bond`. */
-type MockBond = Bond
-
 describe('getPenaltyRate', () => {
   it('returns 0 for active bonds', () => {
     expect(getPenaltyRate('active')).toBe(0)
@@ -21,7 +18,7 @@ describe('getPenaltyRate', () => {
 })
 
 describe('computeWithdrawBreakdown', () => {
-  const makeBond = (amountUsdc: number, status: BondStatus): MockBond => ({
+  const makeBond = (amountUsdc: number, status: BondStatus): Bond => ({
     id: 1,
     amountUsdc,
     status,

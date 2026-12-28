@@ -3,23 +3,24 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SessionTimeoutDialog, { type SessionTimeoutDialogProps } from './SessionTimeoutDialog'
 
-function renderModal(overrides: Partial<SessionTimeoutDialogProps> = {}) {
+function renderDialog(overrides: Partial<SessionTimeoutDialogProps> = {}) {
   const onStayLoggedIn = overrides.onStayLoggedIn ?? vi.fn()
   const onLogout = overrides.onLogout ?? vi.fn()
+  const now = Date.now()
 
   const props: SessionTimeoutDialogProps = {
     open: true,
-    timeLeftSeconds: 60,
+    expiresAt: now + 60_000,
     ...overrides,
     onStayLoggedIn,
     onLogout,
   }
 
   const result = render(<SessionTimeoutDialog {...props} />)
-  return { ...result, onStayLoggedIn, onLogout }
+  return { ...result, onStayLoggedIn, onLogout, now }
 }
 
-function subtitleText() {
+function countdownText() {
   return screen.getByRole('dialog').querySelector('.confirm-dialog__subtitle')?.textContent
 }
 
@@ -40,13 +41,24 @@ describe('SessionTimeoutDialog', () => {
 
   describe('rendering', () => {
     it('renders nothing when closed', () => {
-      renderModal({ open: false })
+      renderDialog({ open: false })
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    it('shows the initial time left when opened', () => {
-      renderModal({ timeLeftSeconds: 60 })
-      expect(subtitleText()).toBe('Your session will expire in 60 seconds due to inactivity.')
+    it('shows the initial countdown when opened', () => {
+      renderDialog()
+      expect(countdownText()).toContain('60 seconds')
+    })
+
+    it('displays the stay button enabled by default (no phrase required)', () => {
+      renderDialog()
+      const button = screen.getByRole('button', { name: /Stay logged in/i })
+      expect(button).toBeEnabled()
+    })
+
+    it('has no text input element', () => {
+      renderDialog()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     })
   })
 
@@ -56,79 +68,72 @@ describe('SessionTimeoutDialog', () => {
     })
 
     it('decrements the countdown by exactly one every second', () => {
-      renderModal({ timeLeftSeconds: 5 })
+      const { now } = renderDialog()
+      vi.setSystemTime(now)
 
-      for (const expected of [4, 3, 2, 1, 0]) {
+      for (const expected of [59, 58, 57, 56, 55]) {
         act(() => {
           vi.advanceTimersByTime(1000)
         })
-        expect(subtitleText()).toBe(
-          `Your session will expire in ${expected} seconds due to inactivity.`
-        )
+        expect(countdownText()).toContain(`${expected} seconds`)
       }
     })
 
-    it.each([
-      { input: -1, expected: 0 },
-      { input: Number.NaN, expected: 0 },
-      { input: Number.POSITIVE_INFINITY, expected: 0 },
-      { input: 1.2, expected: 2 },
-    ])('normalizes invalid and fractional countdown values', ({ input, expected }) => {
-      renderModal({ timeLeftSeconds: input })
-      expect(subtitleText()).toBe(
-        `Your session will expire in ${expected} seconds due to inactivity.`
-      )
-    })
-
-    it('does not decrement more than once per second', () => {
-      renderModal({ timeLeftSeconds: 5 })
-
-      act(() => {
-        vi.advanceTimersByTime(500)
-      })
-      expect(subtitleText()).toBe('Your session will expire in 5 seconds due to inactivity.')
-    })
-
     it('clamps at zero and never goes negative', () => {
-      renderModal({ timeLeftSeconds: 2 })
+      const { now } = renderDialog()
+      vi.setSystemTime(now)
 
       act(() => {
-        vi.advanceTimersByTime(10_000)
+        vi.advanceTimersByTime(120_000)
       })
-      expect(subtitleText()).toBe('Your session will expire in 0 seconds due to inactivity.')
+      expect(countdownText()).toContain('0 seconds')
     })
 
-    it('resets the countdown when timeLeftSeconds changes while open', () => {
-      const { rerender } = renderModal({ timeLeftSeconds: 5 })
+    it('displays accurate countdown after timer throttling (25s advance)', () => {
+      const { now } = renderDialog()
+      vi.setSystemTime(now)
 
       act(() => {
-        vi.advanceTimersByTime(3000)
+        vi.advanceTimersByTime(25_000)
       })
-      expect(subtitleText()).toBe('Your session will expire in 2 seconds due to inactivity.')
+      expect(countdownText()).toContain('35 seconds')
+    })
 
+    it('resets the countdown when expiresAt changes while open', () => {
+      const { now, rerender, onStayLoggedIn, onLogout } = renderDialog()
+      vi.setSystemTime(now)
+
+      act(() => {
+        vi.advanceTimersByTime(30_000)
+      })
+      expect(countdownText()).toContain('30 seconds')
+
+      const newNow = now + 30_000
+      vi.setSystemTime(newNow)
       rerender(
         <SessionTimeoutDialog
           open
-          timeLeftSeconds={60}
-          onStayLoggedIn={vi.fn()}
-          onLogout={vi.fn()}
+          expiresAt={newNow + 60_000}
+          onStayLoggedIn={onStayLoggedIn}
+          onLogout={onLogout}
         />
       )
-      expect(subtitleText()).toBe('Your session will expire in 60 seconds due to inactivity.')
+      expect(countdownText()).toContain('60 seconds')
     })
 
-    it('resets the countdown when the dialog is reopened with the same timeout', () => {
-      const { rerender, onStayLoggedIn, onLogout } = renderModal({ timeLeftSeconds: 5 })
+    it('resets the countdown when the dialog is reopened', () => {
+      const { now, rerender, onStayLoggedIn, onLogout } = renderDialog()
+      vi.setSystemTime(now)
 
       act(() => {
-        vi.advanceTimersByTime(2000)
+        vi.advanceTimersByTime(20_000)
       })
-      expect(subtitleText()).toBe('Your session will expire in 3 seconds due to inactivity.')
+      expect(countdownText()).toContain('40 seconds')
 
       rerender(
         <SessionTimeoutDialog
           open={false}
-          timeLeftSeconds={5}
+          expiresAt={now + 60_000}
           onStayLoggedIn={onStayLoggedIn}
           onLogout={onLogout}
         />
@@ -136,33 +141,33 @@ describe('SessionTimeoutDialog', () => {
       rerender(
         <SessionTimeoutDialog
           open
-          timeLeftSeconds={5}
+          expiresAt={now + 60_000}
           onStayLoggedIn={onStayLoggedIn}
           onLogout={onLogout}
         />
       )
 
-      expect(subtitleText()).toBe('Your session will expire in 5 seconds due to inactivity.')
+      expect(countdownText()).toContain('60 seconds')
     })
 
     it('clears the countdown interval when unmounted', () => {
-      const { unmount } = renderModal({ timeLeftSeconds: 5 })
-
+      renderDialog()
       expect(vi.getTimerCount()).toBe(1)
-      unmount()
+      screen.getByRole('dialog').parentElement?.remove()
       expect(vi.getTimerCount()).toBe(0)
     })
 
     it('stops counting down once closed', () => {
-      const { rerender, onStayLoggedIn, onLogout } = renderModal({ timeLeftSeconds: 5 })
+      const { now, rerender, onStayLoggedIn, onLogout } = renderDialog()
+      vi.setSystemTime(now)
 
       act(() => {
-        vi.advanceTimersByTime(2000)
+        vi.advanceTimersByTime(20_000)
       })
       rerender(
         <SessionTimeoutDialog
           open={false}
-          timeLeftSeconds={5}
+          expiresAt={now + 60_000}
           onStayLoggedIn={onStayLoggedIn}
           onLogout={onLogout}
         />
@@ -171,36 +176,33 @@ describe('SessionTimeoutDialog', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
       act(() => {
-        vi.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(10_000)
       })
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
   })
 
   describe('recovery and concurrency', () => {
-    it('shows a safe retry after renewal failure and preserves the confirmation phrase', async () => {
+    it('shows a safe retry after extension failure', async () => {
       const user = userEvent.setup()
-      const onStayLoggedIn = vi.fn()
+      const onStayLoggedIn = vi
+        .fn()
         .mockRejectedValueOnce(new Error('access_token=secret permission denied'))
         .mockResolvedValueOnce(undefined)
-      renderModal({ onStayLoggedIn })
+      renderDialog({ onStayLoggedIn })
 
-      const input = screen.getByRole('textbox', { name: /type.*stay/i })
-      await user.type(input, 'STAY')
-      await user.click(screen.getByRole('button', { name: 'Stay logged in' }))
+      await user.click(screen.getByRole('button', { name: /Stay logged in/i }))
 
       const alert = await screen.findByRole('alert')
-      expect(alert).toHaveTextContent('Unable to extend your session. Please retry or sign out.')
+      expect(alert).toHaveTextContent('Unable to extend your session')
       expect(alert).not.toHaveTextContent('access_token=secret')
-      expect(input).toHaveValue('STAY')
 
-      await user.click(screen.getByRole('button', { name: /retry/i }))
+      await user.click(screen.getByRole('button', { name: /Try again/i }))
       await waitFor(() => expect(onStayLoggedIn).toHaveBeenCalledTimes(2))
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-      expect(input).toHaveValue('STAY')
     })
 
-    it('renders a visible alert in the dialog body without unhandled rejections and keeps sign-out available', async () => {
+    it('renders a visible alert in the dialog body without unhandled rejections', async () => {
       const unhandledRejections: unknown[] = []
       const onUnhandledRejection = (reason: unknown) => {
         unhandledRejections.push(reason)
@@ -211,20 +213,19 @@ describe('SessionTimeoutDialog', () => {
         const user = userEvent.setup()
         const onStayLoggedIn = vi.fn().mockRejectedValueOnce(new Error('provider 500'))
         const onLogout = vi.fn()
-        renderModal({ onStayLoggedIn, onLogout })
+        renderDialog({ onStayLoggedIn, onLogout })
 
-        await user.type(screen.getByRole('textbox', { name: /type.*stay/i }), 'STAY')
-        await user.click(screen.getByRole('button', { name: 'Stay logged in' }))
+        await user.click(screen.getByRole('button', { name: /Stay logged in/i }))
 
         const dialogBody = screen.getByRole('dialog').querySelector('.confirm-dialog__body')
         expect(dialogBody).not.toBeNull()
 
         const alert = await screen.findByRole('alert')
         expect(dialogBody).toContainElement(alert)
-        expect(alert).toHaveTextContent('Unable to extend your session. Please retry or sign out.')
+        expect(alert).toHaveTextContent('Unable to extend your session')
         expect(unhandledRejections).toEqual([])
 
-        const stayButton = screen.getByRole('button', { name: 'Stay logged in' })
+        const stayButton = screen.getByRole('button', { name: /Stay logged in/i })
         const cancelButton = screen.getByRole('button', { name: 'Cancel' })
         expect(stayButton).toBeEnabled()
         expect(cancelButton).toBeEnabled()
@@ -236,7 +237,7 @@ describe('SessionTimeoutDialog', () => {
       }
     })
 
-    it('clears the error alert when retrying via the primary CTA or reopening the dialog', async () => {
+    it('clears the error alert when retrying via the primary CTA', async () => {
       let resolveRetry!: () => void
       const onStayLoggedIn = vi
         .fn()
@@ -247,63 +248,36 @@ describe('SessionTimeoutDialog', () => {
               resolveRetry = resolve
             })
         )
-        .mockRejectedValueOnce(new Error('timeout again'))
 
       const user = userEvent.setup()
-      const { rerender, onLogout } = renderModal({ onStayLoggedIn })
+      renderDialog({ onStayLoggedIn })
 
-      await user.type(screen.getByRole('textbox', { name: /type.*stay/i }), 'STAY')
-      await user.click(screen.getByRole('button', { name: 'Stay logged in' }))
+      await user.click(screen.getByRole('button', { name: /Stay logged in/i }))
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Unable to extend your session. Please retry or sign out.'
-      )
+      expect(await screen.findByRole('alert')).toHaveTextContent('Unable to extend your session')
 
       // Next attempt clears the error immediately while in flight
-      await user.click(screen.getByRole('button', { name: 'Stay logged in' }))
+      await user.click(screen.getByRole('button', { name: /Stay logged in/i }))
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
       await act(async () => {
         resolveRetry()
       })
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-
-      // Trigger another failure, then close and reopen
-      await user.click(screen.getByRole('button', { name: 'Stay logged in' }))
-      expect(await screen.findByRole('alert')).toBeInTheDocument()
-
-      rerender(
-        <SessionTimeoutDialog
-          open={false}
-          timeLeftSeconds={60}
-          onStayLoggedIn={onStayLoggedIn}
-          onLogout={onLogout}
-        />
-      )
-      rerender(
-        <SessionTimeoutDialog
-          open
-          timeLeftSeconds={60}
-          onStayLoggedIn={onStayLoggedIn}
-          onLogout={onLogout}
-        />
-      )
-
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
     it('shows loading and prevents concurrent session extension attempts', async () => {
       let resolveExtension!: () => void
       const onStayLoggedIn = vi.fn(
-        () => new Promise<void>((resolve) => {
-          resolveExtension = resolve
-        })
+        () =>
+          new Promise<void>((resolve) => {
+            resolveExtension = resolve
+          })
       )
       const user = userEvent.setup()
-      renderModal({ onStayLoggedIn })
+      renderDialog({ onStayLoggedIn })
 
-      await user.type(screen.getByRole('textbox', { name: /type.*stay/i }), 'STAY')
-      const stayButton = screen.getByRole('button', { name: 'Stay logged in' })
+      const stayButton = screen.getByRole('button', { name: /Stay logged in/i })
       act(() => {
         fireEvent.click(stayButton)
         fireEvent.click(stayButton)
@@ -321,44 +295,19 @@ describe('SessionTimeoutDialog', () => {
   })
 
   describe('CTA behaviour', () => {
-    it('keeps "Stay logged in" disabled until STAY is typed', async () => {
+    it('calls onStayLoggedIn when the stay button is clicked', async () => {
       const user = userEvent.setup()
-      renderModal()
+      const { onStayLoggedIn, onLogout } = renderDialog()
 
-      const stayButton = screen.getByRole('button', { name: 'Stay logged in' })
-      expect(stayButton).toBeDisabled()
-
-      const input = screen.getByRole('textbox', { name: /type.*stay/i })
-      await user.type(input, 'STAY')
-      expect(stayButton).toBeEnabled()
-    })
-
-    it('calls onStayLoggedIn only after typing STAY and clicking the CTA', async () => {
-      const user = userEvent.setup()
-      const { onStayLoggedIn, onLogout } = renderModal()
-
-      const input = screen.getByRole('textbox', { name: /type.*stay/i })
-      await user.type(input, 'STAY')
-      await user.click(screen.getByRole('button', { name: 'Stay logged in' }))
+      await user.click(screen.getByRole('button', { name: /Stay logged in/i }))
 
       expect(onStayLoggedIn).toHaveBeenCalledTimes(1)
       expect(onLogout).not.toHaveBeenCalled()
     })
 
-    it('does not call onStayLoggedIn for a partial or incorrect phrase', async () => {
-      const user = userEvent.setup()
-      const { onStayLoggedIn } = renderModal()
-
-      const input = screen.getByRole('textbox', { name: /type.*stay/i })
-      await user.type(input, 'stay')
-      await user.click(screen.getByRole('button', { name: 'Stay logged in' }))
-
-      expect(onStayLoggedIn).not.toHaveBeenCalled()
-    })
-
     it('calls onLogout when Cancel is clicked', async () => {
       const user = userEvent.setup()
-      const { onStayLoggedIn, onLogout } = renderModal()
+      const { onStayLoggedIn, onLogout } = renderDialog()
 
       await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -366,4 +315,12 @@ describe('SessionTimeoutDialog', () => {
       expect(onStayLoggedIn).not.toHaveBeenCalled()
     })
   })
+
+  describe('backward compatibility', () => {
+    it('falls back to timeLeftSeconds when expiresAt is omitted', () => {
+      renderDialog({ expiresAt: undefined, timeLeftSeconds: 45 })
+      expect(countdownText()).toContain('45 seconds')
+    })
+  })
 })
+

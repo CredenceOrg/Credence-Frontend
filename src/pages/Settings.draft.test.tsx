@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom'
 import { SettingsProvider, useSettings } from '../context/SettingsContext'
 import Settings from './Settings'
 import { updateSettings } from '../api/settings'
@@ -33,12 +34,24 @@ function ContextProbe() {
 }
 
 function renderSettings() {
-  return render(
-    <SettingsProvider>
-      <Settings />
-      <ContextProbe />
-    </SettingsProvider>
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/settings',
+        element: (
+          <SettingsProvider>
+            <Settings />
+            <ContextProbe />
+            <Link to="/dashboard">Dashboard</Link>
+          </SettingsProvider>
+        ),
+      },
+      { path: '/dashboard', element: <h1>Dashboard</h1> },
+    ],
+    { initialEntries: ['/settings'] }
   )
+
+  return { router, ...render(<RouterProvider router={router} />) }
 }
 
 function readStored() {
@@ -60,9 +73,8 @@ afterEach(() => {
 })
 
 describe('Settings — single draft model', () => {
-  it('Network → Testnet followed by Cancel reverts the draft and reads "Saved"', () => {
+  it('Network → Testnet followed by Cancel confirms before reverting the draft', () => {
     renderSettings()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Stellar Network' }), {
       target: { value: 'test' },
@@ -74,9 +86,56 @@ describe('Settings — single draft model', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
     expect(screen.getByTestId('ctx-network').textContent).toBe('public')
     expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument()
+  })
+
+  it('keeps the draft when the user chooses Keep editing in the cancel dialog', () => {
+    renderSettings()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Stellar Network' }), {
+      target: { value: 'test' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.getByTestId('ctx-network')).toHaveTextContent('public')
+    expect(addToastMock).not.toHaveBeenCalled()
+  })
+
+  it('blocks in-app navigation and keeps changes when the user cancels', () => {
+    const { router } = renderSettings()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Stellar Network' }), {
+      target: { value: 'test' },
+    })
+
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
+
+    expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/settings')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+
+    expect(router.state.location.pathname).toBe('/settings')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Stellar Network' })).toHaveValue('test')
+  })
+
+  it('proceeds with in-app navigation after confirming discard', async () => {
+    vi.useRealTimers()
+    const { router } = renderSettings()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Stellar Network' }), {
+      target: { value: 'test' },
+    })
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/dashboard')
   })
 
   it('Network → Testnet followed by Save commits to context and localStorage', () => {
@@ -96,7 +155,6 @@ describe('Settings — single draft model', () => {
 
   it('Toasts off followed by Cancel restores the committed value', () => {
     renderSettings()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     const toggle = screen.getByRole('switch', { name: 'Enable toasts' })
     expect(toggle).toHaveAttribute('aria-checked', 'true')
@@ -105,6 +163,7 @@ describe('Settings — single draft model', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
 
     expect(screen.getByRole('switch', { name: 'Enable toasts' })).toHaveAttribute(
       'aria-checked',

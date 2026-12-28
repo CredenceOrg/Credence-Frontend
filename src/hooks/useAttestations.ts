@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { apiFetch, type ApiError } from '../api/client'
+import type { ApiError } from '../api/client'
+import { listAttestations, submitAttestation as submitAttestationRequest } from '../api/operations'
 import type { Attestation, AttestationList, AttestationType } from '../api/types'
 import { useWallet } from '../context/WalletContext'
 import { useSettings } from '../context/SettingsContext'
@@ -133,9 +134,10 @@ export function useAttestations(): UseAttestationsResult {
     if (!nextCursor || isLoadingMore) return
     setIsLoadingMore(true)
     try {
-      const response = await apiFetch<AttestationsListResponse>(
-        `/attestations?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`
-      )
+      const response = await listAttestations({
+        limit: PAGE_SIZE,
+        cursor: nextCursor,
+      })
       const olderItems = (response.items ?? []).map(attestationToActivityItem)
       setItems((prev) => {
         const seen = new Set(prev.map((item) => item.id))
@@ -164,12 +166,7 @@ export function useAttestations(): UseAttestationsResult {
         namespace: 'attestations:submit',
         requestKey: idempotencyKey,
         fingerprint: JSON.stringify(body),
-        execute: () =>
-          apiFetch<Attestation>('/attestations', {
-            method: 'POST',
-            body,
-            idempotencyKey,
-          }),
+        execute: () => submitAttestationRequest(body, { idempotencyKey }),
       })
     },
     onMutate: ({ payload, idempotencyKey }) => {

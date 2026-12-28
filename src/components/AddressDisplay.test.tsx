@@ -548,4 +548,126 @@ describe('AddressDisplay', () => {
       expect(container).toHaveClass('address-display--stale')
     })
   })
+
+  // --- Address book labels ---
+
+  describe('address book label rendering', () => {
+    // Mock useAddressLabel to return a label
+    beforeEach(() => {
+      vi.doMock('../hooks/useAddressLabel', () => ({
+        useAddressLabel: vi.fn(),
+      }))
+      vi.doMock('../context/SettingsContext', () => ({
+        useSettings: vi.fn(),
+      }))
+    })
+
+    it('displays label before address when label is available', async () => {
+      const { useAddressLabel } = await import('../hooks/useAddressLabel')
+      const { useSettings } = await import('../context/SettingsContext')
+      
+      vi.mocked(useAddressLabel).mockReturnValue('Wallet')
+      vi.mocked(useSettings).mockReturnValue({
+        addressDisplay: 'short',
+      } as any)
+
+      render(<AddressDisplay address={LONG_ADDR} />)
+      const code = screen.getByText(/Wallet/)
+      expect(code.textContent).toContain('Wallet')
+      expect(code.textContent).toContain('·')
+    })
+
+    it('hides label when showLabel is false', async () => {
+      const { useAddressLabel } = await import('../hooks/useAddressLabel')
+      const { useSettings } = await import('../context/SettingsContext')
+      
+      vi.mocked(useAddressLabel).mockReturnValue('Wallet')
+      vi.mocked(useSettings).mockReturnValue({
+        addressDisplay: 'short',
+      } as any)
+
+      render(<AddressDisplay address={LONG_ADDR} showLabel={false} />)
+      const code = screen.getByText((content) => content.includes('...'))
+      expect(code.textContent).not.toContain('Wallet')
+    })
+
+    it('shows address without label when no label is available', async () => {
+      const { useAddressLabel } = await import('../hooks/useAddressLabel')
+      const { useSettings } = await import('../context/SettingsContext')
+      
+      vi.mocked(useAddressLabel).mockReturnValue(undefined)
+      vi.mocked(useSettings).mockReturnValue({
+        addressDisplay: 'short',
+      } as any)
+
+      render(<AddressDisplay address={LONG_ADDR} />)
+      const code = screen.getByText((content) => content.includes('...'))
+      expect(code.textContent).not.toContain('·')
+    })
+
+    it('includes label in screen reader announcement', async () => {
+      const { useAddressLabel } = await import('../hooks/useAddressLabel')
+      const { useSettings } = await import('../context/SettingsContext')
+      
+      vi.mocked(useAddressLabel).mockReturnValue('Wallet')
+      vi.mocked(useSettings).mockReturnValue({
+        addressDisplay: 'short',
+      } as any)
+
+      render(<AddressDisplay address={LONG_ADDR} />)
+      const code = screen.getByText(/Wallet/)
+      expect(code).toHaveAttribute('aria-label', expect.stringContaining('Wallet'))
+      expect(code).toHaveAttribute('aria-label', expect.stringContaining(LONG_ADDR))
+    })
+  })
+
+  // --- Address display modes ---
+
+  describe('addressDisplay setting respect', () => {
+    beforeEach(() => {
+      vi.doMock('../context/SettingsContext', () => ({
+        useSettings: vi.fn(),
+      }))
+      vi.doMock('../hooks/useAddressLabel', () => ({
+        useAddressLabel: vi.fn(() => undefined),
+      }))
+    })
+
+    it('uses full address when addressDisplay is "full"', async () => {
+      const { useSettings } = await import('../context/SettingsContext')
+      vi.mocked(useSettings).mockReturnValue({
+        addressDisplay: 'full',
+      } as any)
+
+      render(<AddressDisplay address={LONG_ADDR} />)
+      const code = screen.getByText(LONG_ADDR)
+      expect(code.textContent).toBe(LONG_ADDR)
+    })
+
+    it('uses short format (12...8) when addressDisplay is "short"', async () => {
+      const { useSettings } = await import('../context/SettingsContext')
+      vi.mocked(useSettings).mockReturnValue({
+        addressDisplay: 'short',
+      } as any)
+
+      render(<AddressDisplay address={LONG_ADDR} />)
+      const code = screen.getByText((content) => content.includes('...'))
+      expect(code.textContent).toContain('GBRPYHIL2CI3')
+      expect(code.textContent).toContain('X2H')
+      expect(code.textContent).not.toBe(LONG_ADDR)
+    })
+
+    it('uses friendly format (6…4) when addressDisplay is "friendly"', async () => {
+      const { useSettings } = await import('../context/SettingsContext')
+      vi.mocked(useSettings).mockReturnValue({
+        addressDisplay: 'friendly',
+      } as any)
+
+      render(<AddressDisplay address={LONG_ADDR} />)
+      const code = screen.getByText((content) => content.includes('…'))
+      expect(code.textContent).toContain('GBRPYH')
+      expect(code.textContent).toContain('X2H')
+      expect(code.textContent).not.toContain('GBRPYHIL2CI3')
+    })
+  })
 })

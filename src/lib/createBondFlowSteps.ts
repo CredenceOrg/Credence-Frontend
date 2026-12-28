@@ -64,6 +64,14 @@ export const BOND_FLOW_STEPS: readonly number[] = Object.freeze([
   BOND_FLOW_STEP_CONFIRM,
 ])
 
+/** Human-readable step titles for progress indicators and assistive technology. */
+export const BOND_FLOW_STEP_LABELS: Readonly<Record<number, string>> = Object.freeze({
+  [BOND_FLOW_STEP_AMOUNT]: 'Enter Bond Amount',
+  [BOND_FLOW_STEP_DURATION]: 'Choose Lock Duration',
+  [BOND_FLOW_STEP_REVIEW]: 'Review Terms',
+  [BOND_FLOW_STEP_CONFIRM]: 'Confirm Bond',
+})
+
 // ---------------------------------------------------------------------------
 // Clamping
 // ---------------------------------------------------------------------------

@@ -1,12 +1,37 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from './App'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createAppRoutes } from './App'
+
+// Mock react-i18next for tests
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: Record<string, unknown>) => {
+      if (key === 'layout.themeSwitched' && options?.theme) {
+        return `Switched to ${options.theme} mode`
+      }
+      if (key === 'layout.themes.light') return 'light'
+      if (key === 'layout.themes.dark') return 'dark'
+      if (key === 'layout.skipToMainContent') return 'Skip to main content'
+      if (key === 'layout.brand') return 'Credence'
+      if (key === 'layout.keyboardShortcuts') return 'Open keyboard shortcuts (Shift+?)'
+      if (key === 'layout.routeError.title') return 'Something went wrong'
+      if (key === 'layout.routeError.chunkLoadMessage') return 'Failed to load this section of the app. Try again, or reload the page.'
+      if (key === 'layout.routeError.genericMessage') return 'An unexpected error occurred in this page. You can try again or return to the dashboard.'
+      if (key === 'layout.routeError.reloadPage') return 'Reload page'
+      if (key === 'layout.routeError.tryAgain') return 'Try again'
+      if (key === 'layout.routeError.goToDashboard') return 'Go to dashboard'
+      if (key === 'common.loading') return 'Loading...'
+      return key
+    },
+  }),
+}))
 
 // Mock useWallet hook so Layout's WalletConnect works deterministically
 vi.mock('./hooks/useWallet', () => ({
   useWallet: () => ({
-    address: '',
-    isConnected: false,
+    address: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    isConnected: true,
     isConnecting: false,
     error: null,
     connect: vi.fn(),
@@ -83,9 +108,8 @@ describe('Page crash isolation and recovery (App.page-crash)', () => {
   })
 
   it('a throwing page at /trust → the error panel is rendered and role="navigation" "Main navigation" is still present. Clicking the "Settings" nav link renders Settings without a reload', async () => {
-    window.history.pushState({}, '', '/trust')
-
-    render(<App />)
+    const router = createMemoryRouter(createAppRoutes(), { initialEntries: ['/trust'] })
+    render(<RouterProvider router={router} />)
 
     // The page-level error boundary catches the crash and displays the fallback
     const errorAlert = await screen.findByRole('alert')
@@ -99,7 +123,7 @@ describe('Page crash isolation and recovery (App.page-crash)', () => {
 
     // Brand and wallet remain visible
     expect(screen.getByRole('link', { name: /credence/i })).toBeInTheDocument()
-    expect(screen.getByTestId('wallet-connect-btn')).toBeInTheDocument()
+    expect(screen.getByTestId('wallet-connected-trigger')).toBeInTheDocument()
 
     // Footer remains visible
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
@@ -115,9 +139,8 @@ describe('Page crash isolation and recovery (App.page-crash)', () => {
   })
 
   it('provides a page-scoped "Go to dashboard" action that recovers via router navigation', async () => {
-    window.history.pushState({}, '', '/trust')
-
-    render(<App />)
+    const router = createMemoryRouter(createAppRoutes(), { initialEntries: ['/trust'] })
+    render(<RouterProvider router={router} />)
 
     // Wait for the page error panel
     await screen.findByRole('alert')

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
+import { useBonds } from './useBonds'
 import { useUnlockReminders } from './useUnlockReminders'
 import { NOTIFIED_REMINDERS_STORAGE_KEY } from '../lib/unlockReminders'
 
@@ -15,7 +16,12 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('./useBonds', () => ({
-  useBonds: () => ({ data: state.bonds, isLoading: false, error: null, refetch: vi.fn() }),
+  useBonds: vi.fn(() => ({
+    data: state.bonds,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  })),
 }))
 
 vi.mock('../context/SettingsContext', () => ({
@@ -106,6 +112,20 @@ describe('useUnlockReminders', () => {
     expect(notifications[0]!.options.tag).toMatch(/^bond-1@/)
     const stored = JSON.parse(localStorage.getItem(NOTIFIED_REMINDERS_STORAGE_KEY) ?? '[]')
     expect(stored).toHaveLength(1)
+  })
+
+  it('asks for every page and notifies for bonds that arrive with a later one', () => {
+    state.bonds = [bondUnlockingIn('page-1-bond', 2)]
+
+    const { rerender } = renderHook(() => useUnlockReminders())
+    expect(useBonds).toHaveBeenCalledWith({ enabled: true, fetchAll: true })
+    expect(notifications).toHaveLength(1)
+
+    state.bonds = [...state.bonds, bondUnlockingIn('page-2-bond', 3)]
+    rerender()
+
+    expect(notifications).toHaveLength(2)
+    expect(notifications[1]!.options.tag).toMatch(/^page-2-bond@/)
   })
 
   it('never repeats a notification for the same bond', () => {

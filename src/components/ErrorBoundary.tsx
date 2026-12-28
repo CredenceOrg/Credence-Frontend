@@ -1,10 +1,11 @@
 import { Component, ReactNode, useState } from 'react'
 import ErrorState, { type ErrorStateKind, type ErrorStateSeverity } from './states/ErrorState'
 import { reloadPageGuarded, resetAllLazyChunks } from '../lib/lazyWithRetry'
-import { captureException } from '../lib/errorReporting'
+import { captureException, type ErrorReportingContext } from '../lib/errorReporting'
 import useCopyToClipboard from '../hooks/useCopyToClipboard'
 import { generateCorrelationId } from '../lib/walletAudit'
 import { scrubDiagnosticText } from '../lib/piiScrub'
+import i18n from '../i18n/config'
 import './ErrorBoundary.css'
 
 export interface ErrorBoundaryProps {
@@ -12,11 +13,11 @@ export interface ErrorBoundaryProps {
   /** Override the default fallback. Receives the caught error and a reset callback. */
   fallback?: (error: Error, reset: () => void) => ReactNode
   /**
-   * Optional telemetry sink. When provided, it is invoked once per caught
-   * error with a safe, non-sensitive payload. When omitted, the boundary
-   * falls back to a console error so failures remain diagnosable in dev.
+   * Optional telemetry callback. It receives a safe payload and may return
+   * additional context for the boundary's error report. When omitted, the
+   * boundary falls back to a console error so failures remain diagnosable in dev.
    */
-  onError?: (payload: ErrorBoundaryTelemetry) => void
+  onError?: (payload: ErrorBoundaryTelemetry) => void | ErrorReportingContext
   /**
    * Maximum number of automatic re-mount attempts before the boundary
    * stops retrying and surfaces a terminal failure state. Defaults to 3.
@@ -60,6 +61,8 @@ interface BoundaryState {
    */
   retryCount: number
   errorId: string | null
+  /** True when the reload guard blocked the user's reload request. */
+  reloadSuppressed: boolean
 }
 
 interface ClassifiedError {
@@ -81,12 +84,12 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
   }
 
   const scrubbedMessage = message.trim() ? scrubDiagnosticText(message) : ''
-  const srMessage = copied ? 'Error ID copied' : copyError ? 'Copy failed' : ''
+  const srMessage = copied ? i18n.t('errors.boundary.copied') : copyError ? 'Copy failed' : ''
 
   return (
     <div className="error-fallback-diagnostics">
       <div className="error-fallback-id-row">
-        <span className="error-fallback-id-label">Error ID:</span>
+        <span className="error-fallback-id-label">{i18n.t('errors.boundary.errorIdLabel')}</span>
         <span className="error-fallback-id-control">
           <code className="error-fallback-id-value" data-testid="error-boundary-id">
             {errorId}
@@ -95,8 +98,8 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
             type="button"
             className={`error-fallback-copy-btn ${copied ? 'error-fallback-copy-btn--copied' : ''}`}
             onClick={handleCopy}
-            aria-label="Copy error ID"
-            title={copied ? 'Copied' : 'Copy error ID'}
+            aria-label={i18n.t('errors.boundary.copyErrorId')}
+            title={copied ? i18n.t('errors.boundary.copied') : i18n.t('errors.boundary.copyErrorId')}
           >
             {copied ? (
               <svg
@@ -142,7 +145,7 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
                 />
               </svg>
             )}
-            <span className="error-fallback-copy-text">{copied ? 'Copied' : 'Copy'}</span>
+            <span className="error-fallback-copy-text">{copied ? i18n.t('errors.boundary.copied') : i18n.t('common.copy')}</span>
           </button>
         </span>
         <span className="sr-only" role="status" aria-live="polite">
@@ -152,7 +155,7 @@ function ErrorDiagnostics({ errorId, message }: { errorId: string; message: stri
 
       {scrubbedMessage && (
         <details className="error-fallback-details">
-          <summary className="error-fallback-details__summary">Technical details</summary>
+          <summary className="error-fallback-details__summary">{i18n.t('errors.boundary.technicalDetails')}</summary>
           <p className="error-fallback-details__message" data-testid="error-boundary-message">
             {scrubbedMessage}
           </p>
@@ -197,7 +200,13 @@ export function isChunkLoadError(error: Error): boolean {
  *  4. Reset is idempotent: calling it when no error is present is a no-op.
  */
 export default class ErrorBoundary extends Component<Props, BoundaryState> {
-  state: BoundaryState = { hasError: false, error: null, retryCount: 0, errorId: null }
+  state: BoundaryState = {
+    hasError: false,
+    error: null,
+    retryCount: 0,
+    errorId: null,
+    reloadSuppressed: false,
+  }
 
   private get maxRetries(): number {
     const raw = this.props.maxRetries
@@ -247,6 +256,7 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
       hasError: true,
       error: ErrorBoundary.normalizeError(error),
       errorId: generateCorrelationId('err'),
+      reloadSuppressed: false,
     }
   }
 
@@ -278,27 +288,29 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
       exhausted,
     }
 
+    let extraContext: ErrorReportingContext = {}
     try {
       if (this.props.onError) {
-        this.props.onError(payload)
+        extraContext = this.props.onError(payload) ?? {}
       } else {
         // Dev-only diagnostic - do not log the full message in production.
         console.error('[ErrorBoundary]', this.state.errorId, payload.name, kind, severity, retryCount)
       }
-
-      // Error reporting is opt-in and lazy: this resolves to a no-op when no
-      // Sentry DSN is configured, and the SDK scrubs wallet addresses and
-      // amounts from the event before it leaves the browser.
-      void captureException(normalized, {
-        source: 'ErrorBoundary',
-        kind,
-        severity,
-        retryCount,
-        exhausted,
-      })
     } catch {
       // Telemetry must never break the fallback render.
     }
+
+    // Error reporting is opt-in and lazy: this resolves to a no-op when no
+    // Sentry DSN is configured, and the SDK scrubs wallet addresses and
+    // amounts from the event before it leaves the browser.
+    void captureException(normalized, {
+      source: 'ErrorBoundary',
+      kind,
+      severity,
+      retryCount,
+      exhausted,
+      ...extraContext,
+    })
 
     // info.componentStack is deliberately not forwarded to telemetry to
     // avoid leaking internal component names and props to external sinks.
@@ -334,6 +346,17 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
     this.setState({ hasError: false, error: null, retryCount: 0, errorId: null })
   }
 
+  private handleReload = (): void => {
+    if (!reloadPageGuarded()) {
+      this.setState({ reloadSuppressed: true })
+    }
+  }
+
+  private renderReloadNotice(): ReactNode {
+    if (!this.state.reloadSuppressed) return null
+    return <p role="status">Please wait a moment before trying to reload again.</p>
+  }
+
   private get isExhausted(): boolean {
     return this.state.retryCount >= this.maxRetries
   }
@@ -348,13 +371,13 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
         <ErrorState
           type={kind}
           severity={severity}
-          title="Something went wrong"
-          message="The app hit an unexpected error and couldn’t recover on its own. Reload the page or head back to the home page."
+          title={i18n.t('errors.boundary.somethingWentWrong')}
+          message={i18n.t('errors.boundary.terminalMessage')}
           ariaLabel="Application error"
         />
         {errorId && <ErrorDiagnostics errorId={errorId} message={normalized.message} />}
         <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
-          Go to home page
+          {i18n.t('errors.boundary.goToHomePage')}
         </a>
       </div>
     )
@@ -382,16 +405,17 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
               <ErrorState
                 type="network"
                 severity="danger"
-                title="Something went wrong"
-                message="Failed to load this application resource. Please reload the page or head back to the home page."
+                title={i18n.t('errors.boundary.somethingWentWrong')}
+                message={i18n.t('errors.boundary.chunkExhaustedMessage')}
                 ariaLabel="Application error"
                 action={{
                   label: 'Reload page',
-                  onClick: reloadPageGuarded,
+                  onClick: this.handleReload,
                 }}
               />
+              {this.renderReloadNotice()}
               <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
-                Go to home page
+                {i18n.t('errors.boundary.goToHomePage')}
               </a>
             </div>
           )
@@ -411,14 +435,22 @@ export default class ErrorBoundary extends Component<Props, BoundaryState> {
           <ErrorState
             type={kind}
             severity={severity}
-            title="Something went wrong"
-            message="The app hit an unexpected error and couldn’t recover on its own. Try again, and if it persists, head back to the home page."
+            title={i18n.t('errors.boundary.somethingWentWrong')}
+            message={i18n.t('errors.boundary.retryMessage')}
             ariaLabel="Application error"
-            action={{ label: 'Try again', onClick: this.handleReset }}
+            action={{ label: i18n.t('errors.boundary.tryAgain'), onClick: this.handleReset }}
           />
+          <button
+            type="button"
+            className="error-fallback-secondary-link"
+            onClick={this.handleReload}
+          >
+            Reload
+          </button>
+          {this.renderReloadNotice()}
           {errorId && <ErrorDiagnostics errorId={errorId} message={error.message} />}
           <a className="error-fallback-secondary-link" href="/" onClick={this.handleResetAll}>
-            Go to home page
+            {i18n.t('errors.boundary.goToHomePage')}
           </a>
         </div>
       )

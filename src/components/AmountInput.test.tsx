@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AmountInput from './AmountInput'
+import i18n from '../i18n/config'
+import es from '../i18n/locales/es.json'
 
 function renderInput(overrides: Partial<React.ComponentProps<typeof AmountInput>> = {}) {
   const onChange = vi.fn()
@@ -258,6 +260,17 @@ describe('AmountInput', () => {
     it('shows inline error when value exceeds balance', () => {
       renderInput({ value: '150.00', balance: 100 })
       expect(screen.getByRole('alert')).toHaveTextContent('Amount exceeds available balance.')
+    })
+
+    it('renders the over-balance error in Spanish when the locale is es', async () => {
+      i18n.addResourceBundle('es', 'translation', es, true, true)
+      await i18n.changeLanguage('es')
+      try {
+        renderInput({ value: '150.00', balance: 100 })
+        expect(screen.getByRole('alert')).toHaveTextContent('El importe supera el saldo disponible.')
+      } finally {
+        await i18n.changeLanguage('en')
+      }
     })
 
     it('does not show an error when value equals balance', () => {

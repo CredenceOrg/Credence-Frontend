@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../i18n/config'
 import TrustHistoryChart from './TrustHistoryChart'
 import {
   getContrastRatio,
@@ -19,6 +20,25 @@ const points = [
 ]
 
 describe('TrustHistoryChart', () => {
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+  })
+
+  it('formats dates in Spanish after i18n.changeLanguage("es")', async () => {
+    render(<TrustHistoryChart points={points} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Show data table' }))
+
+    expect(screen.getByText(/Jan 1, 2026/i)).toBeInTheDocument()
+
+    await act(async () => {
+      await i18n.changeLanguage('es')
+    })
+
+    expect(screen.getByText(/ene/i)).toBeInTheDocument()
+  })
+
   it('renders a labeled chart and keyboard-focusable points', () => {
     render(<TrustHistoryChart points={points} />)
 

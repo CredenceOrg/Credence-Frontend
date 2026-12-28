@@ -44,17 +44,6 @@ vi.mock('../hooks/useUsdcBalance', () => ({
   useUsdcBalance: vi.fn(),
 }))
 
-// Mock ConnectWalletDialog so we can assert it without pulling in the real
-// Freighter / portal / focus-trap machinery.
-vi.mock('./ConnectWalletDialog', () => ({
-  default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
-    open ? (
-      <div role="dialog" aria-label="Connect wallet dialog" data-testid="connect-wallet-dialog">
-        <button onClick={onClose}>Close dialog</button>
-      </div>
-    ) : null,
-}))
-
 // ---------------------------------------------------------------------------
 // Constants for tests
 // ---------------------------------------------------------------------------
@@ -100,7 +89,10 @@ function mockConnecting() {
   } as unknown as ReturnType<typeof WalletContextModule.useWallet>)
 }
 
-function mockConnected(address = TEST_ADDRESS) {
+function mockConnected(
+  address = TEST_ADDRESS,
+  network: 'public' | 'test' | null = 'public'
+) {
   vi.mocked(WalletContextModule.useWallet).mockReturnValue({
     address,
     isConnected: true,
@@ -108,7 +100,7 @@ function mockConnected(address = TEST_ADDRESS) {
     error: null,
     connect: vi.fn(async () => {}),
     disconnect: DEFAULT_DISCONNECT,
-    network: 'public',
+    network,
     connected: true,
     lastReauthTime: Date.now(),
     reauth: vi.fn(async () => true),
@@ -222,6 +214,7 @@ describe('HeaderWallet', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
@@ -238,6 +231,30 @@ describe('HeaderWallet', () => {
       render(<HeaderWallet />)
       fireEvent.click(screen.getByRole('button', { name: /connect wallet/i }))
       expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('returns focus to the Connect button when the dialog closes with Escape', () => {
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+        cb(0)
+        return 0
+      })
+      render(<HeaderWallet />)
+      const connectButton = screen.getByRole('button', { name: /connect wallet/i })
+
+      fireEvent.click(connectButton)
+      const dialog = screen.getByRole('dialog')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^cancel$/i }))
+
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(document.activeElement).toBe(connectButton)
+    })
+
+    it('renders WalletConnect without a display: contents wrapper', () => {
+      const { container } = render(<HeaderWallet />)
+      expect(container.firstElementChild).toHaveClass('walletConnect')
+      expect(container.firstElementChild).not.toHaveStyle({ display: 'contents' })
     })
 
     it('demo address never appears after 1 s in disconnected state', async () => {
@@ -386,7 +403,8 @@ describe('HeaderWallet', () => {
   // -------------------------------------------------------------------------
   describe('AC6 – settings network=test uses testnet explorer URL', () => {
     beforeEach(() => {
-      mockConnected(TEST_ADDRESS)
+      // Wallet reports no network, so the settings network is the fallback.
+      mockConnected(TEST_ADDRESS, null)
       mockSettingsTestnet()
       mockBalanceReady(100)
     })
@@ -417,6 +435,28 @@ describe('HeaderWallet', () => {
 
       const explorerLink = screen.getByRole('menuitem', { name: /view on explorer/i })
       expect(explorerLink).toHaveAttribute('href', expect.stringContaining('/explorer/public/account/'))
+    })
+  })
+
+  // Wallet-reported network takes precedence over the settings network
+  describe('conflicting wallet and settings networks', () => {
+    beforeEach(() => {
+      // Wallet on test, settings on public.
+      mockConnected(TEST_ADDRESS, 'test')
+      mockSettingsPublic()
+      mockBalanceReady(100)
+    })
+
+    it('explorer link follows the wallet network (testnet) when it differs from settings', () => {
+      render(<HeaderWallet />)
+
+      fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
+
+      const explorerLink = screen.getByRole('menuitem', { name: /view on explorer/i })
+      expect(explorerLink).toHaveAttribute(
+        'href',
+        `https://stellar.expert/explorer/testnet/account/${TEST_ADDRESS}`
+      )
     })
   })
 })

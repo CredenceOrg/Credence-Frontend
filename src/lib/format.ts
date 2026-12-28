@@ -28,8 +28,9 @@ const numberFormatter = new Intl.NumberFormat('en-US', {
  * formatUsdc(0)       // → "0 USDC"
  * formatUsdc(1e7)     // → "10,000,000 USDC"
  */
-export function formatUsdc(amount: number): string {
-  return `${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDC`
+export function formatUsdc(amount: number | bigint): string {
+  const n = typeof amount === 'bigint' ? Number(amount) / 100 : amount
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDC`
 }
 
 /**
@@ -175,6 +176,87 @@ export function formatMoney(amount: number, locale: string = 'en-US'): string {
  */
 export const DEFAULT_LOCALE = 'en-US'
 
+const MAX_FORMAT_CACHE_SIZE = 100
+
+const numberFormatCache = new Map<string, Intl.NumberFormat>()
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>()
+const validLocaleCache = new Map<string, boolean>()
+
+function setBounded<K, V>(cache: Map<K, V>, key: K, value: V): void {
+  if (cache.size >= MAX_FORMAT_CACHE_SIZE && !cache.has(key)) {
+    const oldestKey = cache.keys().next().value
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey)
+    }
+  }
+  cache.set(key, value)
+}
+
+function getNumberFormat(
+  locale: string,
+  options?: Intl.NumberFormatOptions
+): Intl.NumberFormat {
+  const key = `${locale}|${JSON.stringify(options ?? {})}`
+  const cached = numberFormatCache.get(key)
+  if (cached) return cached
+
+  let formatter: Intl.NumberFormat
+  try {
+    formatter = new Intl.NumberFormat(locale, options)
+  } catch {
+    formatter = new Intl.NumberFormat(DEFAULT_LOCALE, options)
+  }
+  setBounded(numberFormatCache, key, formatter)
+  return formatter
+}
+
+function getDateTimeFormat(
+  locale: string,
+  options?: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options ?? {})}`
+  const cached = dateTimeFormatCache.get(key)
+  if (cached) return cached
+
+  let formatter: Intl.DateTimeFormat
+  try {
+    formatter = new Intl.DateTimeFormat(locale, options)
+  } catch {
+    formatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, options)
+  }
+  setBounded(dateTimeFormatCache, key, formatter)
+  return formatter
+}
+
+function getRelativeTimeFormat(
+  locale: string,
+  options?: Intl.RelativeTimeFormatOptions
+): Intl.RelativeTimeFormat {
+  const key = `${locale}|${JSON.stringify(options ?? {})}`
+  const cached = relativeTimeFormatCache.get(key)
+  if (cached) return cached
+
+  let formatter: Intl.RelativeTimeFormat
+  try {
+    formatter = new Intl.RelativeTimeFormat(locale, options)
+  } catch {
+    formatter = new Intl.RelativeTimeFormat(DEFAULT_LOCALE, options)
+  }
+  setBounded(relativeTimeFormatCache, key, formatter)
+  return formatter
+}
+
+/**
+ * Test-only helper to clear all memoized Intl formatter and locale caches.
+ */
+export function __resetFormatCachesForTests(): void {
+  numberFormatCache.clear()
+  dateTimeFormatCache.clear()
+  relativeTimeFormatCache.clear()
+  validLocaleCache.clear()
+}
+
 /**
  * Validates whether a locale string is supported by the Intl runtime.
  *
@@ -184,11 +266,17 @@ export const DEFAULT_LOCALE = 'en-US'
  */
 export function isValidLocale(locale: string): boolean {
   if (!locale || typeof locale !== 'string') return false
+  const cached = validLocaleCache.get(locale)
+  if (cached !== undefined) return cached
+
+  let valid: boolean
   try {
-    return Intl.NumberFormat.supportedLocalesOf(locale).length > 0
+    valid = Intl.NumberFormat.supportedLocalesOf(locale).length > 0
   } catch {
-    return false
+    valid = false
   }
+  setBounded(validLocaleCache, locale, valid)
+  return valid
 }
 
 /**
@@ -218,11 +306,7 @@ export function formatNumber(
     if (value === -Infinity) return '-∞'
   }
   const safeLocale = getValidLocale(locale)
-  try {
-    return new Intl.NumberFormat(safeLocale, options).format(value)
-  } catch {
-    return new Intl.NumberFormat(DEFAULT_LOCALE, options).format(value)
-  }
+  return getNumberFormat(safeLocale, options).format(value)
 }
 
 /**
@@ -243,7 +327,7 @@ export function formatCurrency(
   }
   const safeLocale = getValidLocale(locale)
   try {
-    return new Intl.NumberFormat(safeLocale, {
+    return getNumberFormat(safeLocale, {
       style: 'currency',
       currency,
       ...options,
@@ -281,16 +365,7 @@ export function formatDate(
     long: { year: 'numeric', month: 'long', day: 'numeric', timeZone },
   }
 
-  try {
-    return new Intl.DateTimeFormat(safeLocale, optionsMap[formatStyle] || optionsMap.medium).format(
-      d
-    )
-  } catch {
-    return new Intl.DateTimeFormat(
-      DEFAULT_LOCALE,
-      optionsMap[formatStyle] || optionsMap.medium
-    ).format(d)
-  }
+  return getDateTimeFormat(safeLocale, optionsMap[formatStyle] || optionsMap.medium).format(d)
 }
 
 /**
@@ -317,11 +392,7 @@ export function formatTime(
     timeZone,
   }
 
-  try {
-    return new Intl.DateTimeFormat(safeLocale, options).format(d)
-  } catch {
-    return new Intl.DateTimeFormat(DEFAULT_LOCALE, options).format(d)
-  }
+  return getDateTimeFormat(safeLocale, options).format(d)
 }
 
 /**
@@ -338,17 +409,10 @@ export function formatPercent(
     if (value === -Infinity) return '-∞'
   }
   const safeLocale = getValidLocale(locale)
-  try {
-    return new Intl.NumberFormat(safeLocale, {
-      style: 'percent',
-      ...options,
-    }).format(value)
-  } catch {
-    return new Intl.NumberFormat(DEFAULT_LOCALE, {
-      style: 'percent',
-      ...options,
-    }).format(value)
-  }
+  return getNumberFormat(safeLocale, {
+    style: 'percent',
+    ...options,
+  }).format(value)
 }
 
 /**
@@ -363,12 +427,8 @@ export function formatRelativeTime(
   if (!Number.isFinite(value)) return ''
   const safeLocale = getValidLocale(locale)
   try {
-    return new Intl.RelativeTimeFormat(safeLocale, options).format(value, unit)
+    return getRelativeTimeFormat(safeLocale, options).format(value, unit)
   } catch {
-    try {
-      return new Intl.RelativeTimeFormat(DEFAULT_LOCALE, options).format(value, unit)
-    } catch {
-      return `${value} ${unit}`
-    }
+    return `${value} ${unit}`
   }
 }

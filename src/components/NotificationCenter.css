@@ -211,6 +211,18 @@
   color: var(--credence-text-secondary);
 }
 
+.notification-center__link {
+  display: block;
+  color: var(--credence-text-link, var(--credence-color-blue-600, #2563eb));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notification-center__link:focus-visible {
+  outline: var(--credence-focus-ring);
+  outline-offset: 2px;
+}
+
 .notification-center__message {
   margin: 0;
   font-size: var(--credence-font-size-sm, 0.875rem);

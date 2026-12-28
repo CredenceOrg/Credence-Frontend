@@ -1,6 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import { act } from 'react'
 import userEvent from '@testing-library/user-event'
+import i18n, { loadLocale } from '../i18n/config'
 import TierLadder, {
   // @ts-expect-error -- TierLadder does not export formatThreshold
   formatThreshold,
@@ -94,6 +96,33 @@ describe('TierLadder Component', () => {
     // Check that our mocked badges were rendered with correct variants
     expect(screen.getByTestId('badge-bronze')).toBeInTheDocument()
     expect(screen.getByTestId('badge-platinum')).toBeInTheDocument()
+  })
+
+  describe('Spanish localization', () => {
+    afterEach(async () => {
+      await act(async () => {
+        await i18n.changeLanguage('en')
+      })
+    })
+
+    it('renders ladder copy and tier names in Spanish', async () => {
+      await act(async () => {
+        await loadLocale('es')
+        await i18n.changeLanguage('es')
+      })
+
+      render(<TierLadder defaultOpen={true} />)
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Cómo se gana la confianza' })
+      ).toBeInTheDocument()
+      expect(screen.getByText('Umbrales de nivel y beneficios')).toBeInTheDocument()
+      expect(screen.getAllByText('Rango de puntuación')).toHaveLength(4)
+      expect(screen.getByRole('heading', { level: 3, name: 'Nivel Bronce' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Nivel Plata' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Nivel Oro' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Nivel Platino' })).toBeInTheDocument()
+    })
   })
 })
 

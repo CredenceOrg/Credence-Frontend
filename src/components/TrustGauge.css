@@ -43,7 +43,7 @@
   color: var(--text-secondary);
 }
 
-/* Main gauge container with progressbar role */
+/* Main gauge container with meter role */
 .trust-gauge__container {
   display: flex;
   flex-direction: column;
@@ -431,12 +431,6 @@
 
 [data-theme='dark'] .trust-gauge__track {
   background: var(--credence-color-slate-700);
-}
-
-/* Focus styles for keyboard navigation */
-.trust-gauge[tabindex]:focus-visible {
-  outline: var(--credence-focus-ring);
-  outline-offset: var(--credence-space-2);
 }
 
 /* Accessibility: ensure gauge track has sufficient contrast */

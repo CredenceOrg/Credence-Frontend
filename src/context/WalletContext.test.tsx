@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WalletProvider, useWallet, useWalletContext } from './WalletContext'
 import type { UseWalletState, WalletError } from '../hooks/useWallet'
+import { readDraft, writeDraft } from '../components/createBondDraft'
 
 /**
  * Shared, mutable mock surface. `vi.hoisted` runs before the module graph is
@@ -26,7 +27,9 @@ const h = vi.hoisted(() => ({
   navigate: vi.fn(),
   addToast: vi.fn(),
   advanceIdentityEpoch: vi.fn(),
-  clearAppLocalStorage: vi.fn(),
+  purgeSessionStorage: vi.fn(),
+  clearApiQueryCache: vi.fn(),
+  requestServiceWorkerApiCachePurge: vi.fn(),
   emitWalletSessionEvent: vi.fn(),
   crossTabMessageHandler: null as null | ((message: {
     type: 'disconnect' | 'idle-lock' | 'network-change'
@@ -44,8 +47,12 @@ vi.mock('../components/ToastProvider', () => ({ useToast: () => ({ addToast: h.a
 vi.mock('../api', () => ({
   advanceIdentityEpoch: (...args: unknown[]) => h.advanceIdentityEpoch(...args),
 }))
-vi.mock('../lib/clearAppLocalStorage', () => ({
-  clearAppLocalStorage: () => h.clearAppLocalStorage(),
+vi.mock('../lib/storageRegistry', () => ({
+  purgeSessionStorage: () => h.purgeSessionStorage(),
+  requestServiceWorkerApiCachePurge: () => h.requestServiceWorkerApiCachePurge(),
+}))
+vi.mock('../hooks/useApiQuery', () => ({
+  clearApiQueryCache: () => h.clearApiQueryCache(),
 }))
 vi.mock('./SettingsContext', () => ({ useSettings: () => h.state.settings }))
 vi.mock('../hooks/useWallet', () => ({ useWallet: () => h.state.wallet }))
@@ -170,7 +177,9 @@ describe('WalletProvider', () => {
     h.navigate.mockReset()
     h.addToast.mockReset()
     h.advanceIdentityEpoch.mockReset()
-    h.clearAppLocalStorage.mockReset()
+    h.purgeSessionStorage.mockReset()
+    h.clearApiQueryCache.mockReset()
+    h.requestServiceWorkerApiCachePurge.mockReset()
     h.emitWalletSessionEvent.mockReset()
     h.crossTabMessageHandler = null
     h.crossTabPublish.mockReset()
@@ -179,6 +188,7 @@ describe('WalletProvider', () => {
 
   afterEach(() => {
     cleanup()
+    sessionStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -271,12 +281,37 @@ describe('WalletProvider', () => {
     expect(wallet.disconnect).toHaveBeenCalledTimes(1)
     expect(h.crossTabPublish).toHaveBeenCalledWith('disconnect', { correlationId: 'corr-test' })
     expect(h.advanceIdentityEpoch).toHaveBeenCalledTimes(1)
-    expect(h.clearAppLocalStorage).toHaveBeenCalledTimes(1)
+    expect(h.purgeSessionStorage).toHaveBeenCalledTimes(1)
+    expect(h.clearApiQueryCache).toHaveBeenCalledTimes(1)
+    expect(h.requestServiceWorkerApiCachePurge).toHaveBeenCalledTimes(1)
+    expect(h.emitWalletSessionEvent).toHaveBeenCalledTimes(1)
+    expect(h.emitWalletSessionEvent).toHaveBeenCalledWith('session_disconnected', expect.anything())
     expect(h.navigate).toHaveBeenCalledWith('/signin')
     expect(screen.getByTestId('isConnected')).toHaveTextContent('false')
     expect(screen.getByTestId('address')).toHaveTextContent('none')
     expect(screen.getByTestId('reauthTime')).toHaveTextContent('null')
     expect(screen.getByTestId('reauthRequired')).toHaveTextContent('true')
+  })
+
+  it('clears only the disconnected wallet draft without a mounted wizard', () => {
+    h.state.wallet = makeWallet({ address: 'GABC', isConnected: true })
+    writeDraft('GABC', 'public', { amount: '100', duration: 90, step: 3 })
+    writeDraft('OTHER', 'public', { amount: '200', duration: 30, step: 2 })
+    writeDraft('GABC', 'test', { amount: '300', duration: 30, step: 2 })
+    render(<Tree />)
+    act(() => screen.getByRole('button', { name: 'disconnect' }).click())
+    expect(readDraft('GABC', 'public')).toBeNull()
+    expect(readDraft('OTHER', 'public')?.amount).toBe('200')
+    expect(readDraft('GABC', 'test')?.amount).toBe('300')
+  })
+
+  it('retains the wallet draft when idle expiry requires signing in again', () => {
+    h.state.wallet = makeWallet({ address: 'GABC', isConnected: true })
+    writeDraft('GABC', 'public', { amount: '100', duration: 90, step: 3 })
+    render(<Tree />)
+    act(() => idle(0).onIdle())
+    act(() => idle(1).onIdle())
+    expect(readDraft('GABC', 'public')?.amount).toBe('100')
   })
 
   it('bounds the two idle timers by connection and warning state', () => {
@@ -331,7 +366,7 @@ describe('WalletProvider', () => {
 
     expect(screen.queryByTestId('session-dialog')).toBeNull()
     expect(h.advanceIdentityEpoch).not.toHaveBeenCalled()
-    expect(h.clearAppLocalStorage).not.toHaveBeenCalled()
+    expect(h.purgeSessionStorage).not.toHaveBeenCalled()
     expect(h.navigate).not.toHaveBeenCalled()
   })
 
@@ -357,9 +392,12 @@ describe('WalletProvider', () => {
     })
     expect(h.advanceIdentityEpoch).toHaveBeenCalledTimes(1)
     expect(wallet.disconnect).toHaveBeenCalledTimes(1)
-    // Regression guard: clearAppLocalStorage must be imported and wired into
-    // the logout path (previously referenced but never imported).
-    expect(h.clearAppLocalStorage).toHaveBeenCalledTimes(1)
+    // Teardown purges session-scoped storage and both API caches.
+    expect(h.purgeSessionStorage).toHaveBeenCalledTimes(1)
+    expect(h.clearApiQueryCache).toHaveBeenCalledTimes(1)
+    expect(h.requestServiceWorkerApiCachePurge).toHaveBeenCalledTimes(1)
+    // Exactly one session event per teardown (the stray duplicate is gone).
+    expect(h.emitWalletSessionEvent).toHaveBeenCalledTimes(1)
     expect(h.navigate).toHaveBeenCalledWith('/signin')
     expect(h.addToast).toHaveBeenCalledWith('warning', 'Logged out due to inactivity.')
     expect(h.emitWalletSessionEvent).toHaveBeenCalledWith(
@@ -394,7 +432,9 @@ describe('WalletProvider', () => {
 
     expect(wallet.disconnect).toHaveBeenCalledOnce()
     expect(h.advanceIdentityEpoch).toHaveBeenCalledOnce()
-    expect(h.clearAppLocalStorage).toHaveBeenCalledOnce()
+    expect(h.purgeSessionStorage).toHaveBeenCalledOnce()
+    expect(h.clearApiQueryCache).toHaveBeenCalledOnce()
+    expect(h.emitWalletSessionEvent).toHaveBeenCalledOnce()
     expect(h.navigate).toHaveBeenCalledWith('/signin')
     expect(h.crossTabPublish).not.toHaveBeenCalled()
     expect(h.emitWalletSessionEvent).toHaveBeenCalledWith(
@@ -427,7 +467,7 @@ describe('WalletProvider', () => {
     })
     expect(wallet.disconnect).toHaveBeenCalled()
     expect(h.advanceIdentityEpoch).toHaveBeenCalled()
-    expect(h.clearAppLocalStorage).toHaveBeenCalled()
+    expect(h.purgeSessionStorage).toHaveBeenCalled()
   })
 
   it('exposes the same value through the legacy useWallet alias inside a provider', () => {

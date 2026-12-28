@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createTypedCustomEvent, SETTINGS_EVENTS } from '../events/schema'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { QUIET_HOURS_DEFAULTS, parseHHmm } from '../lib/quietHours'
@@ -10,10 +18,11 @@ import {
   subscribeOutbox,
 } from '../lib/offlineOutbox'
 import { defaultSettings } from '../lib/settingsSchema'
-
-export type ThemeMode = 'light' | 'dark' | 'system'
+import { subscribeStorageKey } from '../lib/crossTabStore'
 import { useLocale } from '../hooks/useLocale'
 import { isPseudoLocale, isSupportedLocale, type SupportedLocale } from '../i18n/config'
+
+export type ThemeMode = 'light' | 'dark' | 'system'
 /** Network option literal union */
 export type NetworkOption = 'public' | 'test'
 /** Address display option literal union */
@@ -37,7 +46,7 @@ export interface SettingsPayload {
   locale: SupportedLocale
 }
 
-export interface SettingsState {
+export interface SettingsStateValue {
   themeMode: ThemeMode
   network: NetworkOption
   addressDisplay: AddressDisplayOption
@@ -48,6 +57,22 @@ export interface SettingsState {
   quietHoursEnd: string
   unlockRemindersEnabled: boolean
   locale: SupportedLocale
+  /** True while a locale bundle is being fetched. */
+  isLocaleLoading: boolean
+  hasUnsavedChanges: boolean
+  /**
+   * True when another tab saved settings while this tab had an unsaved draft.
+   * The Settings page should surface a notice so the user can choose to adopt
+   * the remote changes or keep editing their local draft.
+   */
+  crossTabSettingsChange: boolean
+  /** True when at least one settings PATCH is queued in the offline outbox. */
+  hasPendingOfflineSave: boolean
+  /** Number of settings PATCHes currently queued in the offline outbox. */
+  pendingOfflineSaveCount: number
+}
+
+export interface SettingsActionsValue {
   setThemeMode: (m: ThemeMode) => void
   setNetwork: (n: NetworkOption) => void
   setAddressDisplay: (s: AddressDisplayOption) => void
@@ -58,8 +83,6 @@ export interface SettingsState {
   setQuietHoursEnd: (value: string) => void
   setUnlockRemindersEnabled: (b: boolean) => void
   setLocale: (l: SupportedLocale) => Promise<void>
-  /** True while a locale bundle is being fetched. */
-  isLocaleLoading: boolean
   /**
    * Persist settings. Pass an explicit payload to save immediately (avoids the
    * stale-state race when called right after the individual setters); omit it to
@@ -73,14 +96,21 @@ export interface SettingsState {
   applyThemeMode: (m: ThemeMode) => void
   resetToDefaults: () => void
   cancelSettings: () => void
-  hasUnsavedChanges: boolean
-  /** True when at least one settings PATCH is queued in the offline outbox. */
-  hasPendingOfflineSave: boolean
-  /** Number of settings PATCHes currently queued in the offline outbox. */
-  pendingOfflineSaveCount: number
   /** Manually attempt to replay queued settings PATCHes (e.g. on reconnect). */
   flushPendingOfflineSaves: () => void
+  /**
+   * Dismiss the cross-tab change notice and adopt the latest saved values from
+   * localStorage into the current draft. Call when the user clicks "Use latest".
+   */
+  adoptCrossTabSettings: () => void
+  /**
+   * Dismiss the cross-tab change notice and keep the current unsaved draft.
+   * Call when the user clicks "Keep editing".
+   */
+  dismissCrossTabSettings: () => void
 }
+
+export interface SettingsState extends SettingsStateValue, SettingsActionsValue {}
 
 type PersistedSettings = {
   themeMode: ThemeMode
@@ -117,8 +147,16 @@ export const DEFAULT_SETTINGS: Readonly<SettingsPayload> = {
 
 const defaultPersistedSettings: PersistedSettings = { ...DEFAULT_SETTINGS }
 
-const defaultState: SettingsState = {
+const defaultSettingsStateValue: SettingsStateValue = {
   ...defaultPersistedSettings,
+  isLocaleLoading: false,
+  hasUnsavedChanges: false,
+  crossTabSettingsChange: false,
+  hasPendingOfflineSave: false,
+  pendingOfflineSaveCount: 0,
+}
+
+const defaultSettingsActionsValue: SettingsActionsValue = {
   setThemeMode: () => {},
   setNetwork: () => {},
   setAddressDisplay: () => {},
@@ -129,21 +167,46 @@ const defaultState: SettingsState = {
   setQuietHoursEnd: () => {},
   setUnlockRemindersEnabled: () => {},
   setLocale: async () => {},
-  isLocaleLoading: false,
   saveSettings: (_payload?: SettingsPayload) => {},
   applyThemeMode: (_m: ThemeMode) => {},
   resetToDefaults: () => {},
   cancelSettings: () => {},
-  hasUnsavedChanges: false,
-  hasPendingOfflineSave: false,
-  pendingOfflineSaveCount: 0,
   flushPendingOfflineSaves: () => {},
+  adoptCrossTabSettings: () => {},
+  dismissCrossTabSettings: () => {},
 }
 
-const SettingsContext = createContext<SettingsState>(defaultState)
+const SettingsStateContext = createContext<SettingsStateValue>(defaultSettingsStateValue)
+const SettingsActionsContext = createContext<SettingsActionsValue>(defaultSettingsActionsValue)
 
-export function useSettings() {
-  return useContext(SettingsContext)
+/**
+ * Read settings state values only without subscribing to action callbacks.
+ * Must be used within `SettingsProvider`.
+ */
+export function useSettingsState(): SettingsStateValue {
+  return useContext(SettingsStateContext)
+}
+
+/**
+ * Read stable settings action callbacks (`setThemeMode`, `setNetwork`,
+ * `applyThemeMode`, `saveSettings`, `resetToDefaults`, `cancelSettings`, etc.)
+ * without subscribing to settings state updates.
+ * Must be used within `SettingsProvider`.
+ */
+export function useSettingsActions(): SettingsActionsValue {
+  return useContext(SettingsActionsContext)
+}
+
+/**
+ * Read combined settings state and actions.
+ * Compatible facade over `useSettingsState()` and `useSettingsActions()`.
+ * Prefer `useSettingsActions()` in dispatch-only components to avoid re-renders
+ * when settings state changes. Must be used within `SettingsProvider`.
+ */
+export function useSettings(): SettingsState {
+  const state = useContext(SettingsStateContext)
+  const actions = useContext(SettingsActionsContext)
+  return useMemo(() => ({ ...state, ...actions }), [state, actions])
 }
 
 /**
@@ -183,6 +246,15 @@ function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n)
 }
 
+/**
+ * Provides memoized settings state (`SettingsStateContext`) and stable
+ * settings action callbacks (`SettingsActionsContext`) to the component tree.
+ *
+ * Hooks:
+ * - `useSettings()` — combined state + actions facade
+ * - `useSettingsState()` — settings state only
+ * - `useSettingsActions()` — stable action callbacks only (no re-render on state changes)
+ */
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   // Migrate legacy 'theme' key before useLocalStorage reads from storage.
   useMigrateLegacyTheme()
@@ -274,7 +346,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       safePersistedSettingsRaw.quietHoursEnd,
       defaultPersistedSettings.quietHoursEnd
     ),
-    locale: coerceLocale(persistedSettingsRaw.locale),
+    locale: coerceLocale(safePersistedSettingsRaw.locale),
   }
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(persistedSettings.themeMode)
@@ -305,12 +377,86 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     getOutboxPendingCount()
   )
 
+  /**
+   * Set to true when another tab saves `credence:settings` while this tab has
+   * an unsaved draft. The Settings page surfaces a "Settings changed in another
+   * tab" notice so the user can choose to adopt the remote changes or keep editing.
+   */
+  const [crossTabSettingsChange, setCrossTabSettingsChange] = useState(false)
+
   // Keep the pending count in sync with the outbox (enqueue, flush, clear).
   useEffect(() => {
     setPendingOfflineSaveCount(getOutboxPendingCount())
     return subscribeOutbox(() => {
       setPendingOfflineSaveCount(getOutboxPendingCount())
     })
+  }, [])
+
+  // Cross-tab settings sync.
+  //
+  // When another tab saves credence:settings the native `storage` event fires
+  // in every *other* tab. We use that to detect the change and decide what to do:
+  //
+  // - No unsaved draft   → silently re-hydrate (useLocalStorage already does this
+  //                        via its own `storage` listener; we just clear the flag).
+  // - Unsaved draft present → set `crossTabSettingsChange = true` so the Settings
+  //                        page can show a notice. We deliberately do NOT overwrite
+  //                        the in-progress draft because losing user work silently
+  //                        would be worse than surfacing the conflict.
+  useEffect(() => {
+    return subscribeStorageKey<PersistedSettings>({
+      key: STORAGE_KEY,
+      coerce: (raw) => {
+        if (raw === null) return null
+        try {
+          return JSON.parse(raw) as PersistedSettings
+        } catch {
+          return null
+        }
+      },
+      onChange: () => {
+        // hasUnsavedChanges is a derived value computed on each render; we cannot
+        // read it directly inside this closure (it would be stale). Instead we
+        // compare the current draft against originalSettings via the ref.
+        const current = latestStateRef.current
+        const draft = {
+          themeMode: current.themeMode,
+          network: current.network,
+          addressDisplay: current.addressDisplay,
+          toastsEnabled: current.toastsEnabled,
+          autoDismiss: current.autoDismiss,
+          quietHoursEnabled: current.quietHoursEnabled,
+          quietHoursStart: current.quietHoursStart,
+          quietHoursEnd: current.quietHoursEnd,
+          unlockRemindersEnabled: current.unlockRemindersEnabled,
+          locale: current.locale,
+        }
+        const orig = current.originalSettings
+        const hasDraft =
+          draft.themeMode !== orig.themeMode ||
+          draft.network !== orig.network ||
+          draft.addressDisplay !== orig.addressDisplay ||
+          draft.toastsEnabled !== orig.toastsEnabled ||
+          draft.autoDismiss !== orig.autoDismiss ||
+          draft.quietHoursEnabled !== orig.quietHoursEnabled ||
+          draft.quietHoursStart !== orig.quietHoursStart ||
+          draft.quietHoursEnd !== orig.quietHoursEnd ||
+          draft.unlockRemindersEnabled !== orig.unlockRemindersEnabled ||
+          draft.locale !== orig.locale
+
+        if (hasDraft) {
+          setCrossTabSettingsChange(true)
+        }
+        // When there is no unsaved draft, useLocalStorage's own storage listener
+        // already updates persistedSettingsRaw, which flows through to the
+        // individual setters on the next render. No extra work needed.
+      },
+      // No debouncing needed: settings saves are infrequent and each save is
+      // a single atomic write.
+      debounceMs: 0,
+    })
+    // latestStateRef is stable; STORAGE_KEY is a module constant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Replay queued settings PATCHes whenever connectivity returns.
@@ -352,21 +498,60 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     unlockRemindersEnabled !== originalSettings.unlockRemindersEnabled ||
     locale !== originalSettings.locale
 
-  const saveSettings = (next?: SettingsPayload) => {
+  const latestStateRef = useRef({
+    themeMode,
+    network,
+    addressDisplay,
+    toastsEnabled,
+    autoDismiss,
+    quietHoursEnabled,
+    quietHoursStart,
+    quietHoursEnd,
+    unlockRemindersEnabled,
+    locale,
+    persistedSettings,
+    originalSettings,
+    setPersistedSettings,
+    setLocale,
+  })
+  // eslint-disable-next-line react-hooks/refs -- keep ref synced so stable action callbacks read latest state
+  latestStateRef.current = {
+    themeMode,
+    network,
+    addressDisplay,
+    toastsEnabled,
+    autoDismiss,
+    quietHoursEnabled,
+    quietHoursStart,
+    quietHoursEnd,
+    unlockRemindersEnabled,
+    locale,
+    persistedSettings,
+    originalSettings,
+    setPersistedSettings,
+    setLocale,
+  }
+
+  const stableSetLocale = useCallback((next: SupportedLocale): Promise<void> => {
+    return latestStateRef.current.setLocale(next)
+  }, [])
+
+  const saveSettings = useCallback((next?: SettingsPayload) => {
+    const current = latestStateRef.current
     // A caller that just changed state in the same event handler cannot rely on
     // the render closure (React batches updates), so prefer the explicit payload
     // when one is supplied. Omitting it commits the current context state.
     const payload: SettingsPayload = next ?? {
-      themeMode,
-      network,
-      addressDisplay,
-      toastsEnabled,
-      autoDismiss,
-      quietHoursEnabled,
-      quietHoursStart,
-      quietHoursEnd,
-      unlockRemindersEnabled,
-      locale,
+      themeMode: current.themeMode,
+      network: current.network,
+      addressDisplay: current.addressDisplay,
+      toastsEnabled: current.toastsEnabled,
+      autoDismiss: current.autoDismiss,
+      quietHoursEnabled: current.quietHoursEnabled,
+      quietHoursStart: current.quietHoursStart,
+      quietHoursEnd: current.quietHoursEnd,
+      unlockRemindersEnabled: current.unlockRemindersEnabled,
+      locale: current.locale,
     }
 
     setThemeMode(payload.themeMode)
@@ -378,7 +563,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setQuietHoursStart(payload.quietHoursStart)
     setQuietHoursEnd(payload.quietHoursEnd)
     setUnlockRemindersEnabled(payload.unlockRemindersEnabled)
-    setPersistedSettings(payload)
+    current.setPersistedSettings(payload)
     setOriginalSettings(payload)
     if (typeof window !== 'undefined') {
       window.dispatchEvent(createTypedCustomEvent(SETTINGS_EVENTS.UPDATED, payload))
@@ -387,9 +572,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     // Never persist development-only pseudo-locales through the settings API.
     // Fall back to the last committed real locale, or English if there is none.
     const apiLocale = isPseudoLocale(payload.locale)
-      ? isPseudoLocale(originalSettings.locale)
+      ? isPseudoLocale(current.originalSettings.locale)
         ? 'en'
-        : originalSettings.locale
+        : current.originalSettings.locale
       : payload.locale
     const apiPayload: SettingsPayload = { ...payload, locale: apiLocale }
 
@@ -399,19 +584,20 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       // updateSettings already enqueues network failures; swallow here so the
       // local save still succeeds and the indicator reflects the queued state.
     })
-  }
+  }, [])
 
-  const applyThemeMode = (mode: ThemeMode) => {
-    const next: PersistedSettings = { ...persistedSettings, themeMode: mode }
+  const applyThemeMode = useCallback((mode: ThemeMode) => {
+    const current = latestStateRef.current
+    const next: PersistedSettings = { ...current.persistedSettings, themeMode: mode }
     setThemeMode(mode)
-    setPersistedSettings(next)
+    current.setPersistedSettings(next)
     setOriginalSettings((prev) => ({ ...prev, themeMode: mode }))
     if (typeof window !== 'undefined') {
       window.dispatchEvent(createTypedCustomEvent(SETTINGS_EVENTS.UPDATED, next))
     }
-  }
+  }, [])
 
-  const resetToDefaults = () => {
+  const resetToDefaults = useCallback(() => {
     const defaults = {
       themeMode: defaultPersistedSettings.themeMode,
       network: defaultPersistedSettings.network,
@@ -434,26 +620,69 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setQuietHoursStart(defaults.quietHoursStart)
     setQuietHoursEnd(defaults.quietHoursEnd)
     setUnlockRemindersEnabled(defaults.unlockRemindersEnabled)
-    setPersistedSettings(defaults)
+    latestStateRef.current.setPersistedSettings(defaults)
     setOriginalSettings(defaults)
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(createTypedCustomEvent(SETTINGS_EVENTS.UPDATED, defaults))
     }
-  }
+  }, [])
 
-  const cancelSettings = () => {
-    setThemeMode(originalSettings.themeMode)
-    setNetwork(originalSettings.network)
-    setAddressDisplay(originalSettings.addressDisplay)
-    setToastsEnabled(originalSettings.toastsEnabled)
-    setAutoDismiss(originalSettings.autoDismiss)
-    setQuietHoursEnabled(originalSettings.quietHoursEnabled)
-    setQuietHoursStart(originalSettings.quietHoursStart)
-    setQuietHoursEnd(originalSettings.quietHoursEnd)
-    setUnlockRemindersEnabled(originalSettings.unlockRemindersEnabled)
-    void setLocale(originalSettings.locale)
-  }
+  const cancelSettings = useCallback(() => {
+    const orig = latestStateRef.current.originalSettings
+    setThemeMode(orig.themeMode)
+    setNetwork(orig.network)
+    setAddressDisplay(orig.addressDisplay)
+    setToastsEnabled(orig.toastsEnabled)
+    setAutoDismiss(orig.autoDismiss)
+    setQuietHoursEnabled(orig.quietHoursEnabled)
+    setQuietHoursStart(orig.quietHoursStart)
+    setQuietHoursEnd(orig.quietHoursEnd)
+    setUnlockRemindersEnabled(orig.unlockRemindersEnabled)
+    void stableSetLocale(orig.locale)
+  }, [stableSetLocale])
+
+  /**
+   * Adopt the latest saved settings from localStorage, discarding the current
+   * unsaved draft. Closes the cross-tab change notice.
+   */
+  const adoptCrossTabSettings = useCallback(() => {
+    // Re-read directly from localStorage so we always get the freshest value,
+    // regardless of when useLocalStorage last re-hydrated.
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PersistedSettings>
+        const next: PersistedSettings = {
+          ...defaultPersistedSettings,
+          ...parsed,
+        }
+        setThemeMode(next.themeMode)
+        setNetwork(next.network)
+        setAddressDisplay(next.addressDisplay)
+        setToastsEnabled(next.toastsEnabled)
+        setAutoDismiss(next.autoDismiss)
+        setQuietHoursEnabled(next.quietHoursEnabled)
+        setQuietHoursStart(next.quietHoursStart)
+        setQuietHoursEnd(next.quietHoursEnd)
+        setUnlockRemindersEnabled(next.unlockRemindersEnabled)
+        if (next.locale) void stableSetLocale(next.locale)
+        setOriginalSettings(next)
+        latestStateRef.current.setPersistedSettings(next)
+      }
+    } catch {
+      // Ignore corrupt storage; stay on current draft.
+    }
+    setCrossTabSettingsChange(false)
+  }, [stableSetLocale])
+
+  /**
+   * Dismiss the cross-tab change notice without altering the current draft.
+   * The user has acknowledged the conflict and wants to continue editing.
+   */
+  const dismissCrossTabSettings = useCallback(() => {
+    setCrossTabSettingsChange(false)
+  }, [])
 
   // Apply theme to document and keep it in sync with the system preference.
   useEffect(() => {
@@ -479,37 +708,79 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     return () => mql.removeEventListener?.('change', handler)
   }, [themeMode])
 
-  const value: SettingsState = {
-    themeMode,
-    network,
-    addressDisplay,
-    toastsEnabled,
-    autoDismiss,
-    quietHoursEnabled,
-    quietHoursStart,
-    quietHoursEnd,
-    unlockRemindersEnabled,
-    locale,
-    setThemeMode,
-    setNetwork,
-    setAddressDisplay,
-    setToastsEnabled,
-    setAutoDismiss,
-    setQuietHoursEnabled,
-    setQuietHoursStart,
-    setQuietHoursEnd,
-    setUnlockRemindersEnabled,
-    setLocale,
-    isLocaleLoading,
-    saveSettings,
-    applyThemeMode,
-    resetToDefaults,
-    cancelSettings,
-    hasUnsavedChanges,
-    hasPendingOfflineSave: pendingOfflineSaveCount > 0,
-    pendingOfflineSaveCount,
-    flushPendingOfflineSaves,
-  }
+  const stateValue = useMemo<SettingsStateValue>(
+    () => ({
+      themeMode,
+      network,
+      addressDisplay,
+      toastsEnabled,
+      autoDismiss,
+      quietHoursEnabled,
+      quietHoursStart,
+      quietHoursEnd,
+      unlockRemindersEnabled,
+      locale,
+      isLocaleLoading,
+      hasUnsavedChanges,
+      crossTabSettingsChange,
+      hasPendingOfflineSave: pendingOfflineSaveCount > 0,
+      pendingOfflineSaveCount,
+    }),
+    [
+      themeMode,
+      network,
+      addressDisplay,
+      toastsEnabled,
+      autoDismiss,
+      quietHoursEnabled,
+      quietHoursStart,
+      quietHoursEnd,
+      unlockRemindersEnabled,
+      locale,
+      isLocaleLoading,
+      hasUnsavedChanges,
+      crossTabSettingsChange,
+      pendingOfflineSaveCount,
+    ]
+  )
 
-  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
+  const actionsValue = useMemo<SettingsActionsValue>(
+    () => ({
+      setThemeMode,
+      setNetwork,
+      setAddressDisplay,
+      setToastsEnabled,
+      setAutoDismiss,
+      setQuietHoursEnabled,
+      setQuietHoursStart,
+      setQuietHoursEnd,
+      setUnlockRemindersEnabled,
+      setLocale: stableSetLocale,
+      saveSettings,
+      applyThemeMode,
+      resetToDefaults,
+      cancelSettings,
+      flushPendingOfflineSaves,
+      adoptCrossTabSettings,
+      dismissCrossTabSettings,
+    }),
+    [
+      stableSetLocale,
+      saveSettings,
+      applyThemeMode,
+      resetToDefaults,
+      cancelSettings,
+      flushPendingOfflineSaves,
+      adoptCrossTabSettings,
+      dismissCrossTabSettings,
+    ]
+  )
+
+  return (
+    <SettingsActionsContext.Provider value={actionsValue}>
+      <SettingsStateContext.Provider value={stateValue}>
+        {children}
+      </SettingsStateContext.Provider>
+    </SettingsActionsContext.Provider>
+  )
 }

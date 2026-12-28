@@ -116,12 +116,13 @@ export default function AttestationDetailDrawer({
   if (!open) return null
 
   return createPortal(
-    <div
-      className="attestationDrawer__backdrop"
-      onMouseDown={handleBackdropMouseDown}
-      onClick={handleBackdropClick}
-      aria-hidden={true}
-    >
+    <div className="attestationDrawer__root">
+      <div
+        className="attestationDrawer__backdrop"
+        aria-hidden="true"
+        onMouseDown={handleBackdropMouseDown}
+        onClick={handleBackdropClick}
+      />
       <div
         ref={dialogRef}
         role="dialog"

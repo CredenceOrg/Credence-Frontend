@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState, useId } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useId } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import './Bond.css'
 import Banner from '../components/Banner'
@@ -13,12 +13,30 @@ import PageHeader from '../components/PageHeader'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/states'
 import AmountInput from '../components/AmountInput'
 import { FormField } from '../components/forms/FormField'
+import SegmentedControl from '../components/controls/SegmentedControl'
+import Select from '../components/controls/Select'
 import ConnectWalletDialog from '../components/ConnectWalletDialog'
-import { useSettings } from '../context/SettingsContext'
+import { useSettingsActions } from '../context/SettingsContext'
 import { useWallet } from '../context/WalletContext'
 import { useSeo } from '../hooks/useSeo'
 import { useNetworkMismatch } from '../hooks/useNetworkMismatch'
 import { useBonds } from '../hooks/useBonds'
+import { useBondMutation } from '../hooks/useBondMutation'
+import { useTransactions } from '../hooks/useTransactions'
+import {
+  bondMutationErrorMessage,
+  createPendingBondTransaction,
+} from '../lib/bondTransactions'
+import {
+  applyBondFilters,
+  BOND_SORTS,
+  BOND_STATUS_FILTERS,
+  DEFAULT_BOND_FILTERS,
+  parseBondFilters,
+  serializeBondFilters,
+  type BondFilters,
+  type BondStatusFilter,
+} from '../lib/bondFilters'
 import { formatUsdc } from '../lib/format'
 import {
   getPenaltyRate,
@@ -109,6 +127,7 @@ function BondRow({ bond, isConnected, onWithdraw, onConnect }: BondRowProps) {
             variant={hasPenalty ? 'danger' : 'secondary'}
             onClick={isConnected ? (event) => onWithdraw(bond, event) : onConnect}
             aria-haspopup="dialog"
+            aria-describedby={panelId}
           >
             {isConnected ? t('bond.withdraw') : t('bond.connectToWithdraw')}
           </Button>
@@ -157,9 +176,31 @@ export default function Bond() {
   const navigate = useNavigate()
   const { addToast } = useToast()
   const { isConnected, isConnecting, connect, network: walletNetwork } = useWallet()
-  const { setNetwork } = useSettings()
+  const { withdrawBond } = useBondMutation()
+  const { addPendingTransaction } = useTransactions()
+  const { setNetwork } = useSettingsActions()
   const networkMismatch = useNetworkMismatch()
-  const { data: bondData, isLoading: isLoadingBonds, error: bondsError, refetch } = useBonds()
+  const {
+    data: bondData,
+    isLoading: isLoadingBonds,
+    error: bondsError,
+    refetch,
+    hasMore,
+    loadMore,
+    isLoadingMore,
+    loadMoreError,
+    droppedCount,
+  } = useBonds()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filters = useMemo(() => parseBondFilters(searchParams), [searchParams])
+  const updateFilters = useCallback(
+    (patch: Partial<BondFilters>) => {
+      setSearchParams((current) =>
+        serializeBondFilters({ ...parseBondFilters(current), ...patch }, current)
+      )
+    },
+    [setSearchParams]
+  )
   const [withdrawTarget, setWithdrawTarget] = useState<BondItem | null>(null)
   const withdrawTriggerRef = useRef<HTMLElement | null>(null)
   const [connectModalOpen, setConnectModalOpen] = useState(false)
@@ -168,32 +209,31 @@ export default function Bond() {
 
   const [bondAmount, setBondAmount] = useState('')
   const [bondAmountError, setBondAmountError] = useState('')
-  const [isPendingCreate, setIsPendingCreate] = useState(false)
   const [isPendingWithdraw, setIsPendingWithdraw] = useState(false)
   const [txStatus, setTxStatus] = useState('')
   const txStatusId = useId()
 
   const bonds = useMemo(() => bondData.map(toBondItem), [bondData])
+  const visibleBonds = useMemo(
+    () => applyBondFilters(bondData, filters).map(toBondItem),
+    [bondData, filters]
+  )
 
-  const handleCreateBond = useCallback(async () => {
+  // "Load more" disappears with the last page; keep keyboard focus in the list.
+  const listCountRef = useRef<HTMLParagraphElement>(null)
+  const wasLoadingMoreRef = useRef(false)
+  useEffect(() => {
+    if (wasLoadingMoreRef.current && !isLoadingMore && !hasMore) listCountRef.current?.focus()
+    wasLoadingMoreRef.current = isLoadingMore
+  }, [isLoadingMore, hasMore])
+
+  const handleCreateBond = useCallback(() => {
     if (!isConnected) {
       connect()
       return
     }
-    if (isPendingCreate) return
-    setIsPendingCreate(true)
-    setTxStatus(t('bond.toastSubmitting'))
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      setTxStatus('')
-      navigate('/bond/new')
-    } catch {
-      setTxStatus('')
-      addToast('danger', t('bond.toastTransactionFailed'))
-    } finally {
-      setIsPendingCreate(false)
-    }
-  }, [isConnected, connect, navigate, isPendingCreate, addToast])
+    navigate('/bond/new', { state: { amount: bondAmount } })
+  }, [isConnected, connect, navigate, bondAmount])
 
   const withdrawBreakdown = useMemo(
     () => (withdrawTarget ? computeWithdrawBreakdown(withdrawTarget) : null),
@@ -219,20 +259,49 @@ export default function Bond() {
     setIsPendingWithdraw(true)
     setTxStatus(t('bond.toastSubmitting'))
 
-    const { penaltyUsdc } = withdrawBreakdown
-    if (penaltyUsdc > 0) {
-      addToast(
-        'warning',
-        t('bond.toastWithdrawnPenalty', { penalty: formatUsdc(penaltyUsdc) }),
-        { txHash: 'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3', network: walletNetwork ?? 'public' }
-      )
-    } else {
-      addToast('success', t('bond.toastWithdrawnSuccess'), {
-        txHash: 'c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4',
-        network: walletNetwork ?? 'public',
+    try {
+      const result = await withdrawBond({
+        bondId: withdrawTarget.id,
+        expectedAmount: withdrawTarget.amountUsdc,
       })
+      if (!result.ok) throw new Error(bondMutationErrorMessage(result))
+
+      const transactionHash = result.data.transactionHash
+      addPendingTransaction(
+        createPendingBondTransaction('withdraw', transactionHash, withdrawTarget.amountUsdc)
+      )
+      await refetch()
+
+      const { penaltyUsdc } = withdrawBreakdown
+      const toastOptions = { txHash: transactionHash, network: walletNetwork ?? 'public' }
+      if (penaltyUsdc > 0) {
+        addToast(
+          'warning',
+          t('bond.toastWithdrawnPenalty', { penalty: formatUsdc(penaltyUsdc) }),
+          toastOptions
+        )
+      } else {
+        addToast('success', t('bond.toastWithdrawnSuccess'), toastOptions)
+      }
+      setTxStatus('')
+      setWithdrawTarget(null)
+    } catch (error) {
+      setTxStatus('')
+      throw error
+    } finally {
+      setIsPendingWithdraw(false)
     }
-  }, [withdrawTarget, withdrawBreakdown, addToast, isPendingWithdraw, walletNetwork])
+  }, [
+    withdrawTarget,
+    withdrawBreakdown,
+    withdrawBond,
+    addPendingTransaction,
+    addToast,
+    isPendingWithdraw,
+    walletNetwork,
+    refetch,
+    t,
+  ])
 
   const slashExposureBond = useMemo(() => bonds.find((b) => getPenaltyRate(b.status) > 0), [bonds])
 
@@ -326,13 +395,14 @@ export default function Bond() {
               type="button"
               onClick={handleCreateBond}
               fullWidth
-              disabled={
-                !isConnected ||
-                networkMismatch.mismatch ||
-                (isConnected ? isPendingCreate : isConnecting)
+              disabled={!isConnected || networkMismatch.mismatch || (!isConnected && isConnecting)}
+              isLoading={!isConnected && isConnecting}
+              aria-controls={txStatusId}
+              aria-describedby={
+                [networkMismatch.mismatch ? mismatchBannerId : null]
+                  .filter(Boolean)
+                  .join(' ') || undefined
               }
-              isLoading={isConnected ? isPendingCreate : isConnecting}
-              aria-describedby={networkMismatch.mismatch ? mismatchBannerId : undefined}
               aria-haspopup={!isConnected ? 'dialog' : undefined}
             >
               {isConnected ? t('bond.createBond') : t('bond.connectToContinue')}
@@ -354,7 +424,7 @@ export default function Bond() {
                 title={t('bond.unableToLoad')}
                 action={{ label: t('bond.tryAgain'), onClick: () => void refetch() }}
               />
-            ) : bonds.length === 0 ? (
+            ) : bonds.length === 0 && !hasMore && droppedCount === 0 ? (
               <EmptyState
                 illustration="bond"
                 title={t('bond.noActiveBonds')}
@@ -365,17 +435,97 @@ export default function Bond() {
                 }}
               />
             ) : (
-              <ul className="bond__listContainer">
-                {bonds.map((bond) => (
-                  <BondRow
-                    key={bond.id}
-                    bond={bond}
-                    isConnected={isConnected}
-                    onWithdraw={requestWithdraw}
-                    onConnect={() => setConnectModalOpen(true)}
+              <div className="bond__list">
+                <div className="bond__listControls">
+                  <SegmentedControl
+                    ariaLabel={t('bond.list.sortLabel')}
+                    value={filters.sort}
+                    onChange={(sort) => updateFilters({ sort })}
+                    options={BOND_SORTS.map((value) => ({
+                      value,
+                      label: t(`bond.list.sort.${value}`),
+                    }))}
                   />
-                ))}
-              </ul>
+                  <Select
+                    id="bond-status-filter"
+                    ariaLabel={t('bond.list.statusLabel')}
+                    value={filters.status}
+                    onChange={(value) => updateFilters({ status: value as BondStatusFilter })}
+                    options={BOND_STATUS_FILTERS.map((value) => ({
+                      value,
+                      label: t(`bond.list.status.${value}`),
+                    }))}
+                  />
+                </div>
+
+                {droppedCount > 0 && (
+                  <Banner severity="warn">{t('bond.list.dropped', { count: droppedCount })}</Banner>
+                )}
+
+                <p
+                  ref={listCountRef}
+                  tabIndex={-1}
+                  role="status"
+                  aria-live="polite"
+                  className="bond__listCount"
+                >
+                  {t(hasMore ? 'bond.list.countMore' : 'bond.list.count', {
+                    shown: visibleBonds.length,
+                    total: bonds.length,
+                  })}
+                </p>
+
+                {visibleBonds.length === 0 ? (
+                  <EmptyState
+                    illustration="bond"
+                    title={t(`bond.list.empty.${filters.status}`)}
+                    description={t(
+                      hasMore ? 'bond.list.emptyMoreDescription' : 'bond.list.emptyDescription'
+                    )}
+                    action={
+                      filters.status === DEFAULT_BOND_FILTERS.status
+                        ? undefined
+                        : {
+                            label: t('bond.list.clearFilter'),
+                            onClick: () => updateFilters({ status: DEFAULT_BOND_FILTERS.status }),
+                            variant: 'secondary',
+                          }
+                    }
+                  />
+                ) : (
+                  <ul className="bond__listContainer">
+                    {visibleBonds.map((bond) => (
+                      <BondRow
+                        key={bond.id}
+                        bond={bond}
+                        isConnected={isConnected}
+                        onWithdraw={requestWithdraw}
+                        onConnect={(event) => {
+                          connectTriggerRef.current = event.currentTarget
+                          setConnectModalOpen(true)
+                        }}
+                      />
+                    ))}
+                  </ul>
+                )}
+
+                {loadMoreError && (
+                  <p role="alert" className="bond__loadMoreError">
+                    {t('bond.list.loadMoreError')}
+                  </p>
+                )}
+                {hasMore && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void loadMore()}
+                    isLoading={isLoadingMore}
+                    loadingText={t('bond.list.loadingMore')}
+                  >
+                    {t('bond.list.loadMore')}
+                  </Button>
+                )}
+              </div>
             )}
           </ActionCard>
         </ConnectGate>

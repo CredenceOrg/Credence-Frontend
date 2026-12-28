@@ -3,6 +3,13 @@ import { LOCAL_STORAGE_KEYS } from '../../config/constants'
 import './BreakpointOverlay.css'
 
 export default function BreakpointOverlay() {
+  // Vite replaces import.meta.env.DEV with a boolean at build time.
+  if (!import.meta.env.DEV) return null
+
+  return <BreakpointOverlayInner />
+}
+
+function BreakpointOverlayInner() {
   const [isVisible, setIsVisible] = useState(() => {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEYS.DEV_BREAKPOINTS)
@@ -19,9 +26,6 @@ export default function BreakpointOverlay() {
       // ignore
     }
   }, [isVisible])
-
-  // Vite replaces import.meta.env.DEV with a boolean at build time.
-  if (!import.meta.env.DEV) return null
 
   return (
     <div className="breakpoint-overlay-container">

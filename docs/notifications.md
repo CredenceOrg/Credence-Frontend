@@ -180,7 +180,7 @@ Bonds expose an unlock timestamp (`bond.maturesAt`). Users can opt into a local 
 
 - **Pure scheduling** — `src/lib/unlockReminders.ts` (`computeNextReminder`, `selectDueReminders`, `nextReminderAt`, `reminderKey`, storage + permission helpers).
 - **Quiet hours deferral** — `deferUntilQuietHoursEnd` in `src/lib/quietHours.ts`.
-- **Runtime** — `src/hooks/useUnlockReminders.ts`, mounted once from `Layout`. It polls every 60 seconds while the tab is open, and is fully inert (no bonds query, no timer) until the setting is enabled.
+- **Runtime** — `src/hooks/useUnlockReminders.ts`, mounted once from `Layout`. It polls every 60 seconds while the tab is open, and is fully inert (no bonds query, no timer) until the setting is enabled. It loads up to `MAX_AUTO_PAGES` pages of bonds (10 × 100), so reminders are not limited to the first page.
 - **Settings** — `unlockRemindersEnabled` in `src/lib/settingsSchema.ts` and `SettingsContext`, rendered in `src/pages/Settings.tsx`. It is part of the settings backup/export payload.
 
 ### Tests

@@ -13,6 +13,7 @@ describe('eslint.config.js', () => {
     expect(ignoreConfig).toBeDefined();
     expect(ignoreConfig.ignores).toContain('dist');
     expect(ignoreConfig.ignores).toContain('node_modules');
+    expect(ignoreConfig.ignores).not.toContain('src/pages/Transactions.tsx');
   });
 
   it('should flag dangerouslySetInnerHTML via local rule', async () => {

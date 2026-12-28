@@ -17,6 +17,10 @@ When something happens on a screen, we must always use the exact same sign so us
 6. **Did the screen totally crash and explode into a white screen?**
    - ➡️ The **`App Error Boundary`** will automatically catch it and show a full rescue page.
 
+## Recovering from a deployed chunk mismatch
+
+When a deployment removes a JavaScript chunk still referenced by an open page, Vite reports a `vite:preloadError`. The app prevents that first error from reaching the UI and reloads once. A session-scoped 60-second guard prevents reload loops; if it blocks a later reload, the error is shown in the ErrorBoundary so the user can try again. A successful lazy import clears the guard.
+
 ---
 
 ## 🛠️ Code Examples

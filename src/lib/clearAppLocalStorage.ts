@@ -1,8 +1,12 @@
+import { purgeSessionStorage } from './storageRegistry'
+
+/**
+ * @deprecated Use `purgeSessionStorage()` from `./storageRegistry`.
+ *
+ * Kept for callers outside the session teardown. It no longer wipes all of
+ * localStorage: it removes only `session`-scoped keys, so device preferences
+ * (theme, locale, onboarding) and wallet-namespaced data survive.
+ */
 export function clearAppLocalStorage(): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.clear()
-  } catch {
-    // ignore (storage unavailable in private browsing, etc.)
-  }
+  purgeSessionStorage()
 }

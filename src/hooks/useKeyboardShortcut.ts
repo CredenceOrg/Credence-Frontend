@@ -31,6 +31,20 @@ export interface UseKeyboardShortcutOptions {
   ignoreInputElements?: boolean
 
   /**
+   * Whether to allow auto-repeated keydown events (`event.repeat === true`)
+   * to trigger the shortcut.
+   * @default false
+   */
+  allowRepeat?: boolean
+
+  /**
+   * Whether to ignore keydown events that another handler has already handled
+   * (`event.defaultPrevented === true`).
+   * @default true
+   */
+  ignoreHandled?: boolean
+
+  /**
    * Element or target ref to attach the keydown listener to.
    * If omitted or null/undefined, attaches to `window`.
    */
@@ -279,6 +293,8 @@ export function useKeyboardShortcut(
     preventDefault = true,
     stopPropagation = false,
     ignoreInputElements = true,
+    allowRepeat = false,
+    ignoreHandled = true,
     target,
     userAgent,
   } = configOpts
@@ -288,13 +304,32 @@ export function useKeyboardShortcut(
     callbackRef.current = onShortcut
   }, [onShortcut])
 
+  const keysSignature = typeof keys === 'string' ? keys : JSON.stringify(keys)
+
   useEffect(() => {
     if (!enabled) return
 
-    const parsedCombos = parseShortcutSpec(keys)
+    let parsedKeys: ShortcutKeys = keysSignature
+    if (keysSignature.startsWith('[')) {
+      try {
+        parsedKeys = JSON.parse(keysSignature) as ShortcutKeys
+      } catch {
+        parsedKeys = keysSignature
+      }
+    }
+    const parsedCombos = parseShortcutSpec(parsedKeys)
     const isMac = isMacUserAgent(userAgent)
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) {
+        return
+      }
+      if (event.repeat && !allowRepeat) {
+        return
+      }
+      if (event.defaultPrevented && ignoreHandled) {
+        return
+      }
       if (ignoreInputElements && isEditableElement(event.target as Element)) {
         return
       }
@@ -329,5 +364,15 @@ export function useKeyboardShortcut(
     return () => {
       targetElement?.removeEventListener('keydown', handleKeyDown as EventListener)
     }
-  }, [keys, enabled, preventDefault, stopPropagation, ignoreInputElements, target, userAgent])
+  }, [
+    keysSignature,
+    enabled,
+    preventDefault,
+    stopPropagation,
+    ignoreInputElements,
+    allowRepeat,
+    ignoreHandled,
+    target,
+    userAgent,
+  ])
 }

@@ -15,11 +15,18 @@ import ConnectWalletDialog from './ConnectWalletDialog'
  * - Connect → opens the real Freighter dialog (via ConnectWalletDialog)
  * - Disconnect → calls WalletContext.disconnect(), ending the real session
  * - Balance → shows the actual USDC balance from Horizon, never a placeholder
- * - Network → uses the app's selected network for the explorer link
+ * - Network → uses the wallet-reported network for the explorer link, falling
+ *   back to the app's selected network when the wallet reports none
  */
 export default function HeaderWallet({ className }: { className?: string }) {
-  const { address, isConnected, isConnecting, disconnect } = useWallet()
-  const { network } = useSettings()
+  const {
+    address,
+    isConnected,
+    isConnecting,
+    disconnect,
+    network: walletNetwork,
+  } = useWallet()
+  const { network: settingsNetwork } = useSettings()
   const { balance, status: balanceStatus } = useUsdcBalance()
 
   const [connectOpen, setConnectOpen] = useState(false)
@@ -28,10 +35,9 @@ export default function HeaderWallet({ className }: { className?: string }) {
     setActiveNotificationWallet(isConnected && address ? address : null)
   }, [isConnected, address])
 
-  // The connect button rendered by WalletConnect is internal to that component.
-  // We attach a ref to the wrapper element so focus can return to the trigger
-  // area when the dialog closes — this is the same element the user clicked.
-  const wrapperRef = useRef<HTMLDivElement>(null)
+  // WalletConnect exposes its active trigger button so focus can return there
+  // when the dialog closes.
+  const connectButtonRef = useRef<HTMLButtonElement>(null)
 
   const handleConnect = useCallback(() => {
     setConnectOpen(true)
@@ -53,12 +59,14 @@ export default function HeaderWallet({ className }: { className?: string }) {
   // so WalletConnect renders no balance text at all.
   const balanceHint = balanceStatus === 'ready' ? formatUsdc(balance) : undefined
 
-  // WalletContext.network is CredenceNetwork ('public' | 'test' | null).
-  // WalletConnect only accepts 'public' | 'test', so fall back to 'public' when null.
-  const walletConnectNetwork: 'public' | 'test' = network === 'test' ? 'test' : 'public'
+  // Prefer the network the wallet reports; fall back to the settings network,
+  // then to 'public' when neither is available. WalletConnect only accepts
+  // 'public' | 'test'.
+  const linkNetwork = walletNetwork ?? settingsNetwork
+  const walletConnectNetwork: 'public' | 'test' = linkNetwork === 'test' ? 'test' : 'public'
 
   return (
-    <div ref={wrapperRef} style={{ display: 'contents' }}>
+    <>
       <WalletConnect
         status={status}
         address={address}
@@ -66,13 +74,14 @@ export default function HeaderWallet({ className }: { className?: string }) {
         balanceHint={balanceHint}
         onConnect={handleConnect}
         onDisconnect={handleDisconnect}
+        triggerRef={connectButtonRef}
         className={className}
       />
       <ConnectWalletDialog
         open={connectOpen}
         onClose={handleDialogClose}
-        returnFocusRef={wrapperRef as React.RefObject<HTMLElement>}
+        returnFocusRef={connectButtonRef}
       />
-    </div>
+    </>
   )
 }

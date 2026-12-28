@@ -1,6 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
 import { A11Y_AUDIT_PATHS } from '../src/config/routes'
+import {
+  buildActivityItem,
+  buildBond,
+  buildHorizonOperation,
+  buildHorizonTransaction,
+  buildTrustScore,
+  DEFAULT_TX_HASH,
+  expect,
+  test,
+  type Page,
+} from './fixtures/api'
 
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
@@ -9,6 +19,24 @@ const VIEWPORTS = {
 
 const THEMES = ['light', 'dark'] as const
 
+const BOND_DETAIL_FIXTURE_ID = 'bond-1'
+const BOND_DETAIL_FIXTURE_PATH = `/bond/${BOND_DETAIL_FIXTURE_ID}`
+const BOND_DETAIL_FIXTURE = buildBond({
+  id: BOND_DETAIL_FIXTURE_ID,
+  amount: '1000.00',
+  status: 'active',
+  createdAt: '2026-06-23T12:00:00Z',
+  maturesAt: '2099-07-23T12:00:00Z',
+})
+
+const FIXTURE_TX_HASH = DEFAULT_TX_HASH
+const TX_DETAIL_AUDIT_PATH = `/transactions/${FIXTURE_TX_HASH}`
+const AUDIT_PATHS = [
+  ...A11Y_AUDIT_PATHS,
+  BOND_DETAIL_FIXTURE_PATH,
+  TX_DETAIL_AUDIT_PATH,
+] as const
+
 // These pages have wallet-dependent content. The Vite Playwright server already
 // enables tests/mocks/freighter-api.mock.ts (E2E_MOCK_WALLET=true).
 const WALLET_ROUTES = new Set([
@@ -16,9 +44,11 @@ const WALLET_ROUTES = new Set([
   '/dashboard',
   '/bond',
   '/bond/new',
+  BOND_DETAIL_FIXTURE_PATH,
   '/trust',
   '/attestations',
   '/transactions',
+  TX_DETAIL_AUDIT_PATH,
   '/settings',
 ])
 
@@ -58,19 +88,29 @@ async function connectMockWallet(page: Page) {
 }
 
 test.describe('whole-route axe accessibility', () => {
-  for (const path of A11Y_AUDIT_PATHS) {
+  for (const path of AUDIT_PATHS) {
     for (const theme of THEMES) {
       for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
-        test(`${path} / ${theme} / ${viewportName}`, async ({ page }) => {
+        test(`${path} / ${theme} / ${viewportName}`, async ({ page, api }) => {
           await page.setViewportSize(viewport)
           await page.emulateMedia({ colorScheme: theme })
           await seedTheme(page, theme)
 
           // The project already mocks Freighter in its Playwright Vite server.
           // Do not request live account balances or expose wallet credentials.
-          await page.route('https://horizon.stellar.org/accounts/**', (route) =>
-            route.fulfill({ json: { balances: [] } })
+          api.mockHorizonBalance(null)
+          api.mockHorizonTransaction(
+            FIXTURE_TX_HASH,
+            buildHorizonTransaction({ hash: FIXTURE_TX_HASH, memo: 'bond-deposit' }),
+            [buildHorizonOperation({ amount: '100.0000000' })]
           )
+          api.use({
+            bonds: [BOND_DETAIL_FIXTURE],
+            trustScore: buildTrustScore(),
+            activity: [buildActivityItem()],
+            transactions: [],
+            attestations: [],
+          })
 
           await page.goto(path)
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

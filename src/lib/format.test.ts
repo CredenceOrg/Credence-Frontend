@@ -1,12 +1,17 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   formatUsdc,
   formatAmount,
   formatMoney,
+  formatNumber,
+  formatDate,
+  formatRelativeTime,
+  isValidLocale,
   normalizeUSDC,
   formatUSDC,
   formatUSDCDisplay,
   sanitizeUSDCInput,
+  __resetFormatCachesForTests,
 } from './format'
 
 describe('formatAmount', () => {
@@ -548,5 +553,70 @@ describe('formatMoney', () => {
       expect(formatMoney(1234.5)).toBe('1,234.5')
       expect(formatMoney(0)).toBe('0')
     })
+  })
+})
+
+describe('Intl formatter caching', () => {
+  beforeEach(() => {
+    __resetFormatCachesForTests()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    __resetFormatCachesForTests()
+  })
+
+  it('reuses a single Intl.NumberFormat instance for repeated calls with the same locale and options', () => {
+    const spy = vi.spyOn(Intl, 'NumberFormat')
+
+    expect(formatNumber(1, 'en-US')).toBe('1')
+    expect(formatNumber(2, 'en-US')).toBe('2')
+
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('reuses Intl.DateTimeFormat, Intl.RelativeTimeFormat, and isValidLocale results', () => {
+    const dtSpy = vi.spyOn(Intl, 'DateTimeFormat')
+    const OriginalRTF = Intl.RelativeTimeFormat
+    const rtfSpy = vi.spyOn(Intl, 'RelativeTimeFormat').mockImplementation(function (
+      locale,
+      options
+    ) {
+      return new OriginalRTF(locale, options)
+    } as unknown as typeof Intl.RelativeTimeFormat)
+    const supportedSpy = vi.spyOn(Intl.NumberFormat, 'supportedLocalesOf')
+
+    const d = new Date('2025-01-15T12:00:00Z')
+    formatDate(d, 'medium', 'en-US')
+    formatDate(d, 'medium', 'en-US')
+    expect(dtSpy).toHaveBeenCalledTimes(1)
+
+    formatRelativeTime(-2, 'day', 'en-US')
+    formatRelativeTime(-5, 'day', 'en-US')
+    expect(rtfSpy).toHaveBeenCalledTimes(1)
+
+    expect(isValidLocale('fr-FR')).toBe(true)
+    expect(isValidLocale('fr-FR')).toBe(true)
+    // Once for 'en-US' above + once for 'fr-FR'
+    expect(supportedSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('caps the formatter cache at 100 entries and evicts the oldest key', () => {
+    const spy = vi.spyOn(Intl, 'NumberFormat')
+
+    // First entry: maximumFractionDigits: 0
+    formatNumber(1, 'en-US', { maximumFractionDigits: 0 })
+    expect(spy).toHaveBeenCalledTimes(1)
+
+    // Fill 100 more distinct option combinations to evict the first entry
+    for (let i = 1; i <= 100; i += 1) {
+      formatNumber(1, 'en-US', { minimumIntegerDigits: (i % 21) + 1, maximumFractionDigits: i % 20 })
+    }
+
+    const callsBeforeRequery = spy.mock.calls.length
+
+    // Re-requesting the very first key must construct a new formatter because it was evicted
+    formatNumber(1, 'en-US', { maximumFractionDigits: 0 })
+    expect(spy).toHaveBeenCalledTimes(callsBeforeRequery + 1)
   })
 })

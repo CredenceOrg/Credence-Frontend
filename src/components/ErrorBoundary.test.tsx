@@ -10,6 +10,29 @@ vi.mock('../lib/errorReporting', () => ({
   initErrorReporting: vi.fn(),
 }))
 
+// Mock i18n config for ErrorBoundary class component
+vi.mock('../i18n/config', () => ({
+  default: {
+    t: (key: string) => {
+      const translations: Record<string, string> = {
+        'errors.boundary.somethingWentWrong': 'Something went wrong',
+        'errors.boundary.terminalMessage': 'The app hit an unexpected error and couldn\'t recover on its own. Reload the page or head back to the home page.',
+        'errors.boundary.chunkExhaustedMessage': 'Failed to load this application resource. Please reload the page or head back to the home page.',
+        'errors.boundary.retryMessage': 'The app hit an unexpected error and couldn\'t recover on its own. Try again, and if it persists, head back to the home page.',
+        'errors.boundary.technicalDetails': 'Technical details',
+        'errors.boundary.copyErrorId': 'Copy error ID',
+        'errors.boundary.copied': 'Copied',
+        'common.copy': 'Copy',
+        'errors.boundary.errorIdLabel': 'Error ID:',
+        'errors.boundary.goToHomePage': 'Go to home page',
+        'errors.boundary.reloadPage': 'Reload page',
+        'errors.boundary.tryAgain': 'Try again',
+      }
+      return translations[key] ?? key
+    },
+  },
+}))
+
 describe('ErrorBoundary', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -39,6 +62,24 @@ describe('ErrorBoundary', () => {
       expect(panel).toHaveTextContent(/something went wrong/i)
     })
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+
+  it('shows feedback when a reload is suppressed by the guard', () => {
+    window.sessionStorage.setItem('credence_chunk_reload_attempted', String(Date.now()))
+    const FailChild = () => {
+      throw new Error('Something went wrong in component render')
+    }
+
+    render(
+      <ErrorBoundary>
+        <FailChild />
+      </ErrorBoundary>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+
+    expect(screen.getByText(/wait a moment/i)).toBeInTheDocument()
+    window.sessionStorage.clear()
   })
 
   it('ErrorBoundary catches lazy-loaded component mount errors and shows error state', async () => {

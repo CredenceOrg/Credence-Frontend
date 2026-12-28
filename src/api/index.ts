@@ -33,7 +33,16 @@ export type {
   ApiResponseValidator,
 } from './client'
 
-export { validateTrustScore, validateTransactionList } from './validators'
+export {
+  validateActivityList,
+  validateAttestation,
+  validateAttestationList,
+  validateBond,
+  validateBondList,
+  validateTransactionList,
+  validateTrustScore,
+  validateTrustScoreHistory,
+} from './validators'
 
 export {
   AmountError,
@@ -61,8 +70,12 @@ export {
   listTransactions,
   listBonds,
   getBond,
+  listAttestations,
+  submitAttestation,
+  getActivity,
   updateSettings,
   apiOperations,
+  apiOperationValidators,
 } from './operations'
 export type { OperationOptions } from './operations'
 

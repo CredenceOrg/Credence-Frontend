@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { registerSW } from 'virtual:pwa-register'
-import { getGlobalMutationManagerInstance } from './useMutation'
+import { hasInFlightMutations, subscribeInFlight } from '../lib/mutationQueue'
 
 export interface PwaUpdateState {
   needRefresh: boolean
@@ -17,7 +17,7 @@ export function usePwaUpdate(): PwaUpdateState {
   const deferredRef = useRef(false)
 
   const applyUpdate = useCallback(async () => {
-    if (getGlobalMutationManagerInstance().hasPendingMutations()) {
+    if (hasInFlightMutations()) {
       deferredRef.current = true
       setIsUpdateDeferred(true)
       return
@@ -46,19 +46,10 @@ export function usePwaUpdate(): PwaUpdateState {
   }, [])
 
   useEffect(() => {
-    const mutationManager = getGlobalMutationManagerInstance()
-    return mutationManager.onEvent((event) => {
-      if (event.type === 'started' || event.type === 'retrying') {
-        return
+    return subscribeInFlight(() => {
+      if (!hasInFlightMutations() && deferredRef.current) {
+        void applyUpdate()
       }
-
-      queueMicrotask(() => {
-        const hasPendingMutations = mutationManager.hasPendingMutations()
-
-        if (!hasPendingMutations && deferredRef.current) {
-          void applyUpdate()
-        }
-      })
     })
   }, [applyUpdate])
 

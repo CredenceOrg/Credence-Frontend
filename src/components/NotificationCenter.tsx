@@ -1,33 +1,29 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { useWallet } from '../context/WalletContext'
+import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import {
   clearNotificationHistory,
+  getNotificationStorageKey,
   getUnreadCount,
   loadNotificationHistory,
   markAllNotificationsRead,
   markNotificationRead,
+  sanitizeNotificationHistory,
   subscribeNotificationHistory,
   type NotificationHistoryItem,
+  type NotificationHistoryV1Payload,
 } from '../lib/notificationHistory'
+import { subscribeStorageKey } from '../lib/crossTabStore'
 import './NotificationCenter.css'
 
 const FOCUSABLE_SELECTOR =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
-function formatNotificationTime(timestamp: number): string {
-  try {
-    return new Date(timestamp).toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return ''
-  }
-}
-
 export default function NotificationCenter() {
   const { t } = useTranslation()
+  const { time: formatLocaleTime } = useLocaleFormatters()
   const { address, isConnected } = useWallet()
   const walletScope = isConnected && address ? address : null
 
@@ -50,6 +46,37 @@ export default function NotificationCenter() {
     refresh()
     return subscribeNotificationHistory(refresh)
   }, [refresh])
+
+  // Sync from other tabs: when another tab writes the notification-history key
+  // for this wallet scope, re-read and update local state.
+  useEffect(() => {
+    const storageKey = getNotificationStorageKey(walletScope)
+    return subscribeStorageKey<NotificationHistoryItem[]>({
+      key: storageKey,
+      coerce: (raw) => {
+        if (raw === null) return []
+        try {
+          const parsed = JSON.parse(raw) as unknown
+          if (
+            parsed &&
+            typeof parsed === 'object' &&
+            !Array.isArray(parsed) &&
+            (parsed as NotificationHistoryV1Payload).schemaVersion === 1
+          ) {
+            return sanitizeNotificationHistory(
+              (parsed as NotificationHistoryV1Payload).items
+            )
+          }
+          return null
+        } catch {
+          return null
+        }
+      },
+      onChange: () => {
+        setItems(loadNotificationHistory(walletScope))
+      },
+    })
+  }, [walletScope])
 
   const closeAndReturnFocus = useCallback(() => {
     setOpen(false)
@@ -179,9 +206,14 @@ export default function NotificationCenter() {
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="notification-center__badge" aria-hidden="true">
-            {badgeText}
-          </span>
+          <>
+            <span className="notification-center__badge" aria-hidden="true">
+              {badgeText}
+            </span>
+            <span className="sr-only">
+              {t('notifications.unreadCount', { count: unreadCount })}
+            </span>
+          </>
         )}
       </button>
 
@@ -248,7 +280,7 @@ export default function NotificationCenter() {
                         className="notification-center__time"
                         dateTime={new Date(item.timestamp).toISOString()}
                       >
-                        {formatNotificationTime(item.timestamp)}
+                        {formatLocaleTime(item.timestamp)}
                       </time>
                       {item.suppressed && (
                         <span className="notification-center__tag">
@@ -259,7 +291,17 @@ export default function NotificationCenter() {
                         <span className="sr-only">{t('notifications.unread')}</span>
                       )}
                     </div>
-                    <p className="notification-center__message">{item.message}</p>
+                    {item.link ? (
+                      <Link
+                        className="notification-center__message notification-center__link"
+                        to={item.link}
+                        onClick={() => handleMarkItemRead(item.id)}
+                      >
+                        {item.message}
+                      </Link>
+                    ) : (
+                      <p className="notification-center__message">{item.message}</p>
+                    )}
                   </div>
                   {!item.read && (
                     <button

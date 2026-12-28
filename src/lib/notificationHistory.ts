@@ -24,6 +24,8 @@ export interface NotificationHistoryItem {
   suppressed?: boolean
   txHash?: string
   network?: string
+  /** In-app deep link to the affected item, e.g. `/bond/b-1`. */
+  link?: string
 }
 
 export interface NotificationHistoryV1Payload {
@@ -42,6 +44,7 @@ export interface AppendNotificationInput {
   suppressed?: boolean
   txHash?: string
   network?: string
+  link?: string
 }
 
 type Listener = () => void
@@ -94,6 +97,19 @@ export function subscribeNotificationHistory(listener: Listener): () => void {
   }
 }
 
+/**
+ * Only same-origin, absolute in-app paths are links. Rejecting `//host` and
+ * `http(s)://` keeps stored data from turning into an open redirect.
+ */
+export function isSafeNotificationLink(link: unknown): link is string {
+  if (typeof link !== 'string') return false
+  const value = link.trim()
+  if (value.length === 0 || value.length > 512) return false
+  if (!value.startsWith('/')) return false
+  if (value.startsWith('//')) return false
+  return true
+}
+
 function generateNotificationId(timestamp: number): string {
   fallbackIdCounter += 1
   return `notif-${timestamp}-${fallbackIdCounter}`
@@ -141,6 +157,9 @@ export function sanitizeNotificationHistory(
     }
     if (typeof candidate.network === 'string' && candidate.network.trim().length > 0) {
       item.network = candidate.network
+    }
+    if (typeof candidate.link === 'string' && isSafeNotificationLink(candidate.link)) {
+      item.link = candidate.link
     }
 
     result.push(item)
@@ -229,6 +248,7 @@ export function appendNotification(
     ...(input.suppressed ? { suppressed: true } : {}),
     ...(input.txHash ? { txHash: input.txHash } : {}),
     ...(input.network ? { network: input.network } : {}),
+    ...(input.link && isSafeNotificationLink(input.link) ? { link: input.link } : {}),
   }
 
   const existing = loadNotificationHistory(walletAddress)

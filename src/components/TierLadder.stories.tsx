@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import '../i18n/config'
 import TierLadder from './TierLadder'
 import TrustGauge from './TrustGauge'
 import { TIER_THRESHOLDS } from '../lib/tier'

@@ -29,6 +29,7 @@ let mockTrustScoreState: {
 }
 
 const mockNavigate = vi.fn()
+const mockSetSearchParams = vi.fn()
 let mockSearchParams = new URLSearchParams()
 let mockRouteAddress: string | undefined
 
@@ -91,6 +92,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 const VALID_ADDRESS = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7'
+const SECOND_VALID_ADDRESS = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H'
 
 describe('TrustScore', () => {
   beforeEach(() => {
@@ -235,6 +237,34 @@ describe('TrustScore', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Simulated failure mode/i)
     expect(screen.queryByRole('region', { name: /Trust score result/i })).not.toBeInTheDocument()
+  })
+
+  it('only shows the lookup loading state for the address currently being looked up', async () => {
+    mockConnected = true
+    render(<TrustScore />)
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: VALID_ADDRESS } })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled()
+    })
+
+    const lookupButton = screen.getByRole('button', { name: /look up score/i })
+    mockTrustScoreState = {
+      data: null,
+      isLoading: true,
+      error: null,
+    }
+    fireEvent.click(lookupButton)
+    expect(lookupButton).toHaveAttribute('aria-busy', 'true')
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: SECOND_VALID_ADDRESS } })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /look up score/i })).not.toHaveAttribute(
+        'aria-busy',
+        'true'
+      )
+    })
+    expect(screen.getByRole('button', { name: /look up score/i })).not.toBeDisabled()
   })
 })
 

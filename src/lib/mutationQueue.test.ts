@@ -4,9 +4,11 @@ import {
   clearVersionRegistry,
   executeMutation,
   getVersion,
+  hasInFlightMutations,
   isInflight,
   isVersionStale,
   registerVersion,
+  subscribeInFlight,
   validateVersion,
   type MutationResult,
 } from './mutationQueue'
@@ -339,6 +341,80 @@ describe('mutationQueue', () => {
       expect(isInflight('create:GA...')).toBe(false)
 
       resolvePromise!({ ok: true, data: {} })
+    })
+  })
+
+  describe('hasInFlightMutations and subscribeInFlight', () => {
+    it('reports false when no mutations are in-flight and true while active', async () => {
+      let resolvePromise!: (value: MutationResult<unknown>) => void
+      const mutationFn = vi.fn().mockReturnValue(
+        new Promise<MutationResult<unknown>>((resolve) => {
+          resolvePromise = resolve
+        })
+      )
+
+      expect(hasInFlightMutations()).toBe(false)
+
+      const promise = executeMutation('create:GA...', mutationFn)
+      expect(hasInFlightMutations()).toBe(true)
+
+      resolvePromise({ ok: true, data: {} })
+      await promise
+      expect(hasInFlightMutations()).toBe(false)
+    })
+
+    it('notifies subscribers on start, completion, abort, and clear', async () => {
+      const listener = vi.fn()
+      const unsubscribe = subscribeInFlight(listener)
+
+      let resolveFirst!: (value: MutationResult<unknown>) => void
+      const firstPromise = executeMutation(
+        'create:GA...',
+        () =>
+          new Promise<MutationResult<unknown>>((resolve) => {
+            resolveFirst = resolve
+          })
+      )
+      expect(listener).toHaveBeenCalledTimes(1)
+
+      resolveFirst({ ok: true, data: {} })
+      await firstPromise
+      expect(listener).toHaveBeenCalledTimes(2)
+
+      // Abort case
+      const controller = new AbortController()
+      let resolveSecond!: (value: MutationResult<unknown>) => void
+      executeMutation(
+        'withdraw:bond-1',
+        () =>
+          new Promise<MutationResult<unknown>>((resolve) => {
+            resolveSecond = resolve
+          }),
+        controller.signal
+      )
+      expect(listener).toHaveBeenCalledTimes(3)
+      controller.abort()
+      expect(listener).toHaveBeenCalledTimes(4)
+      resolveSecond({ ok: true, data: {} })
+
+      // Clear case
+      let resolveThird!: (value: MutationResult<unknown>) => void
+      executeMutation(
+        'create:GB...',
+        () =>
+          new Promise<MutationResult<unknown>>((resolve) => {
+            resolveThird = resolve
+          })
+      )
+      expect(listener).toHaveBeenCalledTimes(5)
+      clearInflightMutations()
+      expect(listener).toHaveBeenCalledTimes(6)
+      resolveThird({ ok: true, data: {} })
+
+      // Unsubscribe stops notifications
+      unsubscribe()
+      await executeMutation('create:GC...', async () => ({ ok: true, data: {} }))
+      expect(listener).toHaveBeenCalledTimes(6)
     })
   })
 })

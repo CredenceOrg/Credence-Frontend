@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './fixtures/api'
 
 const STORAGE_KEY = 'credence:settings'
 const defaults = {
@@ -12,14 +12,18 @@ const defaults = {
   quietHoursEnd: '07:00',
 }
 
-async function stubSettingsApi(page: Page) {
-  await page.route('**/api/settings', async (route) => {
-    if (route.request().method() !== 'PATCH') {
-      await route.fallback()
-      return
-    }
-    await route.fulfill({ status: 204 })
-  })
+async function openSettings(page: Page) {
+  await page.goto('/')
+  await page.getByTestId('wallet-connect-btn').click()
+  const dialog = page.getByRole('dialog', { name: 'Connect Freighter Wallet' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Connect', exact: true }).click()
+  await expect(page.getByTestId('wallet-connected-trigger')).toBeVisible()
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Settings', exact: true })
+    .click()
+  await expect(page.getByLabel('Stellar Network', { exact: true })).toBeVisible()
 }
 
 const themeGroup = (page: Page) => page.getByRole('radiogroup', { name: 'Theme mode' })
@@ -30,8 +34,26 @@ const addressGroup = (page: Page) => page.getByRole('radiogroup', { name: 'Addre
 test.use({ locale: 'en-US', colorScheme: 'light' })
 
 test.describe('settings persistence', () => {
-  test.beforeEach(async ({ page }) => {
-    await stubSettingsApi(page)
+  test.beforeEach(async ({ api }) => {
+    // Fixture routes PATCH /api/settings to 204 No Content by default.
+    api.use({})
+  })
+
+  test('keeps the settings draft when Dashboard navigation is canceled', async ({ page }) => {
+    await openSettings(page)
+    await page.getByLabel('Stellar Network', { exact: true }).selectOption('test')
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Dashboard', exact: true })
+      .click()
+
+    const dialog = page.getByRole('dialog', { name: 'Discard changes?' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click()
+
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page.getByLabel('Stellar Network', { exact: true })).toHaveValue('test')
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
   })
 
   for (const scenario of [
@@ -43,7 +65,7 @@ test.describe('settings persistence', () => {
       page,
     }) => {
       await page.emulateMedia({ colorScheme: scenario.os })
-      await page.goto('/settings')
+      await openSettings(page)
       await themeGroup(page).getByRole('radio', { name: scenario.label, exact: true }).click()
       await page.getByLabel('Stellar Network', { exact: true }).selectOption('test')
       await addressGroup(page).getByRole('radio', { name: scenario.addressLabel }).click()
@@ -100,7 +122,7 @@ test.describe('settings persistence', () => {
         sessionStorage.setItem('settings-corrupt-seeded', 'true')
       }
     }, STORAGE_KEY)
-    await page.goto('/settings')
+    await openSettings(page)
     await expect(
       page.getByRole('heading', { level: 1, name: 'Settings', exact: true })
     ).toBeVisible()

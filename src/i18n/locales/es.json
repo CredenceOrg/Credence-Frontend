@@ -10,6 +10,30 @@
       "documentation": "Documentación",
       "termsOfService": "Términos de servicio",
       "privacyPolicy": "Política de privacidad"
+    },
+    "installPrompt": {
+      "title": "Instalar Credence",
+      "message": "Instala esta aplicación para una experiencia más rápida y fiable en tu dispositivo."
+    },
+    "updateBanner": {
+      "title": "Actualización disponible",
+      "reload": "Recargar",
+      "deferred": "La actualización se recargará cuando termine tu operación actual.",
+      "ready": "Hay una nueva versión lista. Recarga para usar la versión más reciente.",
+      "error": "Error al actualizar"
+    },
+    "routeError": {
+      "title": "Algo ha ido mal",
+      "chunkLoadMessage": "No se ha podido cargar esta sección de la aplicación. Inténtalo de nuevo o recarga la página.",
+      "genericMessage": "Se ha producido un error inesperado en esta página. Puedes intentarlo de nuevo o volver al panel.",
+      "reloadPage": "Recargar página",
+      "tryAgain": "Intentar de nuevo",
+      "goToDashboard": "Ir al panel"
+    },
+    "themeSwitched": "Cambiado a modo {{theme}}",
+    "themes": {
+      "light": "claro",
+      "dark": "oscuro"
     }
   },
   "nav": {
@@ -19,36 +43,16 @@
     "trustScore": "Puntuación de confianza",
     "attestations": "Attestaciones",
     "transactions": "Transacciones",
-    "settings": "Ajustes"
-  },
-  "signIn": {
-    "title": "Iniciar sesión",
-    "heading": "Inicia sesión para continuar",
-    "description": "Conecta tu cartera Freighter para acceder a tu panel, bonos y puntuación de confianza.",
-    "connectWallet": "Conectar cartera"
-  },
-  "home": {
-    "title": "Credence — Confianza Económica",
-    "description": "Identidad económica en la cadena con Stellar. Bloquea USDC como bono de reputación programable.",
-    "createBond": "Crear bono",
-    "viewTrustScore": "Ver puntuación de confianza",
-    "connectedWallet": "Cartera conectada",
-    "yourAccount": "Tu cuenta",
-    "trustScore": "Puntuación de confianza",
-    "usdcBalance": "Saldo USDC",
-    "nextSteps": "Próximos pasos",
-    "openDashboard": "Abrir panel",
-    "viewTransactionHistory": "Ver historial de transacciones",
-    "viewDetails": "Ver detalles",
-    "noTrustScoreYet": "Aún sin puntuación de confianza.",
-    "errorLoadTrustScore": "No se pudo cargar tu puntuación de confianza.",
-    "errorLoadBalance": "No se pudo cargar tu saldo.",
-    "retry": "Intentar de nuevo"
+    "settings": "Ajustes",
+    "bottomNavigation": "Navegación inferior",
+    "requiresWallet": "(requiere cartera)"
   },
   "dashboard": {
     "title": "Panel",
     "description": "Supervisa la puntuación de confianza, los bonos activos y la actividad reciente del protocolo desde un solo lugar.",
     "wallet": "Cartera",
+    "connectedWallet": "Cartera conectada",
+    "loadingDashboard": "Cargando panel",
     "connectWalletToView": "Conecta una cartera para ver el panel",
     "walletRequired": "Cartera requerida",
     "connectFreighter": "Conecta Freighter para cargar tu puntuación de confianza, bonos activos y actividad reciente.",
@@ -60,37 +64,68 @@
     "activeBondsCount": "{{count}} bonos activos",
     "unlocks": "Se desbloquea {{date}}",
     "recentActivity": "Actividad reciente",
-    "onboarding": {
-      "welcome": {
-        "title": "Bienvenido a tu panel",
-        "description": "Comienza con la vista general de puntuación de confianza para ver cómo evoluciona tu reputación en la cadena."
+    "widgets": {
+      "controlsLabel": "Controles del widget {{title}}",
+      "moveEarlierLabel": "Mover {{title}} antes",
+      "moveLaterLabel": "Mover {{title}} después",
+      "earlier": "Antes",
+      "later": "Después",
+      "movedAnnouncement": "{{title}} movido a la posición {{position}} de {{total}}.",
+      "trustScore": {
+        "title": "Puntuación de confianza",
+        "currentScore": "Puntuación actual",
+        "tierBadge": "Nivel {{tier}}",
+        "errorTitle": "No se pudo cargar la puntuación de confianza",
+        "errorMessage": "No pudimos obtener tu puntuación de confianza. Inténtalo de nuevo.",
+        "refreshLabel": "Actualizar puntuación de confianza"
       },
       "activeBonds": {
-        "title": "Revisa los bonos activos",
-        "description": "Consulta los bonos que ya tienes y los próximos desbloqueos desde la tarjeta de resumen."
+        "title": "Bonos activos",
+        "errorTitle": "No se pudieron cargar los bonos",
+        "errorMessage": "No pudimos obtener tus bonos activos. Inténtalo de nuevo.",
+        "emptyTitle": "Sin bonos activos",
+        "emptyDescription": "Todavía no tienes bonos activos.",
+        "summaryLabel": "Resumen de bonos activos",
+        "refreshLabel": "Actualizar bonos activos"
       },
       "recentActivity": {
-        "title": "Monitorea la actividad reciente",
-        "description": "Sigue las últimas attestaciones y actualizaciones del protocolo para mantenerte al día con tu cuenta."
-      },
-      "shortcuts": {
-        "title": "Accede a los flujos clave",
-        "description": "Usa la sección de atajos para ir rápidamente a creación de bonos, revisión de confianza o attestaciones."
+        "title": "Actividad reciente",
+        "errorTitle": "No se pudo cargar la actividad",
+        "errorMessage": "No pudimos obtener tu actividad reciente. Inténtalo de nuevo.",
+        "refreshLabel": "Actualizar actividad reciente"
       }
     },
     "shortcuts": {
       "title": "Atajos",
       "createBond": {
         "label": "Crear bono",
-        "description": "Inicia un nuevo bono USDC con términos respaldados por confianza."
+        "description": "Inicia un nuevo bono en USDC con condiciones respaldadas por confianza."
       },
       "viewTrustScore": {
         "label": "Ver puntuación de confianza",
-        "description": "Consulta los detalles de tu reputación en la cadena."
+        "description": "Consulta los detalles detrás de tu reputación en cadena."
       },
       "reviewAttestations": {
         "label": "Revisar attestaciones",
-        "description": "Consulta las attestaciones recientes y las aprobaciones del protocolo."
+        "description": "Revisa las attestaciones recientes y aprobaciones del protocolo."
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "title": "Bienvenido a tu panel",
+        "description": "Comienza con el resumen de puntuación de confianza para ver cómo evoluciona tu reputación en cadena."
+      },
+      "activeBonds": {
+        "title": "Revisar bonos activos",
+        "description": "Sigue los bonos que ya tienes registrados y los próximos desbloqueos desde la tarjeta resumen."
+      },
+      "recentActivity": {
+        "title": "Supervisar actividad reciente",
+        "description": "Sigue las últimas attestaciones y actualizaciones del protocolo para mantenerte al día con tu cuenta."
+      },
+      "shortcuts": {
+        "title": "Ir a flujos clave",
+        "description": "Usa la sección de atajos para acceder rápidamente a la creación de bonos, revisión de confianza o attestaciones."
       }
     },
     "bondStatus": {
@@ -99,6 +134,13 @@
       "slashed": "Penalizado",
       "grace-period": "Período de gracia",
       "unknown": "Desconocido"
+    },
+    "tour": {
+      "eyebrow": "Recorrido rápido",
+      "ariaLabel": "Recorrido del panel",
+      "skip": "Omitir recorrido",
+      "finish": "Finalizar recorrido",
+      "progress": "Paso {{current}} de {{total}}"
     },
     "createBond": "Crear bono",
     "createBondDescription": "Bloquea más USDC en bonos de reputación.",
@@ -109,21 +151,11 @@
     "backToSummary": "Volver al resumen",
     "mockDataBanner": "Las cifras del panel son datos ficticios del protocolo hasta que se conecte la indexación de cuentas en vivo.",
     "copyLink": "Copiar enlace a esta tarjeta",
-    "linkCopied": "Enlace copiado al portapapeles"
+    "linkCopied": "Enlace copiado al portapapeles",
+    "closeCard": "Cerrar tarjeta"
   },
   "settings": {
     "title": "Ajustes",
-    "fieldLabels": {
-      "themeMode": "Modo de tema",
-      "network": "Red",
-      "addressDisplay": "Visualización de dirección",
-      "toastsEnabled": "Activar avisos",
-      "autoDismiss": "Cierre automático",
-      "quietHoursEnabled": "Horas silenciosas activadas",
-      "quietHoursStart": "Inicio de horas silenciosas",
-      "quietHoursEnd": "Fin de horas silenciosas",
-      "unlockRemindersEnabled": "Recordatorios de desbloqueo activados"
-    },
     "appearance": {
       "heading": "Apariencia",
       "description": "Controles para tema y preferencias visuales.",
@@ -131,9 +163,9 @@
       "light": "Claro",
       "dark": "Oscuro",
       "system": "Sistema",
-      "systemHint": "Sistema sigue automáticamente las preferencias de tu sistema operativo.",
       "quickToggle": "Cambio rápido",
-      "quickToggleHint": "Usa el cambio rápido para alternar claro/oscuro inmediatamente. Los botones de tema de arriba se aplican al guardar."
+      "quickToggleHint": "Usa el cambio rápido para alternar claro/oscuro inmediatamente. Los botones de tema de arriba se aplican al guardar.",
+      "systemHint": "Sistema sigue automáticamente las preferencias de tu sistema operativo."
     },
     "network": {
       "heading": "Red",
@@ -150,6 +182,9 @@
       "full": "Completo (G…)",
       "short": "Corto (G……)",
       "friendly": "Amigable",
+      "language": "Idioma",
+      "languageEn": "English",
+      "languageEs": "Español",
       "friendlyHint": "Amigable muestra un nombre registrado cuando está disponible, de lo contrario usa el formato corto."
     },
     "notifications": {
@@ -162,22 +197,23 @@
       "5seconds": "5 segundos",
       "8seconds": "8 segundos",
       "preview": "Mostrar vista previa",
+      "showPreview": "Mostrar vista previa",
       "previewHint": "La vista previa respeta la configuración actual de avisos.",
-      "autoDismissHint": "Tiempo antes de que un aviso se cierre automáticamente. Los avisos de peligro siempre requieren cierre manual.",
       "quietHours": {
         "heading": "Horas silenciosas",
         "description": "Cuando se activa, los avisos no críticos se suprimirán durante la ventana configurada. Los avisos críticos (peligro) siempre se muestran.",
         "enable": "Activar horas silenciosas",
         "start": "Hora de inicio (HH:mm)",
         "end": "Hora de fin (HH:mm)",
-        "startPlaceholder": "22:00",
-        "endPlaceholder": "07:00",
         "includeCritical": "Los avisos de peligro (críticos) no se silencian.",
         "active": "Las horas silenciosas están activas ahora — los avisos no críticos están suprimidos.",
         "inactive": "Las horas silenciosas no están activas.",
         "invalidRange": "La hora de inicio y fin deben ser diferentes.",
+        "startPlaceholder": "22:00",
+        "endPlaceholder": "07:00",
         "invalidFormat": "Las horas de inicio y fin deben estar en formato HH:mm (p. ej. 22:00, 07:30)."
       },
+      "autoDismissHint": "Tiempo antes de que un aviso se cierre automáticamente. Los avisos de peligro siempre requieren cierre manual.",
       "unlockReminders": {
         "heading": "Recordatorios de desbloqueo",
         "description": "Recibe una notificación del navegador antes de que un bono se desbloquee. Los recordatorios respetan tus horas silenciosas y nunca se envían dos veces para el mismo bono.",
@@ -196,11 +232,11 @@
       "heading": "Copia de seguridad y restauración",
       "description": "Exporta tu configuración como archivo JSON o importa una configuración anterior.",
       "exportSettings": "Exportar ajustes",
-      "exportAriaLabel": "Exportar ajustes a archivo JSON",
       "importSettings": "Importar ajustes",
-      "importAriaLabel": "Importar ajustes desde archivo JSON",
       "invalidFile": "Archivo de ajustes no válido",
       "clearError": "Limpiar error",
+      "exportAriaLabel": "Exportar ajustes a archivo JSON",
+      "importAriaLabel": "Importar ajustes desde archivo JSON",
       "fileReadError": "Error al leer el archivo",
       "invalidJson": "El archivo no contiene JSON válido"
     },
@@ -239,6 +275,17 @@
       "reset": "Ajustes restablecidos a los valores predeterminados",
       "resetFailed": "No se pudieron restablecer los ajustes. Se conservaron los valores anteriores."
     },
+    "fieldLabels": {
+      "themeMode": "Modo de tema",
+      "network": "Red",
+      "addressDisplay": "Visualización de dirección",
+      "toastsEnabled": "Activar avisos",
+      "autoDismiss": "Cierre automático",
+      "quietHoursEnabled": "Horas silenciosas activadas",
+      "quietHoursStart": "Inicio de horas silenciosas",
+      "quietHoursEnd": "Fin de horas silenciosas",
+      "unlockRemindersEnabled": "Recordatorios de desbloqueo activados"
+    },
     "confirmDiscard": "Tienes cambios sin guardar. ¿Seguro que quieres descartarlos?",
     "addressBook": {
       "heading": "Libreta de direcciones",
@@ -269,8 +316,80 @@
     }
   },
   "bond": {
+    "draft": {
+      "title": "¿Quieres continuar tu borrador de bono?",
+      "description": "Hay un borrador para esta cartera y red guardado en esta pestaña durante un máximo de 24 horas. Revisa los detalles antes de confirmar.",
+      "resume": "Continuar borrador",
+      "startOver": "Empezar de nuevo"
+    },
     "title": "Bono USDC",
     "description": "Bloquea USDC en el contrato de Credence para construir tu reputación económica.",
+    "infoBanner": "Los bonos están bloqueados durante un mínimo de 30 días. El retiro anticipado conlleva una penalización.",
+    "connectRequired": "Cartera conectada requerida",
+    "connectRequiredDescription": "Las acciones de crear bono y retirar requieren una cartera Stellar conectada.",
+    "networkMismatch": "Desajuste de red",
+    "networkMismatchDescription": "Credence está configurado en {{expected}}, pero Freighter está en {{actual}}. Cambia la app a la red de la cartera antes de crear o retirar un bono.",
+    "switchNetwork": "Cambiar app a {{network}}",
+    "slashExposure": "Exposición a penalización por retiro anticipado",
+    "slashExposureDescription": "Retirar {{amount}} mientras {{status}} puede penalizar hasta {{penaltyAmount}} ({{percent}}% de penalización). Recibirías aproximadamente {{result}}.",
+    "createNewBond": "Crear nuevo bono",
+    "createBondDescription": "Bloquea USDC con el asistente de cuatro pasos: establece un monto, elige una duración de bloqueo, revisa los términos de penalización y confirma.",
+    "amount": "Monto (USDC)",
+    "minimumAmount": "Mínimo: {{amount}} USDC",
+    "createBond": "Crear bono",
+    "connectToContinue": "Conecta una cartera para continuar",
+    "activeBonds": "Bonos activos",
+    "noActiveBonds": "Sin bonos activos",
+    "noActiveBondsDescription": "Aún no tienes bonos activos. Crea tu primer bono para empezar a construir reputación en la cadena.",
+    "createFirstBond": "Crea tu primer bono",
+    "hidePenalty": "Ocultar penalización",
+    "showPenalty": "Mostrar penalización",
+    "withdraw": "Retirar",
+    "connectToWithdraw": "Conecta una cartera para retirar",
+    "bondAmount": "Monto del bono",
+    "penalty": "Penalización ({{percent}}%)",
+    "youReceive": "Recibes",
+    "noEarlyWithdrawalPenalty": "Sin penalización por retiro anticipado",
+    "confirmWithdrawal": "Confirmar retiro del bono",
+    "withdrawalSubtitle": "Estás retirando el bono n.º {{id}} ({{amount}}).",
+    "list": {
+      "sortLabel": "Ordenar bonos por",
+      "sort": {
+        "created": "Creación",
+        "matures": "Vencimiento",
+        "amount": "Monto"
+      },
+      "statusLabel": "Filtrar bonos por estado",
+      "status": {
+        "all": "Todos los estados",
+        "active": "Activo",
+        "pending": "Pendiente",
+        "matured": "Vencido",
+        "settled": "Liquidado",
+        "slashed": "Penalizado",
+        "cancelled": "Cancelado"
+      },
+      "count": "Mostrando {{shown}} de {{total}} bonos",
+      "countMore": "Mostrando {{shown}} de {{total}} bonos cargados. Hay más disponibles.",
+      "dropped_one": "No se pudo leer {{count}} bono y no se muestra.",
+      "dropped_other": "No se pudieron leer {{count}} bonos y no se muestran.",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando más…",
+      "loadMoreError": "No se pueden cargar más bonos. Inténtalo de nuevo.",
+      "clearFilter": "Mostrar todos los bonos",
+      "empty": {
+        "all": "No hay bonos para mostrar",
+        "active": "Sin bonos activos",
+        "pending": "Sin bonos pendientes",
+        "matured": "Sin bonos vencidos",
+        "settled": "Sin bonos liquidados",
+        "slashed": "Sin bonos penalizados",
+        "cancelled": "Sin bonos cancelados"
+      },
+      "emptyDescription": "Ninguno de tus bonos coincide con esta vista.",
+      "emptyMoreDescription": "Ninguno de los bonos cargados hasta ahora coincide con esta vista. Carga más para seguir buscando."
+    },
+    "disclaimerContext": "Bloquear USDC fija fondos en un contrato inteligente no custodial. Se aplican condiciones de penalización.",
     "detail": {
       "title": "Gestionar bono n.º {{id}}",
       "backToBonds": "← Volver a bonos",
@@ -308,38 +427,11 @@
       "withdrawnSuccess": "Bono retirado correctamente.",
       "lockExtended": "La duración del bloqueo se extendió +{{days}} días."
     },
-    "infoBanner": "Los bonos están bloqueados durante un mínimo de 30 días. El retiro anticipado conlleva una penalización.",
-    "connectRequired": "Cartera conectada requerida",
-    "connectRequiredDescription": "Las acciones de crear bono y retirar requieren una cartera Stellar conectada.",
     "connectToCreateBond": "Conecta tu cartera para crear y gestionar bonos.",
-    "networkMismatch": "Desajuste de red",
-    "networkMismatchDescription": "Credence está configurado en {{expected}}, pero Freighter está en {{actual}}. Cambia la app a la red de la cartera antes de crear o retirar un bono.",
-    "switchNetwork": "Cambiar app a {{network}}",
-    "slashExposure": "Exposición a penalización por retiro anticipado",
-    "slashExposureDescription": "Retirar {{amount}} mientras {{status}} puede penalizar hasta {{penaltyAmount}} ({{percent}}% de penalización). Recibirías aproximadamente {{result}}.",
-    "createNewBond": "Crear nuevo bono",
-    "createBondDescription": "Bloquea USDC con el asistente de cuatro pasos: establece un monto, elige una duración de bloqueo, revisa los términos de penalización y confirma.",
-    "amount": "Monto (USDC)",
-    "minimumAmount": "Mínimo: {{amount}} USDC",
-    "createBond": "Crear bono",
-    "connectToContinue": "Conecta una cartera para continuar",
-    "activeBonds": "Bonos activos",
     "manageBonds": "Gestionar bonos",
     "connectToManageBonds": "Conecta tu cartera para ver y gestionar tus bonos activos.",
     "unableToLoad": "No se pueden cargar los bonos",
     "tryAgain": "Intentar de nuevo",
-    "noActiveBonds": "Sin bonos activos",
-    "noActiveBondsDescription": "Aún no tienes bonos activos. Crea tu primer bono para empezar a construir reputación en la cadena.",
-    "createFirstBond": "Crea tu primer bono",
-    "hidePenalty": "Ocultar penalización",
-    "showPenalty": "Mostrar penalización",
-    "bondAmount": "Monto del bono",
-    "penalty": "Penalización ({{percent}}%)",
-    "youReceive": "Recibes",
-    "noEarlyWithdrawalPenalty": "Sin penalización por retiro anticipado",
-    "confirmWithdrawal": "Confirmar retiro del bono",
-    "withdrawalSubtitle": "Estás retirando el bono n.º {{id}} ({{amount}}).",
-    "disclaimerContext": "Bloquear USDC fija fondos en un contrato inteligente no custodial. Se aplican condiciones de penalización.",
     "toastSubmitting": "Enviando transacción…",
     "toastTransactionFailed": "Transacción fallida. Inténtalo de nuevo.",
     "toastWithdrawnPenalty": "Bono retirado. Se penalizó {{penalty}} según la política de retiro anticipado.",
@@ -351,7 +443,6 @@
     "infoBanner": "Las puntuaciones se actualizan una vez por época. Los cambios recientes en bonos pueden no reflejarse de inmediato.",
     "connectRequired": "Cartera conectada requerida",
     "connectRequiredDescription": "Conecta una cartera para buscar tu propia puntuación de confianza. También puedes escribir otra dirección de Stellar para revisarla.",
-    "connectToLookup": "Conecta tu cartera para buscar y comparar puntuaciones de confianza.",
     "networkMismatch": "Desajuste de red",
     "networkMismatchDescription": "Credence está configurado en {{expected}}, pero Freighter está en {{actual}}. Cambia la app a la red de la cartera antes de buscar una puntuación de confianza.",
     "switchNetwork": "Cambiar app a {{network}}",
@@ -364,7 +455,8 @@
     "useMyAddress": "Usar mi dirección",
     "lookup": "Buscar puntuación",
     "connectToContinue": "Conecta una cartera para continuar",
-    "disclaimerContext": "Las puntuaciones de confianza son métricas del protocolo y no constituyen evaluaciones de solvencia crediticia."
+    "disclaimerContext": "Las puntuaciones de confianza son métricas del protocolo y no constituyen evaluaciones de solvencia crediticia.",
+    "connectToLookup": "Conecta tu cartera para buscar y comparar puntuaciones de confianza."
   },
   "attestations": {
     "title": "Attestaciones",
@@ -372,23 +464,39 @@
     "submitForm": "Enviar formulario de attestación",
     "timeline": "Línea de tiempo de actividad",
     "filterLabel": "Filtrar attestaciones por estado",
-    "emptyTitle": "Aún no hay attestaciones",
-    "emptyDescription": "Envía tu primera attestación para empezar a construir confianza verificable. Las attestaciones de pares fortalecen tu reputación en la cadena.",
-    "noFilterResults": "No hay attestaciones que coincidan",
-    "noFilterResultsDescription": "No hay attestaciones con el estado \"{{filter}}\". Prueba con un filtro diferente.",
-    "clearFilter": "Limpiar filtro",
-    "filter": {
-      "legend": "Filtrar por estado",
-      "all": "Todos los estados",
-      "accepted": "Aceptado",
-      "needsUpdate": "Necesita actualización",
+    "filterEmpty": {
+      "title": "Ninguna attestación coincide con este estado",
+      "description": "Prueba a ver todas las attestaciones para consultar la actividad reciente.",
+      "action": "Ver todas las attestaciones"
+    },
+    "noData": {
+      "title": "Aún no hay attestaciones",
+      "description": "Envía tu primera attestación para empezar a crear tu historial de confianza."
+    },
+    "submitError": "No se pudo enviar la attestación. Inténtalo de nuevo.",
+    "status": {
+      "accepted": "Aceptada",
       "inReview": "En revisión",
+      "needsUpdate": "Necesita actualización"
+    },
+    "loadOlder": "Cargar anteriores",
+    "loadingOlder": "Cargando anteriores…",
+    "unknownId": "No se encontró la attestación \"{{id}}\".",
+    "filter": {
+      "all": "Todos los estados",
       "success": "Aceptado / Enviado",
       "warning": "Necesita actualización",
-      "info": "En revisión"
+      "info": "En revisión",
+      "legend": "Filtrar por estado",
+      "accepted": "Aceptado",
+      "needsUpdate": "Necesita actualización",
+      "inReview": "En revisión"
     },
-    "filterSummary": "Mostrando {{filtered}} de {{total}} attestaciones",
     "drawer": {
+      "closeAria": "Cerrar detalles de la attestación",
+      "closeText": "Cerrar",
+      "emptyTitle": "No hay ninguna attestación seleccionada",
+      "windowOrNote": "Periodo / Nota",
       "close": "Cerrar detalles de attestación",
       "validator": "Validador",
       "transaction": "Hash de transacción",
@@ -399,6 +507,12 @@
       "viewOnExplorer": "Ver en Stellar Explorer",
       "title": "Detalles de attestación"
     },
+    "emptyTitle": "Aún no hay attestaciones",
+    "emptyDescription": "Envía tu primera attestación para empezar a construir confianza verificable. Las attestaciones de pares fortalecen tu reputación en la cadena.",
+    "noFilterResults": "No hay attestaciones que coincidan",
+    "noFilterResultsDescription": "No hay attestaciones con el estado \"{{filter}}\". Prueba con un filtro diferente.",
+    "clearFilter": "Limpiar filtro",
+    "filterSummary": "Mostrando {{filtered}} de {{total}} attestaciones",
     "empty": {
       "title": "Ninguna attestación seleccionada",
       "noAttestationsTitle": "Aún no hay attestaciones",
@@ -418,6 +532,7 @@
     "noTransactionsDescription": "Tus eventos de bono, retiro y attestación aparecerán aquí una vez que comiences a transaccionar.",
     "filterLabel": "Estado",
     "filterAriaLabel": "Filtrar por estado",
+    "statusLabel": "Estado de la transacción",
     "noResults": "Sin transacciones {{filter}}. Prueba con un filtro diferente.",
     "table": {
       "type": "Tipo",
@@ -436,18 +551,6 @@
       "pending": "Pendiente",
       "confirmed": "Confirmado",
       "failed": "Fallido"
-    },
-    "relativeTime": {
-      "justNow": "ahora mismo",
-      "minutesAgo": "hace {{count}}m",
-      "hoursAgo": "hace {{count}}h",
-      "daysAgo": "hace {{count}}d"
-    },
-    "pagination": {
-      "label": "Páginas de transacciones",
-      "previous": "Anterior",
-      "next": "Siguiente",
-      "page": "Página {{page}} de {{total}}"
     },
     "bulk": {
       "selectLabel": "Seleccionar transacción {{id}}",
@@ -479,6 +582,18 @@
       },
       "selected_one": "{{count}} seleccionada",
       "selected_other": "{{count}} seleccionadas"
+    },
+    "relativeTime": {
+      "justNow": "ahora mismo",
+      "minutesAgo": "hace {{count}}m",
+      "hoursAgo": "hace {{count}}h",
+      "daysAgo": "hace {{count}}d"
+    },
+    "pagination": {
+      "label": "Páginas de transacciones",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "page": "Página {{page}} de {{total}}"
     },
     "filters": {
       "type": "Tipo de transacción",
@@ -516,6 +631,7 @@
     "close": "Cerrar",
     "dismiss": "Descartar",
     "tryAgain": "Intentar de nuevo",
+    "retry": "Reintentar",
     "back": "Atrás",
     "next": "Siguiente",
     "previous": "Anterior",
@@ -524,7 +640,19 @@
     "edit": "Editar",
     "view": "Ver",
     "copy": "Copiar",
-    "copied": "¡Copiado!"
+    "copied": "¡Copiado!",
+    "unsavedChanges": {
+      "title": "¿Descartar cambios?",
+      "description": "Tienes cambios sin guardar. Si sales de esta página, se perderán.",
+      "discard": "Descartar cambios",
+      "keepEditing": "Seguir editando"
+    }
+  },
+  "status": {
+    "pending": "Pendiente",
+    "active": "Activo",
+    "completed": "Completado",
+    "failed": "Fallido"
   },
   "banner": {
     "severity": {
@@ -540,6 +668,10 @@
     "defaultConfirmHint": "Esta acción no se puede deshacer. Los fondos se enviarán a tu cartera conectada.",
     "typeToConfirm": "Escribe <strong>{{phrase}}</strong> para habilitar {{action}}",
     "confirmHint": "Esto sobreescribirá tu configuración actual con los valores importados.",
+    "retry": "Reintentar",
+    "errors": {
+      "submitFailed": "No se pudo completar la acción. Inténtalo de nuevo."
+    },
     "breakdown": {
       "bondAmount": "Monto del bono",
       "slashPenalty": "Penalización ({{percent}}%)",
@@ -547,7 +679,52 @@
     },
     "announcements": {
       "actionEnabled": "Acción habilitada. Escribe {{phrase}} para confirmar.",
-      "actionDisabled": "Acción deshabilitada. Escribe {{phrase}} para habilitarla."
+      "actionDisabled": "Acción deshabilitada. Escribe {{phrase}} para habilitarla.",
+      "retrying": "Reintentando la acción.",
+      "submitFailed": "No se pudo completar la acción. Puedes intentarlo de nuevo."
+    }
+  },
+  "session": {
+    "timeout": {
+      "title": "Advertencia de tiempo de sesión agotado",
+      "countdownMessage": "Tu sesión expirará en {{seconds}} segundos por inactividad.",
+      "stayLoggedIn": "Mantener sesión iniciada",
+      "securityWarning": "Por tu seguridad, se cierra la sesión automáticamente después de un período de inactividad. Los cambios no guardados se pueden perder.",
+      "extensionError": "No se puede extender tu sesión. Reintentar o cerrar sesión.",
+      "announceCountdown": "La sesión expirará en {{seconds}} segundos."
+    },
+    "reauth": {
+      "generic": {
+        "announcement": "Se requiere reautenticación",
+        "title": "Reautenticarse",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para continuar.",
+        "subtitle": "Por tu seguridad, necesitamos verificar tu conexión de cartera de nuevo."
+      },
+      "create-bond": {
+        "announcement": "Se requiere reautenticación para crear un bono",
+        "title": "Reautenticarse para crear un bono",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para confirmar el bono.",
+        "subtitle": "Necesitamos verificar tu conexión de cartera antes de crear este bono."
+      },
+      "withdraw-bond": {
+        "announcement": "Se requiere reautenticación para retirar un bono",
+        "title": "Reautenticarse para retirar un bono",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para confirmar el retiro.",
+        "subtitle": "Necesitamos verificar tu conexión de cartera antes de procesar este retiro."
+      },
+      "sensitive-action": {
+        "announcement": "Se requiere reautenticación",
+        "title": "Reautenticarse para continuar",
+        "description": "Tu sesión ha expirado. Vuelve a conectar tu cartera para realizar esta acción.",
+        "subtitle": "Por tu seguridad, necesitamos verificar tu conexión de cartera de nuevo."
+      },
+      "cancel": "Cancelar",
+      "confirm": "Reconectar cartera"
+    },
+    "toasts": {
+      "endedInAnotherTab": "Tu sesión de cartera finalizó en otra pestaña. Vuelve a iniciar sesión.",
+      "loggedOutInactivity": "Sesión cerrada por inactividad.",
+      "unableToVerify": "No se pudo verificar tu cartera. Inténtalo de nuevo."
     }
   },
   "activityTimeline": {
@@ -576,7 +753,135 @@
     "validation": "Error de validación",
     "generic": "Ha ocurrido un error"
   },
+  "notFound": {
+    "documentTitle": "Página no encontrada",
+    "errorCode": "Error <code>404</code>",
+    "title": "Página no encontrada",
+    "didYouMean": "¿Quisiste decir <0>{{label}}</0>?",
+    "backToHome": "Volver al inicio",
+    "goBack": "Volver",
+    "quickNavigation": "Navegación rápida"
+  },
+  "actionLauncher": {
+    "title": "Lanzador de comandos",
+    "description": "Navega al instante con búsqueda difusa.",
+    "close": "Cerrar lanzador de comandos",
+    "searchLabel": "Buscar acciones",
+    "searchPlaceholder": "Busca páginas, pega una dirección G…, hash de tx o ID de bono…",
+    "resultsLabel": "Resultados del lanzador de comandos",
+    "noMatchingActions": "No hay acciones coincidentes",
+    "lookup": {
+      "sectionLookup": "Búsqueda",
+      "sectionRecentLookups": "Búsquedas recientes",
+      "sectionPages": "Páginas",
+      "trustScoreLabel": "Ver puntaje de confianza de {{address}}",
+      "trustScoreDescription": "Abrir perfil de confianza",
+      "transactionLabel": "Abrir transacción {{hash}} en el explorador",
+      "transactionDescription": "Inspeccionar en Stellar Expert ({{network}})",
+      "bondLabel": "Abrir bono #{{id}}",
+      "bondDescription": "Ver detalles del bono",
+      "recentTrustDescription": "Búsqueda de confianza reciente"
+    }
+  },
+  "mobileNav": {
+    "openMenu": "Abrir menú de navegación",
+    "closeMenu": "Cerrar menú de navegación",
+    "drawerLabel": "Navegación móvil",
+    "errorFallback": "Error de navegación — toca para reintentar"
+  },
+  "networkIndicator": {
+    "active": "Red activa: {{network}}",
+    "mismatch": "Cartera en {{actual}}, aplicación en {{expected}}",
+    "fix": "Cambiar red en Ajustes"
+  },
+  "forms": {
+    "address": {
+      "label": "Dirección de Stellar",
+      "placeholder": "Introduce una dirección de Stellar (G...)",
+      "chooseFromAddressBook": "Elegir de la libreta de direcciones",
+      "pasteFromClipboard": "Pegar dirección del portapapeles",
+      "filterAddressBook": "Filtrar libreta de direcciones",
+      "filterPlaceholder": "Filtrar direcciones guardadas...",
+      "entries": "Entradas de la libreta de direcciones",
+      "noMatches": "No hay direcciones coincidentes",
+      "invalidChecksum": "Suma de verificación de la dirección no válida. Revisa la clave pública de Stellar.",
+      "invalidFormat": "Dirección no válida. Las claves públicas de Stellar tienen 56 caracteres y empiezan por G.",
+      "clipboardError": "No se pudo leer el portapapeles. Pega manualmente.",
+      "hint": "Formato de clave pública de Stellar (56 caracteres, empieza por G)",
+      "valid": "Dirección de Stellar válida",
+      "recognized": "Reconocida:",
+      "count": "{{count}} / {{max}} caracteres",
+      "saveLabel": "Guardar en la libreta de direcciones",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "cancel": "Cancelar",
+      "labelRequired": "Se requiere una etiqueta",
+      "labelPlaceholder": "Dale un nombre a esta dirección"
+    },
+    "amount": {
+      "overBalance": "El importe supera el saldo disponible.",
+      "belowMin": "El importe debe ser al menos {{min}} {{currency}}.",
+      "presetsLabel": "Importes rápidos",
+      "setMax": "Establecer importe máximo ({{currency}})",
+      "setPreset": "Establecer importe en {{amount}} {{currency}}",
+      "retryMax": "Reintentar obtener el importe máximo ({{currency}})",
+      "retry": "Reintentar",
+      "max": "Máx",
+      "maxError": {
+        "permission": "Permiso denegado al obtener el importe máximo.",
+        "stale": "Los datos del importe máximo están desactualizados.",
+        "error": "No se pudo obtener el importe máximo."
+      }
+    }
+  },
+  "trust": {
+    "tiers": {
+      "bronze": "Bronce",
+      "silver": "Plata",
+      "gold": "Oro",
+      "platinum": "Platino"
+    },
+    "gauge": {
+      "title": "Medidor de puntuación de confianza",
+      "description": "Representación visual de tu puntuación de confianza en los niveles de Bronce a Platino",
+      "permissionDenied": "No tienes permiso para ver esta puntuación de confianza.",
+      "retry": "Reintentar",
+      "staleData": "Mostrando datos sin conexión o en caché.",
+      "loading": "Cargando",
+      "ariaLabel": "Puntuación de confianza: {{score}} de {{maxScore}}, nivel {{tier}}",
+      "markerTitle": "{{tier}}: {{min}}-{{max}} puntos",
+      "maxScoreAchieved": "Nivel Platino — puntuación máxima alcanzada",
+      "pointsToNextTier": "{{count}} puntos para {{tier}}",
+      "tierRanges": "Rangos de nivel"
+    },
+    "ladder": {
+      "errorHeading": "Error de datos de la escalera de niveles",
+      "configError": "Error de configuración:",
+      "heading": "Cómo se gana la confianza",
+      "hint": "Umbrales de nivel y beneficios",
+      "intro": "Tu puntuación de confianza (0–1000) se calcula a partir del monto del bono, la duración del bono y las attestaciones. Los niveles se desbloquean cuando tu puntuación supera cada umbral al cierre de la época.",
+      "scoreRange": "Rango de puntuación",
+      "tierName": "Nivel {{tier}}"
+    }
+  },
+  "disclaimer": {
+    "ariaLabel": "Aviso de riesgo",
+    "body": "Esto no es asesoramiento financiero. Las interacciones con el protocolo Credence implican riesgo de contratos inteligentes y posible pérdida de fondos. Participa solo con cantidades que puedas permitirte perder.",
+    "comingSoon": "Próximamente",
+    "fullTerms": "Términos y condiciones completos",
+    "learnMore": "Más información",
+    "learnMoreAriaLabel": "Más información sobre los términos"
+  },
   "notifications": {
+    "unreadCount_one": "{{count}} notificación sin leer",
+    "unreadCount_other": "{{count}} notificaciones sin leer",
+    "statusChange": {
+      "bondMatured": "Uno de tus bonos venció mientras no estabas.",
+      "bondStatus": "El bono {{bondId}} ahora está {{status}}.",
+      "transactionStatus": "La transacción {{transactionId}} ahora está {{status}}.",
+      "attestationStatus": "Una atestación ahora está {{status}}.",
+      "summary": "{{count}} actualizaciones desde tu última visita."
+    },
     "unlockReminder": {
       "title": "Recordatorio de desbloqueo de bono",
       "body": "Uno de tus bonos se desbloquea el {{date}}."
@@ -592,14 +897,29 @@
     "suppressedQuietHours": "Horas silenciosas",
     "unread": "No leído"
   },
-  "notFound": {
-    "documentTitle": "Página no encontrada",
-    "errorCode": "Error <code>404</code>",
-    "title": "Página no encontrada",
-    "didYouMean": "¿Quisiste decir <0>{{label}}</0>?",
-    "backToHome": "Volver al inicio",
-    "goBack": "Volver",
-    "quickNavigation": "Navegación rápida"
+  "signIn": {
+    "title": "Iniciar sesión",
+    "heading": "Inicia sesión para continuar",
+    "description": "Conecta tu cartera Freighter para acceder a tu panel, bonos y puntuación de confianza.",
+    "connectWallet": "Conectar cartera"
+  },
+  "home": {
+    "title": "Credence — Confianza Económica",
+    "description": "Identidad económica en la cadena con Stellar. Bloquea USDC como bono de reputación programable.",
+    "createBond": "Crear bono",
+    "viewTrustScore": "Ver puntuación de confianza",
+    "connectedWallet": "Cartera conectada",
+    "yourAccount": "Tu cuenta",
+    "trustScore": "Puntuación de confianza",
+    "usdcBalance": "Saldo USDC",
+    "nextSteps": "Próximos pasos",
+    "openDashboard": "Abrir panel",
+    "viewTransactionHistory": "Ver historial de transacciones",
+    "viewDetails": "Ver detalles",
+    "noTrustScoreYet": "Aún sin puntuación de confianza.",
+    "errorLoadTrustScore": "No se pudo cargar tu puntuación de confianza.",
+    "errorLoadBalance": "No se pudo cargar tu saldo.",
+    "retry": "Intentar de nuevo"
   },
   "attestationForm": {
     "formAriaLabel": "Enviar attestación",
@@ -728,7 +1048,8 @@
     "errorOffline": "Sin conexión a internet. Vuelve a conectarte e inténtalo de nuevo.",
     "errorCreationFailed": "Error al crear el bono. Inténtalo de nuevo.",
     "errorResetFailed": "Error al restablecer el flujo del bono.",
-    "toastSuccess": "Bono creado correctamente."
+    "toastSuccess": "Bono creado correctamente.",
+    "errorSummaryTitle": "Corrige lo siguiente antes de continuar"
   },
   "trustSummary": {
     "documentTitle": "Resumen de confianza",

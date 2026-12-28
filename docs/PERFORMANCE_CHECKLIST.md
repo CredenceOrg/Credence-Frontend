@@ -117,3 +117,17 @@ When rendering large datasets (for example 1,000+ rows), render only the visible
 
 - Use the shared VirtualizedList primitive for long lists and list-like experiences.
 - For native tables, keep table semantics valid (`table`, `thead`, `tbody`) and use spacer rows inside `tbody` instead of replacing rows with non-table elements.
+
+## 6. Field Performance Budgets (Core Web Vitals & Route Transitions)
+
+In addition to lab Lighthouse CI checks, real-user Core Web Vitals (`src/lib/webVitals.ts`) and SPA route-change timings (`src/lib/routeTiming.ts`) are measured lazily against the budgets defined in `src/config/performanceBudgets.ts`:
+
+| Metric | Budget | Unit | Source |
+| ------ | -----: | ---- | ------ |
+| LCP | `2500` | ms | `largest-contentful-paint` |
+| INP | `200` | ms | `event` interaction durations |
+| CLS | `0.1` | score | Session-windowed `layout-shift` |
+| TTFB | `800` | ms | `navigation` timing |
+| Route change | `1000` | ms | Navigation start → `RouteAnnouncer` fire |
+
+In development (`import.meta.env.DEV`), exceeding any threshold emits a `performance.budget` warning breadcrumb and console warning. In production, measurements are only sent to Sentry when `VITE_SENTRY_DSN` is set and `VITE_SENTRY_TRACES_SAMPLE_RATE > 0` (see `docs/telemetry.md`).

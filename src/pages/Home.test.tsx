@@ -58,6 +58,8 @@ vi.mock('../hooks/useTrustScore', () => ({
 
 vi.mock('../api/client', () => ({
   apiFetch: mocks.mockApiFetch,
+  getRateLimitRemainingMs: () => 0,
+  subscribeRateLimit: () => () => {},
   ApiError: class ApiError extends Error {
     status: number
     constructor(status: number, message: string) {
@@ -141,11 +143,11 @@ describe('Home page', () => {
       ).toBeInTheDocument()
     })
 
-    it('"Create bond" link navigates to /bond and has role link, not button', () => {
+    it('"Create bond" link navigates to /bond/new and has role link, not button', () => {
       renderHome()
       const link = screen.getByRole('link', { name: /create bond/i })
       expect(link).toBeInTheDocument()
-      expect(link).toHaveAttribute('href', '/bond')
+      expect(link).toHaveAttribute('href', '/bond/new')
       // Must NOT have role="button"
       expect(link).not.toHaveAttribute('role', 'button')
     })
@@ -222,6 +224,12 @@ describe('Home page', () => {
       const link = screen.getByRole('link', { name: /view details/i })
       expect(link.getAttribute('href')).toContain('/trust?address=')
       expect(link.getAttribute('href')).toContain(encodeURIComponent(ADDR_A))
+    })
+
+    it('"Create bond" link navigates to /bond/new', () => {
+      renderHome()
+      const link = screen.getByRole('link', { name: /create bond/i })
+      expect(link).toHaveAttribute('href', '/bond/new')
     })
   })
 
@@ -346,6 +354,32 @@ describe('Home page', () => {
       renderHome()
       // The formatted balance value (e.g. "0 USDC") should not be rendered —
       // only the skeleton placeholder. The label text "USDC balance" is fine.
+      expect(screen.queryByText(/^\d[\d,.]* USDC$/)).not.toBeInTheDocument()
+    })
+  })
+
+  // ── AC6: Balance idle → skeleton ──────────────────────────────────────
+
+  describe('balance idle state', () => {
+    beforeEach(() => {
+      setConnected(ADDR_A)
+      mocks.trustState.data = null
+      mocks.trustState.isLoading = false
+      mocks.trustState.error = null
+      mocks.balanceState.balance = 0
+      mocks.balanceState.status = 'idle'
+      mocks.balanceState.error = null
+    })
+
+    it('renders a loading skeleton in the balance card while balance is idle', () => {
+      renderHome()
+      const skeletons = screen.getAllByRole('status', { name: /loading/i })
+      expect(skeletons.length).toBeGreaterThan(0)
+    })
+
+    it('does not show 0.00 or any USDC amount when balance is idle', () => {
+      renderHome()
+      expect(screen.queryByText(/0\.00/)).not.toBeInTheDocument()
       expect(screen.queryByText(/^\d[\d,.]* USDC$/)).not.toBeInTheDocument()
     })
   })

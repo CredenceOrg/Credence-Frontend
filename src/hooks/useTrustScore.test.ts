@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { clearApiQueryCache } from './useApiQuery'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, ApiResponseShapeError } from '../api/client'
 import type { TrustScore } from '../api/types'
@@ -51,6 +52,8 @@ function deferred<T>() {
 
 describe('useTrustScore', () => {
   beforeEach(() => {
+    // The shared query cache outlives a test; start each one cold.
+    clearApiQueryCache()
     apiFetchMock.mockReset()
   })
 
@@ -808,6 +811,43 @@ describe('useTrustScore', () => {
         expect(result.current.data).toEqual(mockTrustScore)
       })
       expect(result.current.error).toBeNull()
+    })
+  })
+
+  describe('shared query cache across pages', () => {
+    it('Dashboard → Trust Score → Dashboard for one address makes a single request', async () => {
+      apiFetchMock.mockResolvedValue(mockTrustScore)
+
+      // Dashboard mounts and looks up the connected address.
+      const dashboard = renderHook(() => useTrustScore(VALID_ADDRESS))
+      act(() => dashboard.result.current.refetch())
+      await waitFor(() => expect(dashboard.result.current.data).toEqual(mockTrustScore))
+      dashboard.unmount()
+
+      // Trust Score page mounts with the same address.
+      const trustPage = renderHook(() => useTrustScore(VALID_ADDRESS))
+      act(() => trustPage.result.current.refetch())
+      expect(trustPage.result.current.data).toEqual(mockTrustScore)
+      expect(trustPage.result.current.isLoading).toBe(false)
+      trustPage.unmount()
+
+      // Back on the Dashboard.
+      const dashboardAgain = renderHook(() => useTrustScore(VALID_ADDRESS))
+      act(() => dashboardAgain.result.current.refetch())
+      expect(dashboardAgain.result.current.data).toEqual(mockTrustScore)
+
+      expect(apiFetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('an explicit second refetch on the same page still forces a request', async () => {
+      apiFetchMock.mockResolvedValue(mockTrustScore)
+
+      const { result } = renderHook(() => useTrustScore(VALID_ADDRESS))
+      act(() => result.current.refetch())
+      await waitFor(() => expect(result.current.data).toEqual(mockTrustScore))
+
+      act(() => result.current.refetch())
+      await waitFor(() => expect(apiFetchMock).toHaveBeenCalledTimes(2))
     })
   })
 })

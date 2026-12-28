@@ -13,7 +13,10 @@ export interface paths {
     get: operations["getTrustScore"];
   };
   "/trust-score/{address}/history": {
-    /** Retrieve trust score history for a Stellar address */
+    /**
+     * Retrieve trust score history for a Stellar address
+     * @description Returns chronological trust-score observations for the given Stellar public key. The list is oldest-first and may be empty.
+     */
     get: operations["getTrustScoreHistory"];
   };
   "/transactions": {
@@ -36,6 +39,25 @@ export interface paths {
      * @description Returns the full bond record for the given bond identifier.
      */
     get: operations["getBond"];
+  };
+  "/attestations": {
+    /**
+     * List attestations
+     * @description Returns a cursor-paginated list of attestations, ordered newest-first.
+     */
+    get: operations["listAttestations"];
+    /**
+     * Submit a new attestation
+     * @description Creates an attestation record for the given subject. Callers may send an Idempotency-Key header so retries of the same submission are deduplicated.
+     */
+    post: operations["submitAttestation"];
+  };
+  "/activity/{address}": {
+    /**
+     * Retrieve activity timeline for a Stellar address
+     * @description Returns the activity timeline items for the given Stellar public key. Results are ordered newest-first.
+     */
+    get: operations["getActivity"];
   };
   "/settings": {
     /** Update authenticated wallet settings */
@@ -67,6 +89,26 @@ export interface components {
      * @enum {string}
      */
     TransactionStatus: "pending" | "confirmed" | "failed";
+    /**
+     * @description Category of evidence carried by an attestation.
+     * @enum {string}
+     */
+    AttestationType: "identity" | "peer-vouch" | "credential";
+    /**
+     * @description User-facing review state of an attestation.
+     * @enum {string}
+     */
+    AttestationStatus: "accepted" | "needs-update" | "in-review";
+    /**
+     * @description Visual severity token rendered for an activity item.
+     * @enum {string}
+     */
+    ActivityTone: "success" | "warning" | "info";
+    /**
+     * @description User-facing attestation status attached to an activity item.
+     * @enum {string}
+     */
+    ActivityStatus: "accepted" | "needs-update" | "in-review";
     /** @description Trust-score snapshot for a single Stellar address. */
     TrustScore: {
       /**
@@ -94,14 +136,24 @@ export interface components {
     };
     /** @description A historical trust-score observation. */
     TrustScoreHistoryPoint: {
-      /** @description Numeric trust score at the observation time. */
+      /**
+       * @description Numeric trust score at the observation time.
+       * @example 720
+       */
       score: number;
-      /** Format: date-time */
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp of the score observation.
+       * @example 2026-06-29T10:00:00Z
+       */
       recordedAt: string;
     };
     /** @description Historical trust-score observations for a Stellar address. */
     TrustScoreHistory: {
-      /** @description Stellar public key (G...) for this history. */
+      /**
+       * @description Stellar public key (G...) for this history.
+       * @example GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+       */
       address: string;
       /** @description Trust-score observations ordered oldest first. */
       points: components["schemas"]["TrustScoreHistoryPoint"][];
@@ -159,9 +211,83 @@ export interface components {
        */
       hash: string;
     };
+    /** @description A single attestation record. */
+    Attestation: {
+      /** @description Stable unique identifier for this attestation record. */
+      id: string;
+      /** @description Stellar public key the attestation is about. */
+      subject: string;
+      type: components["schemas"]["AttestationType"];
+      /** @description Human-readable description or reference to the evidence. */
+      evidence: string;
+      /** @description Wallet or validator that submitted the attestation. */
+      actor: string;
+      status: components["schemas"]["AttestationStatus"];
+      /**
+       * Format: date-time
+       * @description ISO 8601 timestamp when the attestation was created.
+       */
+      createdAt: string;
+      /** @description Optional short label or transaction reference shown in the UI. */
+      meta?: string;
+    };
+    /** @description Request body for submitting a new attestation. */
+    SubmitAttestationRequest: {
+      /** @description Stellar public key the attestation is about. */
+      subject: string;
+      type: components["schemas"]["AttestationType"];
+      /** @description Human-readable description or reference to the evidence. */
+      evidence: string;
+    };
+    /** @description A single item in an address activity timeline. */
+    ActivityItem: {
+      /** @description Stable unique identifier for this activity item. */
+      id: string;
+      /** @description Schema version stamped onto the originating event. */
+      eventVersion?: string;
+      /** @description Identifier linking related activity events. */
+      correlationId?: string;
+      /** @description Timestamp string shown in the timeline. */
+      timestamp: string;
+      /** @description Short heading for the activity item. */
+      title: string;
+      /** @description Longer explanation of the activity item. */
+      description: string;
+      /** @description Wallet or validator that produced the event. */
+      actor: string;
+      /** @description Human-readable status label. */
+      statusLabel: string;
+      tone: components["schemas"]["ActivityTone"];
+      /** @description Secondary metadata shown with the item. */
+      meta: string;
+      /** @description Optional USDC amount attached to the activity. */
+      amountUsdc?: number;
+      status?: components["schemas"]["ActivityStatus"];
+      /** @description Optional hash of attached evidence. */
+      evidenceHash?: string;
+      /** @description Optional metadata for an uploaded evidence file. */
+      evidenceFile?: {
+        name: string;
+        size: number;
+        type: string;
+        lastModified: number;
+      };
+    };
     /** @description Cursor-paginated list of Transaction records. */
     TransactionList: {
       items: components["schemas"]["Transaction"][];
+      /** @description Opaque pagination cursor. Include as the `cursor` query parameter in the next request to retrieve the following page. Absent when there are no more results. */
+      nextCursor?: string;
+    };
+    /** @description Cursor-paginated list of Attestation records. */
+    AttestationList: {
+      items: components["schemas"]["Attestation"][];
+      /** @description Opaque pagination cursor. Include as the `cursor` query parameter in the next request to retrieve the following page. Absent when there are no more results. */
+      nextCursor?: string;
+    };
+    /** @description Cursor-paginated list of ActivityItem records. */
+    ActivityList: {
+      items: components["schemas"]["ActivityItem"][];
       /** @description Opaque pagination cursor. Include as the `cursor` query parameter in the next request to retrieve the following page. Absent when there are no more results. */
       nextCursor?: string;
     };
@@ -207,8 +333,29 @@ export interface components {
         "application/json": components["schemas"]["ApiMessageResponse"];
       };
     };
+    /** @description The request lacks valid wallet authorization. */
+    Unauthorized: {
+      content: {
+        "application/json": components["schemas"]["ApiMessageResponse"];
+      };
+    };
     /** @description The requested resource does not exist. */
     NotFound: {
+      content: {
+        "application/json": components["schemas"]["ApiMessageResponse"];
+      };
+    };
+    /** @description Rate limit exceeded. Retry after the delay in the Retry-After header. */
+    TooManyRequests: {
+      headers: {
+        "Retry-After": components["headers"]["RetryAfter"];
+      };
+      content: {
+        "application/json": components["schemas"]["ApiMessageResponse"];
+      };
+    };
+    /** @description Server error (500/503). Retry with backoff; the response carries no retry directive. */
+    ServerError: {
       content: {
         "application/json": components["schemas"]["ApiMessageResponse"];
       };
@@ -226,7 +373,10 @@ export interface components {
     LimitParam?: number;
   };
   requestBodies: never;
-  headers: never;
+  headers: {
+    /** @description Delay before retrying, as delta-seconds or an HTTP-date. The client (`apiFetch` via `retryAfterMsFromResponse`) turns this into `ApiRateLimitError.retryAfterMs` on 429 responses. */
+    RetryAfter: string;
+  };
   pathItems: never;
 }
 
@@ -255,9 +405,14 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
-  /** @description Retrieve trust score history for a Stellar address */
+  /**
+   * Retrieve trust score history for a Stellar address
+   * @description Returns chronological trust-score observations for the given Stellar public key. The list is oldest-first and may be empty.
+   */
   getTrustScoreHistory: {
     parameters: {
       path: {
@@ -273,6 +428,8 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /**
@@ -294,6 +451,9 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /**
@@ -315,6 +475,9 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /**
@@ -336,7 +499,86 @@ export interface operations {
         };
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
+    };
+  };
+  /**
+   * List attestations
+   * @description Returns a cursor-paginated list of attestations, ordered newest-first.
+   */
+  listAttestations: {
+    parameters: {
+      query?: {
+        cursor?: components["parameters"]["CursorParam"];
+        limit?: components["parameters"]["LimitParam"];
+      };
+    };
+    responses: {
+      /** @description Paginated attestation list returned successfully. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AttestationList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
+    };
+  };
+  /**
+   * Submit a new attestation
+   * @description Creates an attestation record for the given subject. Callers may send an Idempotency-Key header so retries of the same submission are deduplicated.
+   */
+  submitAttestation: {
+    parameters: {
+      header?: {
+        /** @description Client-generated key that uniquely identifies this submission so retries do not create duplicate attestations. */
+        "Idempotency-Key"?: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitAttestationRequest"];
+      };
+    };
+    responses: {
+      /** @description Attestation submitted successfully. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Attestation"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
+    };
+  };
+  /**
+   * Retrieve activity timeline for a Stellar address
+   * @description Returns the activity timeline items for the given Stellar public key. Results are ordered newest-first.
+   */
+  getActivity: {
+    parameters: {
+      path: {
+        address: components["parameters"]["StellarAddress"];
+      };
+    };
+    responses: {
+      /** @description Activity timeline returned successfully. */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ActivityList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
   /** Update authenticated wallet settings */
@@ -352,6 +594,9 @@ export interface operations {
         content: never;
       };
       400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      429: components["responses"]["TooManyRequests"];
+      "5XX": components["responses"]["ServerError"];
     };
   };
 }

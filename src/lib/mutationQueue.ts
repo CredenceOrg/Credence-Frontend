@@ -41,6 +41,17 @@ export type MutationResult<T> =
 const inflightMutations = new Map<string, Promise<MutationResult<unknown>>>()
 
 /**
+ * Subscribers notified whenever the set of in-flight mutations changes.
+ */
+const inflightListeners = new Set<() => void>()
+
+function notifyInflightListeners(): void {
+  for (const listener of inflightListeners) {
+    listener()
+  }
+}
+
+/**
  * Balance version registry.
  * Maps wallet addresses to the last seen balance version.
  * Used for optimistic concurrency control: if a caller provides a version
@@ -107,7 +118,34 @@ export function clearVersionRegistry(): void {
  * **For tests only.** Do not call in production code.
  */
 export function clearInflightMutations(): void {
+  const hadInflight = inflightMutations.size > 0
   inflightMutations.clear()
+  if (hadInflight) {
+    notifyInflightListeners()
+  }
+}
+
+/**
+ * Check if any mutation is currently in-flight.
+ *
+ * @returns true if at least one mutation is in-flight, false otherwise
+ */
+export function hasInFlightMutations(): boolean {
+  return inflightMutations.size > 0
+}
+
+/**
+ * Subscribe to changes in the in-flight mutation set.
+ * The listener is invoked whenever a mutation starts, finishes, is aborted, or is cleared.
+ *
+ * @param listener - Callback invoked on in-flight state changes
+ * @returns Unsubscribe function
+ */
+export function subscribeInFlight(listener: () => void): () => void {
+  inflightListeners.add(listener)
+  return () => {
+    inflightListeners.delete(listener)
+  }
 }
 
 /**
@@ -184,16 +222,21 @@ export async function executeMutation<T>(
       } as MutationResult<T>
     } finally {
       // Always clean up in-flight registry
-      inflightMutations.delete(key)
+      if (inflightMutations.delete(key)) {
+        notifyInflightListeners()
+      }
     }
   })()
 
   // Register in in-flight registry
   inflightMutations.set(key, promise)
+  notifyInflightListeners()
 
   // Set up abort listener to remove from registry if cancelled mid-flight
   signal?.addEventListener('abort', () => {
-    inflightMutations.delete(key)
+    if (inflightMutations.delete(key)) {
+      notifyInflightListeners()
+    }
   })
 
   return promise

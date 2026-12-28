@@ -70,11 +70,14 @@ i18n
     resources: {
       en: { translation: en },
     },
-    fallbackLng: defaultLocale || DEFAULT_LOCALE_CONFIG.defaultLocale,
-    lng: defaultLocale || DEFAULT_LOCALE_CONFIG.defaultLocale,
     // Do not hard-pin to 'en' — let LanguageDetector pick up any persisted
     // preference from localStorage, then the useLocale hook will lazy-load
     // the bundle and call i18n.changeLanguage() after mount.
+    fallbackLng: defaultLocale || DEFAULT_LOCALE_CONFIG.defaultLocale,
+    supportedLngs: [...SUPPORTED_LOCALES],
+    // Allow region-tagged variants (e.g. es-MX) to resolve to their base
+    // locale (es) instead of falling through to the fallback immediately.
+    nonExplicitSupportedLngs: true,
     interpolation: {
       escapeValue: false,
     },
@@ -83,6 +86,15 @@ i18n
       caches: ['localStorage'],
     },
   })
+
+// If the detector picked a non-English locale that is explicitly supported,
+// kick off the bundle load immediately so the translation is ready before
+// React mounts. Only trigger for locales we know we can serve (isSupportedLocale)
+// and skip 'en' which is already bundled synchronously.
+const detectedLanguage = i18n.language
+if (detectedLanguage && isSupportedLocale(detectedLanguage) && detectedLanguage !== 'en') {
+  void loadLocale(detectedLanguage)
+}
 i18n.on('languageChanged', (lng) => {
   handleLanguageChanged(lng)
   if (typeof document !== 'undefined') {

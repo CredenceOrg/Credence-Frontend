@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, afterEach, vi } from 'vitest'
 import { FeatureFlagProvider } from '../../context/FeatureFlagContext'
 import DebugOverlay from './DebugOverlay'
 
@@ -26,6 +26,18 @@ function NavigateControls() {
 }
 
 describe('DebugOverlay', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('renders nothing and does not write localStorage in production', () => {
+    vi.stubEnv('DEV', false)
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+    const { container } = renderOverlay('?debug=1')
+    expect(container.innerHTML).toBe('')
+    expect(setItemSpy).not.toHaveBeenCalled()
+    setItemSpy.mockRestore()
+  })
   it('renders nothing when debug mode is off', () => {
     const { container } = renderOverlay()
     expect(container.innerHTML).toBe('')

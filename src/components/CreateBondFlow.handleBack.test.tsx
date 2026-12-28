@@ -107,6 +107,7 @@ async function goToStep(step: number, { amount = '1000', days = 30 } = {}) {
 
 
 beforeEach(() => {
+  sessionStorage.clear()
   vi.mocked(useWallet).mockReturnValue({
     address: TEST_ADDRESS,
     isConnected: true,
@@ -152,7 +153,7 @@ describe('handleBack – success path', () => {
     await userEvent.setup().click(backButton())
 
     expectOnStep(1)
-    expect(screen.getByText(/Step 1: Enter Bond Amount/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 1: Enter Bond Amount/i })).toBeInTheDocument()
   })
 
   it('moves exactly one step back from step 3 to step 2', async () => {
@@ -163,7 +164,7 @@ describe('handleBack – success path', () => {
     await userEvent.setup().click(backButton())
 
     expectOnStep(2)
-    expect(screen.getByText(/Step 2: Choose Lock Duration/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 2: Choose Lock Duration/i })).toBeInTheDocument()
   })
 
   it('moves exactly one step back from step 4 to step 3', async () => {
@@ -174,7 +175,7 @@ describe('handleBack – success path', () => {
     await userEvent.setup().click(backButton())
 
     expectOnStep(3)
-    expect(screen.getByText(/Step 3: Review Terms/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 3: Review Terms/i })).toBeInTheDocument()
   })
 
   it('clears the step-2 validation error when it actually navigates', async () => {
@@ -267,7 +268,7 @@ describe('handleBack – rejection is a no-op', () => {
     burstBack(2)
 
     expectOnStep(1)
-    expect(screen.getByText(/Step 1: Enter Bond Amount/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Step 1: Enter Bond Amount/i })).toBeInTheDocument()
     expect(vi.mocked(console.warn)).toHaveBeenCalledTimes(1)
   })
 
@@ -446,7 +447,7 @@ describe('handleBack – regression coverage', () => {
 
 
     expect(currentStepLabel()).toBe('Step 1 of 4')
-    expect(screen.getByLabelText(/Step 1 of 4/i).querySelectorAll('div')).toHaveLength(
+    expect(screen.getByLabelText(/Step 1 of 4/i).querySelectorAll('li')).toHaveLength(
       BOND_FLOW_STEP_COUNT
     )
   })
@@ -487,6 +488,23 @@ describe('handleBack – regression coverage', () => {
 
     expectOnStep(1)
     expect(screen.getByPlaceholderText('0')).toHaveValue('')
+  })
+
+  it('marks the active step with aria-current="step" and moves focus to error summary on failed submit', async () => {
+    const user = userEvent.setup()
+    renderFlow()
+
+    const stepList = screen.getByLabelText(/^Step 1 of \d+$/i)
+    const items = stepList.querySelectorAll('li')
+    expect(items[0]).toHaveAttribute('aria-current', 'step')
+    expect(items[1]).not.toHaveAttribute('aria-current')
+
+    await user.click(nextButton())
+
+    const summary = screen.getByTestId('create-bond-error-summary')
+    expect(summary).toHaveFocus()
+    const errorLink = summary.querySelector('a[href="#bond-amount"]')
+    expect(errorLink).toBeInTheDocument()
   })
 })
 

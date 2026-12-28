@@ -1,11 +1,12 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { useLocaleFormatters } from '../../i18n/useLocaleFormatters'
 import './WidgetRefreshButton.css'
 
 export interface WidgetRefreshButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   'onClick' | 'aria-busy'
 > {
-  /** Click handler — typically `() => widgetCache.refresh()`. */
+  /** Click handler — typically the widget query's `refetch`. */
   onRefresh: () => void
   /** Loading state — disables the button and shows a spinner. */
   isLoading?: boolean
@@ -21,14 +22,18 @@ export interface WidgetRefreshButtonProps extends Omit<
   lastUpdated?: number
 }
 
-function formatRelative(lastUpdated: number | undefined, now: number = Date.now()): string {
+function formatRelative(
+  lastUpdated: number | undefined,
+  formatDateTime: (value: Date | string | number) => string,
+  now: number = Date.now()
+): string {
   if (typeof lastUpdated !== 'number') return 'never'
   const delta = Math.max(0, now - lastUpdated)
   if (delta < 5_000) return 'just now'
   if (delta < 60_000) return `${Math.floor(delta / 1_000)}s ago`
   if (delta < 60 * 60_000) return `${Math.floor(delta / 60_000)}m ago`
   if (delta < 24 * 60 * 60_000) return `${Math.floor(delta / (60 * 60_000))}h ago`
-  return new Date(lastUpdated).toLocaleString()
+  return formatDateTime(lastUpdated)
 }
 
 /**
@@ -59,10 +64,11 @@ const WidgetRefreshButton = forwardRef<HTMLButtonElement, WidgetRefreshButtonPro
     },
     ref
   ) {
+    const { dateTime } = useLocaleFormatters()
     const isDisabled = disabled || isLoading
     const ariaLabel = isLoading
       ? `Refreshing ${label}`
-      : `Refresh ${label}` + (lastUpdated ? `. Last updated ${formatRelative(lastUpdated)}` : '')
+      : `Refresh ${label}` + (lastUpdated ? `. Last updated ${formatRelative(lastUpdated, dateTime)}` : '')
 
     const classes = ['widget-refresh', isLoading ? 'widget-refresh--loading' : '', className ?? '']
       .filter(Boolean)

@@ -6,6 +6,7 @@ import ErrorBoundary from '../components/ErrorBoundary'
 import ToastProvider from '../components/ToastProvider'
 import { SettingsProvider } from '../context/SettingsContext'
 import { apiFetch } from '../api/client'
+import { clearApiQueryCache } from '../hooks/useApiQuery'
 import type { TrustScore as TrustScoreData } from '../api/types'
 
 const VALID_ADDRESS = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H'
@@ -103,6 +104,8 @@ describe('TrustScore platinum progress', () => {
   beforeEach(() => {
     localStorage.clear()
     apiFetchMock.mockReset()
+    // The shared query cache outlives a test; start each one cold.
+    clearApiQueryCache()
   })
 
   it('renders Platinum below the maximum without crashing and points at the maximum score', async () => {

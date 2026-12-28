@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import './AmountInput.css'
 import { normalizeUSDC, formatUSDC, sanitizeUSDCInput } from '@/lib/format'
 export { normalizeUSDC, formatUSDC, sanitizeUSDCInput } from '@/lib/format'
@@ -139,13 +140,6 @@ function stateForReason(reason: MaxErrorReason): MaxState {
   return 'error'
 }
 
-/** Copy shown inside the max-error alert, keyed by the user-facing `MaxState`. */
-const MAX_ERROR_COPY: Record<'error' | 'stale' | 'permission', string> = {
-  permission: 'Permission denied getting max amount.',
-  stale: 'Max amount data is stale.',
-  error: 'Failed to get max amount.',
-}
-
 /**
  * Invariants this component guarantees. Each is enforced by
  * `AmountInput.failure-boundary.test.tsx`.
@@ -196,6 +190,7 @@ export default function AmountInput({
   onMaxRequest,
   ...inputProps
 }: AmountInputProps) {
+  const { t } = useTranslation()
   const uid = useId()
   const errorId = `${uid}-error`
   const maxErrorId = `${uid}-max-error`
@@ -236,9 +231,9 @@ export default function AmountInput({
   const activeError =
     error ??
     (isOverBalance
-      ? 'Amount exceeds available balance.'
+      ? t('forms.amount.overBalance')
       : isBelowMin
-        ? `Amount must be at least ${min} ${currencyLabel}.`
+        ? t('forms.amount.belowMin', { min, currency: currencyLabel })
         : undefined)
 
   const showInlineError = Boolean(activeError) && !hideErrorMessage
@@ -347,7 +342,12 @@ export default function AmountInput({
     (!onMaxRequest && safeBalance <= 0) || isDisabled || maxState === 'loading'
 
   const showMaxError = maxState === 'error' || maxState === 'stale' || maxState === 'permission'
-  const maxErrorText = showMaxError ? MAX_ERROR_COPY[maxState as 'error' | 'stale' | 'permission'] : ''
+  const maxErrorCopy: Record<'error' | 'stale' | 'permission', string> = {
+    permission: t('forms.amount.maxError.permission'),
+    stale: t('forms.amount.maxError.stale'),
+    error: t('forms.amount.maxError.error'),
+  }
+  const maxErrorText = showMaxError ? maxErrorCopy[maxState as 'error' | 'stale' | 'permission'] : ''
 
   // Finite, non-negative, unique. Guards against `NaN`/`Infinity` chips writing
   // `"NaN"` into the field and against duplicate React keys (I6).
@@ -386,7 +386,7 @@ export default function AmountInput({
             onFocus={handleFocus}
             onBlur={handleBlur}
             onChange={handleInputChange}
-            placeholder={isLoading ? 'Loading...' : inputProps.placeholder}
+            placeholder={isLoading ? t('common.loading') : inputProps.placeholder}
           />
           <span className="amountInput__adornment" aria-hidden="true">
             {isLoading ? <span className="amountInput__spinner" /> : currencyLabel}
@@ -399,13 +399,13 @@ export default function AmountInput({
           onClick={handleMax}
           disabled={isMaxDisabled}
           aria-busy={maxState === 'loading' ? 'true' : undefined}
-          aria-label={`Set max amount (${currencyLabel})`}
+          aria-label={t('forms.amount.setMax', { currency: currencyLabel })}
         >
-          {maxState === 'loading' ? 'Loading...' : 'Max'}
+          {maxState === 'loading' ? t('common.loading') : t('forms.amount.max')}
         </button>
       </div>
 
-      <div className="amountInput__presets" aria-label="Quick amount presets">
+      <div className="amountInput__presets" aria-label={t('forms.amount.presetsLabel')}>
         {safePresets.map((preset) => {
           const isPresetOverBalance = preset > safeBalance
           const isPresetDisabled = isDisabled || isPresetOverBalance
@@ -416,7 +416,7 @@ export default function AmountInput({
               className="amountInput__chip"
               onClick={() => handlePreset(preset)}
               disabled={isPresetDisabled}
-              aria-label={`Set amount to ${preset} ${currencyLabel}`}
+              aria-label={t('forms.amount.setPreset', { amount: preset, currency: currencyLabel })}
             >
               {preset}
             </button>
@@ -439,9 +439,9 @@ export default function AmountInput({
             type="button"
             onClick={handleMax}
             className="amountInput__retryButton"
-            aria-label={`Retry getting max amount (${currencyLabel})`}
+            aria-label={t('forms.amount.retryMax', { currency: currencyLabel })}
           >
-            Retry
+            {t('forms.amount.retry')}
           </button>
         </div>
       )}

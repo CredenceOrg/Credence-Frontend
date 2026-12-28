@@ -29,7 +29,8 @@ export function useUnlockReminders(): void {
   const { t } = useTranslation()
   const { unlockRemindersEnabled, quietHoursEnabled, quietHoursStart, quietHoursEnd } =
     useSettings()
-  const { data } = useBonds({ enabled: unlockRemindersEnabled })
+  // Reminders must cover bonds beyond the first page, without user interaction.
+  const { data } = useBonds({ enabled: unlockRemindersEnabled, fetchAll: true })
 
   // Keep the latest translator without tearing down and re-creating the timer.
   const translateRef = useRef(t)

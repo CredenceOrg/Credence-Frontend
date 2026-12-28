@@ -1,0 +1,35 @@
+.widget-crash-fallback {
+  padding: var(--credence-space-4);
+  border: 1px solid var(--credence-border-default);
+  border-radius: var(--credence-radius-lg);
+  background: var(--credence-surface-card);
+}
+
+.widget-crash-fallback__title {
+  margin: 0 0 var(--credence-space-3);
+  color: var(--credence-text-primary);
+  font-size: var(--credence-font-size-lg);
+  font-weight: var(--credence-font-weight-semibold);
+}
+
+.widget-crash-fallback .error-state {
+  max-width: none;
+  margin: 0;
+  padding: var(--credence-space-3);
+  animation: none;
+}
+
+.widget-crash-fallback .error-state__icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: var(--credence-space-2);
+}
+
+.widget-crash-fallback .error-state__icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.widget-crash-fallback .error-state__message--has-action {
+  margin-bottom: var(--credence-space-3);
+}

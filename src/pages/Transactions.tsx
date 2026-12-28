@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Input } from '../components/forms/Input'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import {
@@ -14,7 +14,8 @@ import {
 } from '../lib/transactionFilters'
 import { useTranslation } from 'react-i18next'
 import './Transactions.css'
-import Badge from '../components/Badge'
+import StatusBadge from '../components/StatusBadge'
+import type { StatusBadgeVariant } from '../components/StatusBadge'
 import AddressDisplay from '../components/AddressDisplay'
 import Select from '../components/controls/Select'
 import Button from '../components/Button'
@@ -36,13 +37,17 @@ import {
 } from '../lib/transactionsExport'
 import { explorerUrl } from '../lib/explorerUrl'
 import {
+  ariaSortFor,
+  nextTransactionSort,
   sortTransactions,
+  type TransactionSortKey,
   type TransactionSortState,
 } from '../lib/transactionSort'
 import { VIRTUALIZED_LIST_DEFAULT_THRESHOLD } from '../config/virtualizedList'
 
 import { truncateAddress } from '../lib/stellar'
 import { formatUsdc } from '../lib/format'
+import { useRelativeTime } from '../i18n/useRelativeTime'
 import type { Transaction } from '../api/types'
 import type { TransactionWithNetwork } from '../lib/pendingTransactionsStorage'
 
@@ -50,10 +55,20 @@ const TRANSACTIONS_VIRTUAL_ROW_HEIGHT = 64
 const TRANSACTIONS_VIRTUAL_OVERSCAN = 6
 const TRANSACTIONS_VIRTUAL_VIEWPORT_HEIGHT = 520
 
-const STATUS_BADGE_MAP: Record<Transaction['status'], string> = {
-  pending: 'locked',
-  confirmed: 'active',
-  failed: 'slashed',
+function getTransactionStatusBadgeVariant(status: Transaction['status']): StatusBadgeVariant {
+  switch (status) {
+    case 'pending':
+      return 'pending'
+    case 'confirmed':
+      return 'completed'
+    case 'failed':
+      return 'failed'
+  }
+}
+
+function TransactionRelativeTime({ timestamp }: { timestamp: string }) {
+  const formatted = useRelativeTime(timestamp)
+  return <time dateTime={timestamp}>{formatted}</time>
 }
 
 export default function Transactions() {
@@ -67,16 +82,19 @@ export default function Transactions() {
     { value: 'failed', label: t('transactions.status.failed') },
   ]
 
-  function relativeTime(isoTimestamp: string): string {
-    const diff = Date.now() - new Date(isoTimestamp).getTime()
-    const minutes = Math.floor(diff / 60_000)
-    if (minutes < 1) return t('transactions.relativeTime.justNow')
-    if (minutes < 60) return t('transactions.relativeTime.minutesAgo', { count: minutes })
-    const hours = Math.floor(minutes / 60)
-    if (hours < 24) return t('transactions.relativeTime.hoursAgo', { count: hours })
-    const days = Math.floor(hours / 24)
-    return t('transactions.relativeTime.daysAgo', { count: days })
-  }
+  const relativeTime = useCallback(
+    (isoTimestamp: string): string => {
+      const diff = Date.now() - new Date(isoTimestamp).getTime()
+      const minutes = Math.floor(diff / 60_000)
+      if (minutes < 1) return t('transactions.relativeTime.justNow')
+      if (minutes < 60) return t('transactions.relativeTime.minutesAgo', { count: minutes })
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return t('transactions.relativeTime.hoursAgo', { count: hours })
+      const days = Math.floor(hours / 24)
+      return t('transactions.relativeTime.daysAgo', { count: days })
+    },
+    [t]
+  )
 
   const { network: settingsNetwork } = useSettings()
   const { address: walletAddress, network: walletNetwork } = useWallet()
@@ -95,7 +113,7 @@ export default function Transactions() {
   const { addToast } = useToast()
   // Column sort is client-side and applies to the loaded page only. `null`
   // keeps the API's newest-first order, which is the table default.
-  const [sort] = useState<TransactionSortState>(null)
+  const [sort, setSort] = useState<TransactionSortState>(null)
 
   // Pending transactions that exceeded the 10-minute Horizon reconciliation cap
   const timeoutCount = pendingTimeouts.length
@@ -241,16 +259,30 @@ export default function Transactions() {
     [rows, selectedIds]
   )
 
-  const shouldVirtualizeRows = filtered.length >= VIRTUALIZED_LIST_DEFAULT_THRESHOLD
+  const shouldVirtualizeRows = rows.length >= VIRTUALIZED_LIST_DEFAULT_THRESHOLD
   const [rowsScrollTop, setRowsScrollTop] = useState(0)
+  const rowsContainerRef = useRef<HTMLDivElement>(null)
 
+  // Reset the virtual window and the real scroll position whenever the URL
+  // filters change, so a new filter never opens part-way down the old list.
   useEffect(() => {
     setRowsScrollTop(0)
-  }, [filtered.length, shouldVirtualizeRows])
+    if (rowsContainerRef.current) {
+      rowsContainerRef.current.scrollTop = 0
+    }
+  }, [
+    rows.length,
+    shouldVirtualizeRows,
+    filters.status,
+    filters.type,
+    filters.from,
+    filters.to,
+    debouncedQuery,
+  ])
 
   const visibleRowRange = useMemo(() => {
     if (!shouldVirtualizeRows) {
-      return { start: 0, end: filtered.length }
+      return { start: 0, end: rows.length }
     }
 
     const visibleCount = Math.max(
@@ -261,21 +293,21 @@ export default function Transactions() {
       0,
       Math.floor(rowsScrollTop / TRANSACTIONS_VIRTUAL_ROW_HEIGHT) - TRANSACTIONS_VIRTUAL_OVERSCAN
     )
-    const end = Math.min(filtered.length, start + visibleCount + TRANSACTIONS_VIRTUAL_OVERSCAN * 2)
+    const end = Math.min(rows.length, start + visibleCount + TRANSACTIONS_VIRTUAL_OVERSCAN * 2)
 
     return { start, end }
-  }, [filtered.length, rowsScrollTop, shouldVirtualizeRows])
+  }, [rows.length, rowsScrollTop, shouldVirtualizeRows])
 
   const visibleRows = useMemo(
-    () => filtered.slice(visibleRowRange.start, visibleRowRange.end),
-    [filtered, visibleRowRange.end, visibleRowRange.start]
+    () => rows.slice(visibleRowRange.start, visibleRowRange.end),
+    [rows, visibleRowRange.end, visibleRowRange.start]
   )
 
   const topSpacerHeight = shouldVirtualizeRows
     ? visibleRowRange.start * TRANSACTIONS_VIRTUAL_ROW_HEIGHT
     : 0
   const bottomSpacerHeight = shouldVirtualizeRows
-    ? Math.max(0, (filtered.length - visibleRowRange.end) * TRANSACTIONS_VIRTUAL_ROW_HEIGHT)
+    ? Math.max(0, (rows.length - visibleRowRange.end) * TRANSACTIONS_VIRTUAL_ROW_HEIGHT)
     : 0
 
   const renderTransactionRow = useCallback(
@@ -300,13 +332,23 @@ export default function Transactions() {
           </td>
           <td data-label="Amount">{tx.amountUsdc != null ? formatUsdc(tx.amountUsdc) : '—'}</td>
           <td data-label="Status">
-            <Badge variant={STATUS_BADGE_MAP[tx.status]} label={tx.status} />
+            <StatusBadge
+              variant={getTransactionStatusBadgeVariant(tx.status)}
+              srPrefix={`${t('transactions.statusLabel')}:`}
+            />
           </td>
           <td data-label="When">
-            <time dateTime={tx.timestamp}>{relativeTime(tx.timestamp)}</time>
+            <TransactionRelativeTime timestamp={tx.timestamp} />
           </td>
           <td data-label="Transaction">
             <AddressDisplay address={tx.hash} className="transactions__hash" />{' '}
+            <Link
+              to={`/transactions/${encodeURIComponent(tx.hash)}`}
+              className="transactions__detailLink"
+              aria-label={`View transaction details for ${truncateAddress(tx.hash)}`}
+            >
+              Details
+            </Link>{' '}
             <a
               href={explorerUrl(getTxNetwork(tx), tx.hash)}
               target="_blank"
@@ -322,7 +364,7 @@ export default function Transactions() {
         </tr>
       )
     },
-    [getTxNetwork, isRowSelected, relativeTime, t, toggleRow]
+    [getTxNetwork, isRowSelected, t, toggleRow]
   )
 
   // ── Bulk action handlers ────────────────────────────────────────────
@@ -464,6 +506,26 @@ export default function Transactions() {
     setIsDeleting(false)
     setDeleteDialogOpen(false)
   }, [orderedSelected, addToast, t])
+
+  const getSortLabel = (key: TransactionSortKey, label: string) => {
+    if (!sort || sort.key !== key) {
+      return t('transactions.table.sortBy', { column: label })
+    }
+    return sort.direction === 'asc'
+      ? t('transactions.table.sortAscending', { column: label })
+      : t('transactions.table.sortDescending', { column: label })
+  }
+
+  const sortableHeader = (key: TransactionSortKey, label: string) => (
+    <button
+      type="button"
+      className="transactions__sortButton"
+      onClick={() => setSort((current) => nextTransactionSort(current, key))}
+      aria-label={getSortLabel(key, label)}
+    >
+      {label}
+    </button>
+  )
 
   return (
     <div>
@@ -689,6 +751,7 @@ export default function Transactions() {
             <p className="transactions__noResults">{t('transactions.filters.noResults')}</p>
           ) : (
             <div
+              ref={rowsContainerRef}
               style={
                 shouldVirtualizeRows
                   ? { maxHeight: `${TRANSACTIONS_VIRTUAL_VIEWPORT_HEIGHT}px`, overflowY: 'auto' }
@@ -713,14 +776,22 @@ export default function Transactions() {
                         aria-label={t('transactions.bulk.selectAll')}
                       />
                     </th>
-                    <th scope="col">{t('transactions.table.type')}</th>
-                    <th scope="col">{t('transactions.table.amount')}</th>
-                    <th scope="col">{t('transactions.table.status')}</th>
-                    <th scope="col">{t('transactions.table.when')}</th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'type')}>
+                      {sortableHeader('type', t('transactions.table.type'))}
+                    </th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'amount')}>
+                      {sortableHeader('amount', t('transactions.table.amount'))}
+                    </th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'status')}>
+                      {sortableHeader('status', t('transactions.table.status'))}
+                    </th>
+                    <th scope="col" aria-sort={ariaSortFor(sort, 'date')}>
+                      {sortableHeader('date', t('transactions.table.when'))}
+                    </th>
                     <th scope="col">{t('transactions.table.transaction')}</th>
                   </tr>
                 </thead>
-                <tbody role="rowgroup">
+                <tbody>
                   {topSpacerHeight > 0 && (
                     <tr aria-hidden="true" role="presentation">
                       <td
@@ -729,7 +800,7 @@ export default function Transactions() {
                       />
                     </tr>
                   )}
-                  {(shouldVirtualizeRows ? visibleRows : filtered).map(renderTransactionRow)}
+                  {(shouldVirtualizeRows ? visibleRows : rows).map(renderTransactionRow)}
                   {bottomSpacerHeight > 0 && (
                     <tr aria-hidden="true" role="presentation">
                       <td

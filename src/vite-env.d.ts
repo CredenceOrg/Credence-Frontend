@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_API_RATE_LIMIT_MAX: string
   readonly VITE_API_RATE_LIMIT_WINDOW_MS: string
   readonly VITE_API_RATE_LIMIT_ENABLED: string
+  readonly VITE_API_RETRY_AFTER_MAX_MS: string
   readonly VITE_SETTINGS_SYNC_ENABLED: string
   readonly VITE_BOND_CONTRACT_ID_PUBLIC?: string
   readonly VITE_BOND_CONTRACT_ID_TEST?: string

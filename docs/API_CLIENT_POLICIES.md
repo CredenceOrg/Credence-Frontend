@@ -200,6 +200,11 @@ A notice is published in two cases:
 - the server responds with `429 Too Many Requests`. The delay is read from the
   `Retry-After` header, which may be delta-seconds or an HTTP-date, and falls
   back to the default limiter window when the header is missing or malformed.
+  
+  **Cap:** The `Retry-After` value is clamped to 5 minutes (300000 ms) via
+  `VITE_API_RETRY_AFTER_MAX_MS`. This prevents a misconfigured proxy or hostile
+  server from causing prolonged lockouts. The cap can be overridden by setting
+  `VITE_API_RETRY_AFTER_MAX_MS` environment variable.
 
 `getRateLimitRemainingMs()` returns the remaining window for countdown UIs and
 `resetRateLimitNotice()` clears it in tests. `RateLimitBanner`, mounted in

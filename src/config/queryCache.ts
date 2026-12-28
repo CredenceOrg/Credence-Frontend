@@ -29,6 +29,11 @@ export const QUERY_CACHE_DEFAULTS = {
    * successful result instead of hitting the network again (5 minutes).
    */
   TRUST_SCORE_FRESHNESS_MS: 5 * 60_000,
+  /**
+   * Maximum number of entries kept in the shared `useApiQuery` cache. The
+   * least recently used entry is evicted once the bound is exceeded.
+   */
+  MAX_ENTRIES: 200,
 } as const
 
 /**
@@ -75,6 +80,9 @@ export const QUERY_CACHE_TTLS = {
   TRUST_SCORE_FRESHNESS_MS: parseTtlEnv(
     import.meta.env?.VITE_QUERY_CACHE_TRUST_SCORE_FRESHNESS_MS,
     QUERY_CACHE_DEFAULTS.TRUST_SCORE_FRESHNESS_MS
+  ),
+  MAX_ENTRIES: Math.floor(
+    parseTtlEnv(import.meta.env?.VITE_QUERY_CACHE_MAX_ENTRIES, QUERY_CACHE_DEFAULTS.MAX_ENTRIES)
   ),
 } as const
 

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { clearApiQueryCache } from '../hooks/useApiQuery'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
@@ -70,6 +71,8 @@ function shownAddress(): string | null | undefined {
 }
 
 beforeEach(() => {
+  // The shared query cache outlives a test; start each one cold.
+  clearApiQueryCache()
   apiFetchMock.mockReset()
   document.title = 'Previous route'
 })

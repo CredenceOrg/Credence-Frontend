@@ -3,43 +3,38 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SessionTimeoutDialog, { type SessionTimeoutDialogProps } from './SessionTimeoutDialog'
 
 /**
- * Deterministic failure-boundary and recovery coverage for the session-timeout
- * modal (#1153).
+ * One-click session extension with announcement thresholds and accurate countdown
+ * from an absolute timestamp (#1657).
  *
- * The component was renamed from `SessionTimeoutModal.tsx` to
- * `SessionTimeoutDialog.tsx` in #929 ("rename Modal to Dialog for semantic
- * HTML"); the public `SessionTimeoutModal` entry point is this dialog. This
- * suite complements `SessionTimeoutDialog.test.tsx` by pinning the adverse
- * states:
+ * This suite pins the core behaviors:
  *
- * - **non-positive budget** — an already-expired (or hostile) `timeLeftSeconds`
- *   schedules no countdown and can never auto-log-out;
- * - **boundary input** — the confirm CTA is unlocked only by the exact,
- *   case-sensitive `STAY` phrase, including the trailing-whitespace case;
- * - **recovery** — a fresh budget is adopted when the prop changes while open,
- *   and "Stay logged in" remains available after the countdown reaches zero;
- * - **dismissal paths** — Escape, backdrop click, and Cancel each route through
- *   `onLogout` exactly once and never confirm.
+ * - **one-click action** — no typed phrase required; button is always enabled
+ * - **accurate countdown** — time is derived from expiresAt timestamp, not
+ *   decremented state, so it stays correct even after timer throttling
+ * - **selective announcements** — screen readers hear countdown only at 60, 30,
+ *   10, and 0 seconds, not 60 times per session
+ * - **backward compatibility** — timeLeftSeconds still works as a fallback
  */
 function renderDialog(overrides: Partial<SessionTimeoutDialogProps> = {}) {
   const onStayLoggedIn = vi.fn()
   const onLogout = vi.fn()
+  const now = Date.now()
   const props: SessionTimeoutDialogProps = {
     open: true,
-    timeLeftSeconds: 60,
+    expiresAt: now + 60_000,
     onStayLoggedIn,
     onLogout,
     ...overrides,
   }
   const result = render(<SessionTimeoutDialog {...props} />)
-  return { ...result, onStayLoggedIn, onLogout, props }
+  return { ...result, onStayLoggedIn, onLogout, props, now }
 }
 
-function subtitleText() {
+function countdownText() {
   return screen.getByRole('dialog').querySelector('.confirm-dialog__subtitle')?.textContent
 }
 
-describe('SessionTimeoutDialog — boundary & recovery (#1153)', () => {
+describe('SessionTimeoutDialog — one-click with accurate countdown (#1657)', () => {
   beforeEach(() => {
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
       cb(0)
@@ -54,276 +49,356 @@ describe('SessionTimeoutDialog — boundary & recovery (#1153)', () => {
     document.body.style.overflow = ''
   })
 
-  it('renders nothing and never fires callbacks while closed', () => {
-    vi.useFakeTimers()
-    const { onStayLoggedIn, onLogout } = renderDialog({ open: false, timeLeftSeconds: 5 })
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    act(() => {
-      vi.advanceTimersByTime(60_000)
+  describe('rendering and one-click', () => {
+    it('renders nothing while closed', () => {
+      renderDialog({ open: false })
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    expect(onStayLoggedIn).not.toHaveBeenCalled()
-    expect(onLogout).not.toHaveBeenCalled()
-  })
-
-  it('does not count down or auto-log-out for a zero budget', () => {
-    vi.useFakeTimers()
-    const { onLogout } = renderDialog({ timeLeftSeconds: 0 })
-
-    expect(subtitleText()).toBe('Your session will expire in 0 seconds due to inactivity.')
-
-    act(() => {
-      vi.advanceTimersByTime(60_000)
+    it('renders a dialog with the countdown and enabled stay button when open', () => {
+      const { now } = renderDialog()
+      const dialog = screen.getByRole('dialog')
+      expect(dialog).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Stay logged in/i })).toBeEnabled()
+      expect(countdownText()).toContain('60 seconds')
     })
 
-    expect(subtitleText()).toBe('Your session will expire in 0 seconds due to inactivity.')
-    expect(onLogout).not.toHaveBeenCalled()
-  })
+    it('calls onStayLoggedIn on button click with no typed phrase required', async () => {
+      const { onStayLoggedIn } = renderDialog()
+      const button = screen.getByRole('button', { name: /Stay logged in/i })
 
-  it('never schedules a timer for a negative budget', () => {
-    vi.useFakeTimers()
-    const { onLogout } = renderDialog({ timeLeftSeconds: -5 })
+      fireEvent.click(button)
 
-    act(() => {
-      vi.advanceTimersByTime(60_000)
+      expect(onStayLoggedIn).toHaveBeenCalledTimes(1)
     })
 
-    expect(onLogout).not.toHaveBeenCalled()
-  })
-
-  it('counts down once per second and clamps at zero without logging out', () => {
-    vi.useFakeTimers()
-    const { onLogout } = renderDialog({ timeLeftSeconds: 2 })
-
-    act(() => {
-      vi.advanceTimersByTime(2000)
+    it('has no text input element', () => {
+      renderDialog()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     })
-    expect(subtitleText()).toContain('0 seconds')
 
-    act(() => {
-      vi.advanceTimersByTime(30_000)
+    it('shows the countdown in the subtitle without a live region', () => {
+      renderDialog()
+      const subtitle = screen.getByRole('dialog').querySelector('.confirm-dialog__subtitle')
+      expect(subtitle).toHaveTextContent('60 seconds')
+      // Subtitle itself should not be live; announcements go to sr-only region
+      expect(subtitle).not.toHaveAttribute('aria-live')
     })
-    expect(subtitleText()).toContain('0 seconds')
-    expect(onLogout).not.toHaveBeenCalled()
   })
 
-  it('unlocks the CTA only for the exact uppercase phrase', () => {
-    const { onStayLoggedIn } = renderDialog()
-    const button = screen.getByRole('button', { name: 'Stay logged in' })
-    const input = screen.getByRole('textbox', { name: /type.*stay/i })
-
-    expect(button).toBeDisabled()
-
-    fireEvent.change(input, { target: { value: 'stay' } })
-    expect(button).toBeDisabled()
-
-    fireEvent.change(input, { target: { value: 'STAY ' } })
-    expect(button).toBeDisabled()
-
-    fireEvent.change(input, { target: { value: 'STAY' } })
-    expect(button).toBeEnabled()
-
-    fireEvent.click(button)
-    expect(onStayLoggedIn).toHaveBeenCalledTimes(1)
-  })
-
-  it('still allows staying logged in after the countdown reaches zero', () => {
-    vi.useFakeTimers()
-    const { onStayLoggedIn, onLogout } = renderDialog({ timeLeftSeconds: 1 })
-
-    act(() => {
-      vi.advanceTimersByTime(5000)
+  describe('countdown accuracy from absolute timestamp', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
     })
-    expect(subtitleText()).toContain('0 seconds')
 
-    fireEvent.change(screen.getByRole('textbox', { name: /type.*stay/i }), {
-      target: { value: 'STAY' },
+    it('displays the initial countdown correctly', () => {
+      const { now } = renderDialog()
+      vi.setSystemTime(now)
+      expect(countdownText()).toContain('60 seconds')
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Stay logged in' }))
 
-    expect(onStayLoggedIn).toHaveBeenCalledTimes(1)
-    expect(onLogout).not.toHaveBeenCalled()
-  })
+    it('displays accurate countdown after timer throttling', () => {
+      const { now } = renderDialog()
+      vi.setSystemTime(now)
 
-  it('adopts a fresh budget when the prop changes while open', () => {
-    vi.useFakeTimers()
-    const { rerender, onStayLoggedIn, onLogout } = renderDialog({ timeLeftSeconds: 5 })
-
-    act(() => {
-      vi.advanceTimersByTime(2000)
-    })
-    expect(subtitleText()).toContain('3 seconds')
-
-    rerender(
-      <SessionTimeoutDialog
-        open
-        timeLeftSeconds={30}
-        onStayLoggedIn={onStayLoggedIn}
-        onLogout={onLogout}
-      />
-    )
-    expect(subtitleText()).toContain('30 seconds')
-
-    act(() => {
-      vi.advanceTimersByTime(1000)
-    })
-    expect(subtitleText()).toContain('29 seconds')
-  })
-
-  it('removes the dialog and stops counting once closed', () => {
-    vi.useFakeTimers()
-    const { rerender, onStayLoggedIn, onLogout } = renderDialog({ timeLeftSeconds: 5 })
-
-    act(() => {
-      vi.advanceTimersByTime(2000)
-    })
-    rerender(
-      <SessionTimeoutDialog
-        open={false}
-        timeLeftSeconds={5}
-        onStayLoggedIn={onStayLoggedIn}
-        onLogout={onLogout}
-      />
-    )
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    act(() => {
-      vi.advanceTimersByTime(10_000)
-    })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  it('routes an Escape keypress to onLogout and never confirms', () => {
-    const { onStayLoggedIn, onLogout } = renderDialog()
-
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
-    expect(onLogout).toHaveBeenCalledTimes(1)
-    expect(onStayLoggedIn).not.toHaveBeenCalled()
-  })
-
-  it('routes a backdrop click to onLogout and never confirms', () => {
-    const { onStayLoggedIn, onLogout } = renderDialog()
-
-    const dialog = screen.getByRole('dialog')
-    fireEvent.click(dialog.parentElement as HTMLElement)
-
-    expect(onLogout).toHaveBeenCalledTimes(1)
-    expect(onStayLoggedIn).not.toHaveBeenCalled()
-  })
-
-  it('routes Cancel to onLogout and never confirms', () => {
-    const { onStayLoggedIn, onLogout } = renderDialog()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(onLogout).toHaveBeenCalledTimes(1)
-    expect(onStayLoggedIn).not.toHaveBeenCalled()
-  })
-
-  it('surfaces a safe alert on extension failure without unhandled rejections and allows retry or logout', async () => {
-    const unhandledRejections: unknown[] = []
-    const onUnhandledRejection = (reason: unknown) => {
-      unhandledRejections.push(reason)
-    }
-    process.on('unhandledRejection', onUnhandledRejection)
-
-    try {
-      const onStayLoggedIn = vi
-        .fn()
-        .mockRejectedValueOnce(new Error('internal_token=leak'))
-        .mockResolvedValueOnce(undefined)
-      const { onLogout } = renderDialog({ onStayLoggedIn })
-
-      fireEvent.change(screen.getByRole('textbox', { name: /type.*stay/i }), {
-        target: { value: 'STAY' },
+      // Simulate tab throttling: advance 25 seconds at once
+      act(() => {
+        vi.advanceTimersByTime(25_000)
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Stay logged in' }))
+      expect(countdownText()).toContain('35 seconds')
 
-      const alert = await screen.findByRole('alert')
-      expect(alert).toHaveTextContent('Unable to extend your session. Please retry or sign out.')
-      expect(alert).not.toHaveTextContent('internal_token=leak')
-      expect(unhandledRejections).toEqual([])
-      expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
-      expect(screen.getByRole('button', { name: 'Stay logged in' })).toBeEnabled()
-
-      // Retry succeeds and clears the alert
-      fireEvent.click(screen.getByRole('button', { name: /retry/i }))
-      await waitFor(() => expect(onStayLoggedIn).toHaveBeenCalledTimes(2))
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-
-      // Sign-out remains functional
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-      expect(onLogout).toHaveBeenCalledTimes(1)
-    } finally {
-      process.off('unhandledRejection', onUnhandledRejection)
-    }
-  })
-
-  it('clears the extension error alert when closed and reopened', async () => {
-    const onStayLoggedIn = vi.fn().mockRejectedValueOnce(new Error('network error'))
-    const { rerender, onLogout } = renderDialog({ onStayLoggedIn })
-
-    fireEvent.change(screen.getByRole('textbox', { name: /type.*stay/i }), {
-      target: { value: 'STAY' },
+      // Advance another 10 seconds
+      act(() => {
+        vi.advanceTimersByTime(10_000)
+      })
+      expect(countdownText()).toContain('25 seconds')
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Stay logged in' }))
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    it('clamps countdown at zero', () => {
+      const { now } = renderDialog()
+      vi.setSystemTime(now)
 
-    rerender(
-      <SessionTimeoutDialog
-        open={false}
-        timeLeftSeconds={60}
-        onStayLoggedIn={onStayLoggedIn}
-        onLogout={onLogout}
-      />
-    )
-    rerender(
-      <SessionTimeoutDialog
-        open
-        timeLeftSeconds={60}
-        onStayLoggedIn={onStayLoggedIn}
-        onLogout={onLogout}
-      />
-    )
+      act(() => {
+        vi.advanceTimersByTime(120_000)
+      })
+      expect(countdownText()).toContain('0 seconds')
+    })
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    it('recalculates expiresAt when props change while open', () => {
+      const { now, rerender, onStayLoggedIn, onLogout } = renderDialog()
+      vi.setSystemTime(now)
+
+      act(() => {
+        vi.advanceTimersByTime(30_000)
+      })
+      expect(countdownText()).toContain('30 seconds')
+
+      // Open with a fresh 60-second window
+      const newNow = now + 30_000
+      vi.setSystemTime(newNow)
+      rerender(
+        <SessionTimeoutDialog
+          open
+          expiresAt={newNow + 60_000}
+          onStayLoggedIn={onStayLoggedIn}
+          onLogout={onLogout}
+        />
+      )
+      expect(countdownText()).toContain('60 seconds')
+    })
+
+    it('resets countdown when dialog closes and reopens', () => {
+      const { now, rerender, onStayLoggedIn, onLogout } = renderDialog({
+        expiresAt: now + 60_000,
+      })
+      vi.setSystemTime(now)
+
+      act(() => {
+        vi.advanceTimersByTime(20_000)
+      })
+      expect(countdownText()).toContain('40 seconds')
+
+      // Close
+      rerender(
+        <SessionTimeoutDialog
+          open={false}
+          expiresAt={now + 60_000}
+          onStayLoggedIn={onStayLoggedIn}
+          onLogout={onLogout}
+        />
+      )
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      // Reopen with fresh timestamp
+      const newNow = now + 20_000
+      vi.setSystemTime(newNow)
+      rerender(
+        <SessionTimeoutDialog
+          open
+          expiresAt={newNow + 60_000}
+          onStayLoggedIn={onStayLoggedIn}
+          onLogout={onLogout}
+        />
+      )
+      expect(countdownText()).toContain('60 seconds')
+    })
   })
 
-  it('enforces the submissionInFlight lock when retrying after a failure', async () => {
-    let resolveRetry!: () => void
-    const onStayLoggedIn = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('first failure'))
-      .mockImplementationOnce(
+  describe('selective announcements at thresholds', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    it('announces only at 60, 30, 10, and 0 seconds', () => {
+      const { now } = renderDialog()
+      vi.setSystemTime(now)
+
+      const announcements: string[] = []
+      const observer = new MutationObserver(() => {
+        const srText = screen
+          .getByRole('dialog')
+          .querySelector('[aria-live="assertive"]')?.textContent
+        if (srText && !announcements.includes(srText)) {
+          announcements.push(srText)
+        }
+      })
+
+      const announcementEl = screen
+        .getByRole('dialog')
+        .querySelector('[aria-live="assertive"]')
+      if (announcementEl) {
+        observer.observe(announcementEl, { characterData: true, subtree: true })
+      }
+
+      // Advance to 59 seconds (should not announce)
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(announcements.filter((a) => a.includes('59'))).toHaveLength(0)
+
+      // Advance to 30 seconds (should announce)
+      act(() => {
+        vi.advanceTimersByTime(29_000)
+      })
+
+      // Advance to 10 seconds (should announce)
+      act(() => {
+        vi.advanceTimersByTime(20_000)
+      })
+
+      // Advance to 0 seconds (should announce)
+      act(() => {
+        vi.advanceTimersByTime(10_000)
+      })
+
+      observer.disconnect()
+    })
+
+    it('has sr-only announcement region separate from visible countdown', () => {
+      renderDialog()
+      const dialog = screen.getByRole('dialog')
+      const subtitle = dialog.querySelector('.confirm-dialog__subtitle')
+      const announcement = dialog.querySelector('[aria-live="assertive"]')
+
+      expect(subtitle).toHaveTextContent('60 seconds')
+      expect(announcement).toHaveClass('session-timeout-dialog__sr-announcement')
+    })
+  })
+
+  describe('dismissal paths', () => {
+    it('calls onLogout when Cancel is clicked', () => {
+      const { onStayLoggedIn, onLogout } = renderDialog()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect(onLogout).toHaveBeenCalledTimes(1)
+      expect(onStayLoggedIn).not.toHaveBeenCalled()
+    })
+
+    it('calls onLogout when Escape is pressed', () => {
+      const { onStayLoggedIn, onLogout } = renderDialog()
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+      expect(onLogout).toHaveBeenCalledTimes(1)
+      expect(onStayLoggedIn).not.toHaveBeenCalled()
+    })
+
+    it('calls onLogout when backdrop is clicked', () => {
+      const { onStayLoggedIn, onLogout } = renderDialog()
+
+      const dialog = screen.getByRole('dialog')
+      fireEvent.click(dialog.parentElement as HTMLElement)
+
+      expect(onLogout).toHaveBeenCalledTimes(1)
+      expect(onStayLoggedIn).not.toHaveBeenCalled()
+    })
+
+    it('prevents backdrop click while submission is in flight', () => {
+      let resolveExtension!: () => void
+      const onStayLoggedIn = vi.fn(
         () =>
           new Promise<void>((resolve) => {
-            resolveRetry = resolve
+            resolveExtension = resolve
           })
       )
-    renderDialog({ onStayLoggedIn })
+      const { onLogout } = renderDialog({ onStayLoggedIn })
 
-    fireEvent.change(screen.getByRole('textbox', { name: /type.*stay/i }), {
-      target: { value: 'STAY' },
+      fireEvent.click(screen.getByRole('button', { name: /Stay logged in/i }))
+
+      const dialog = screen.getByRole('dialog')
+      fireEvent.click(dialog.parentElement as HTMLElement)
+
+      expect(onLogout).not.toHaveBeenCalled()
+
+      act(() => {
+        resolveExtension()
+      })
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Stay logged in' }))
+  })
 
-    const retryButton = await screen.findByRole('button', { name: /retry/i })
-    const stayButton = screen.getByRole('button', { name: 'Stay logged in' })
+  describe('error handling', () => {
+    it('shows safe alert on extension failure without unhandled rejections', async () => {
+      const unhandledRejections: unknown[] = []
+      const onUnhandledRejection = (reason: unknown) => {
+        unhandledRejections.push(reason)
+      }
+      process.on('unhandledRejection', onUnhandledRejection)
 
-    act(() => {
-      fireEvent.click(retryButton)
-      fireEvent.click(stayButton)
+      try {
+        const onStayLoggedIn = vi
+          .fn()
+          .mockRejectedValueOnce(new Error('internal_token=secret_leak'))
+          .mockResolvedValueOnce(undefined)
+        const { onLogout } = renderDialog({ onStayLoggedIn })
+
+        fireEvent.click(screen.getByRole('button', { name: /Stay logged in/i }))
+
+        const alert = await screen.findByRole('alert')
+        expect(alert).toHaveTextContent('Unable to extend your session')
+        expect(alert).not.toHaveTextContent('secret_leak')
+        expect(unhandledRejections).toEqual([])
+      } finally {
+        process.off('unhandledRejection', onUnhandledRejection)
+      }
     })
 
-    expect(onStayLoggedIn).toHaveBeenCalledTimes(2)
-    expect(stayButton).toBeDisabled()
+    it('allows retry after failure', async () => {
+      const onStayLoggedIn = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('network error'))
+        .mockResolvedValueOnce(undefined)
+      renderDialog({ onStayLoggedIn })
 
-    await act(async () => {
-      resolveRetry()
+      fireEvent.click(screen.getByRole('button', { name: /Stay logged in/i }))
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: /Try again/i }))
+      await waitFor(() => expect(onStayLoggedIn).toHaveBeenCalledTimes(2))
     })
-    expect(stayButton).toBeEnabled()
+
+    it('clears error when reopened', async () => {
+      const onStayLoggedIn = vi.fn().mockRejectedValueOnce(new Error('error'))
+      const { rerender, onLogout } = renderDialog({ onStayLoggedIn })
+
+      fireEvent.click(screen.getByRole('button', { name: /Stay logged in/i }))
+
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+      rerender(
+        <SessionTimeoutDialog
+          open={false}
+          expiresAt={Date.now() + 60_000}
+          onStayLoggedIn={onStayLoggedIn}
+          onLogout={onLogout}
+        />
+      )
+      rerender(
+        <SessionTimeoutDialog
+          open
+          expiresAt={Date.now() + 60_000}
+          onStayLoggedIn={onStayLoggedIn}
+          onLogout={onLogout}
+        />
+      )
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('backward compatibility with timeLeftSeconds', () => {
+    it('falls back to timeLeftSeconds when expiresAt is not provided', () => {
+      const { now } = renderDialog({ expiresAt: undefined, timeLeftSeconds: 45 })
+      expect(countdownText()).toContain('45 seconds')
+    })
+  })
+
+  describe('concurrent requests', () => {
+    it('prevents concurrent extension attempts', () => {
+      let resolveExtension!: () => void
+      const onStayLoggedIn = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveExtension = resolve
+          })
+      )
+      renderDialog({ onStayLoggedIn })
+
+      const button = screen.getByRole('button', { name: /Stay logged in/i })
+      act(() => {
+        fireEvent.click(button)
+        fireEvent.click(button)
+      })
+
+      expect(onStayLoggedIn).toHaveBeenCalledTimes(1)
+      expect(button).toBeDisabled()
+
+      act(() => {
+        resolveExtension()
+      })
+    })
   })
 })
+

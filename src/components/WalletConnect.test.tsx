@@ -1,3 +1,4 @@
+import { createRef } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import WalletConnect, { WALLET_CONNECT_DEMO_ADDRESS } from './WalletConnect'
@@ -17,6 +18,24 @@ describe('WalletConnect (controlled mode)', () => {
     const btn = screen.getByRole('button', { name: /connect wallet/i })
     expect(btn).toBeInTheDocument()
     expect(btn).toHaveAccessibleName(/connect wallet/i)
+  })
+
+  it('forwards triggerRef to the Connect button when disconnected', () => {
+    const ref = createRef<HTMLButtonElement>()
+    render(<WalletConnect status="disconnected" triggerRef={ref} />)
+    expect(ref.current).toBe(screen.getByRole('button', { name: /connect wallet/i }))
+  })
+
+  it('forwards a callback triggerRef to the connected menu trigger', () => {
+    const triggerRef = vi.fn()
+    render(
+      <WalletConnect
+        status="connected"
+        address={WALLET_CONNECT_DEMO_ADDRESS}
+        triggerRef={triggerRef}
+      />
+    )
+    expect(triggerRef).toHaveBeenCalledWith(screen.getByTestId('wallet-connected-trigger'))
   })
 
   it('shows connecting state (Button isLoading) when status=connecting (controlled)', () => {
@@ -65,6 +84,40 @@ describe('WalletConnect (controlled mode)', () => {
       `https://stellar.expert/explorer/public/account/${WALLET_CONNECT_DEMO_ADDRESS}`
     )
     expect(screen.getByRole('menuitem', { name: /disconnect/i })).toBeInTheDocument()
+  })
+
+  it('builds the explorer link for the test network using testnet', () => {
+    render(
+      <WalletConnect
+        status="connected"
+        address={WALLET_CONNECT_DEMO_ADDRESS}
+        network="test"
+      />
+    )
+    fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
+
+    const explorer = screen.getByRole('menuitem', { name: /view on explorer/i })
+    expect(explorer).toHaveAttribute(
+      'href',
+      `https://stellar.expert/explorer/testnet/account/${WALLET_CONNECT_DEMO_ADDRESS}`
+    )
+  })
+
+  it('builds the explorer link for the public network using public', () => {
+    render(
+      <WalletConnect
+        status="connected"
+        address={WALLET_CONNECT_DEMO_ADDRESS}
+        network="public"
+      />
+    )
+    fireEvent.click(screen.getByTestId('wallet-connected-trigger'))
+
+    const explorer = screen.getByRole('menuitem', { name: /view on explorer/i })
+    expect(explorer).toHaveAttribute(
+      'href',
+      `https://stellar.expert/explorer/public/account/${WALLET_CONNECT_DEMO_ADDRESS}`
+    )
   })
 
   it('calls onDisconnect and closes the menu', () => {

@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   /* Typography */
   --credence-font-family-base: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --credence-font-family-mono:
@@ -250,6 +252,8 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
+
   --credence-color-primary: #7dd3fc;
   --credence-color-primary-strong: #bae6fd;
   /* Primary is a light tint here, so labels on it must be dark: 10.71:1 on the

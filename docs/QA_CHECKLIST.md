@@ -229,36 +229,27 @@ npm run test -- --run src/lib/format.test.ts src/lib/stellar.test.ts
 
 ---
 
-## 10. Widget cache
+## 10. Widget data
 
 If you added or modified a dashboard widget:
 
-- [ ] The widget uses `useWidgetCache<T>(key, fetchFn)` with a stable, namespaced key (e.g. `'bond:active-bonds'`).
-- [ ] The key is declared as a constant in `src/config/widgetCache.ts`, not an inline string literal.
-- [ ] A `<WidgetRefreshButton>` is wired up so users can manually re-fetch without refreshing the page.
+- [ ] The widget reads its data through `useApiQuery` (directly or via a hook such as `useTrustScore`, `useActivity`, `useBond`), not a separate cache or ad-hoc `fetch`.
+- [ ] Network-dependent data passes an `identityKey` so cached data never crosses networks.
+- [ ] A `<WidgetRefreshButton>` is wired to that query's `refetch` so users can re-fetch one widget without refreshing the page.
 - [ ] The refresh button has an accessible `label` prop (`label="active bonds"` → announced as "Refresh active bonds").
 
 ```tsx
-// Real usage from the docs — verify yours matches this pattern
-import { useWidgetCache } from '../widgetCache'
-import { WidgetRefreshButton } from '../components/widget'
-
-const bondsWidget = useWidgetCache<BondRow[]>('bond:active-bonds', fetchActiveBonds)
+const trust = useTrustScore(address)
 
 return (
   <header>
-    <h2>Active Bonds</h2>
-    <WidgetRefreshButton
-      onRefresh={bondsWidget.refresh}
-      isLoading={bondsWidget.isLoading}
-      lastUpdated={bondsWidget.lastUpdated}
-      label="active bonds"
-    />
+    <h2>Trust score</h2>
+    <WidgetRefreshButton onRefresh={trust.refetch} isLoading={trust.isLoading} label="trust score" />
   </header>
 )
 ```
 
-See [widget-cache.md](./widget-cache.md) for the full API and token-driven styling notes.
+See [widget-cache.md](./widget-cache.md) for cache behaviour (stale time, LRU bound, aborts).
 
 ---
 
@@ -296,7 +287,7 @@ QA checklist:
 | [STATE_MANAGEMENT.md](./STATE_MANAGEMENT.md)           | When to use context vs. local state vs. URL params                  |
 | [COPY_TONE.md](./COPY_TONE.md)                         | How to phrase success, error, empty, and loading copy               |
 | [WALLET_INTEGRATION.md](./WALLET_INTEGRATION.md)       | `useWallet` API and connection state machine                        |
-| [widget-cache.md](./widget-cache.md)                   | `useWidgetCache` hook and `WidgetRefreshButton` API                 |
+| [widget-cache.md](./widget-cache.md)                   | Shared `useApiQuery` cache and `WidgetRefreshButton` wiring         |
 | [keyboard-interactions.md](./keyboard-interactions.md) | Expected keyboard behaviour for every interactive component         |
 | [focus-patterns.md](./focus-patterns.md)               | Focus-restore contract and patterns for dialogs and drawers         |
 | [motion-guidelines.md](./motion-guidelines.md)         | Reduced-motion token strategy and animation best practices          |

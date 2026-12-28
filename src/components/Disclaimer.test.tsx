@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react'
+import { act } from 'react'
+import i18n, { loadLocale } from '../i18n/config'
 import Disclaimer from './Disclaimer'
 
 vi.mock('./Disclaimer.css', () => ({}))
@@ -25,41 +27,41 @@ describe('Disclaimer', () => {
       const placeholder = screen.getByText('Full terms & conditions')
       expect(placeholder.tagName).toBe('SPAN')
       expect(placeholder).toHaveAttribute('aria-disabled', 'true')
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
     })
 
     it('renders a disabled placeholder when termsHref is explicitly "#"', () => {
       render(<Disclaimer termsHref="#" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
       expect(screen.getByText('Full terms & conditions')).toHaveAttribute('aria-disabled', 'true')
     })
 
     it('renders a disabled placeholder when termsHref is an empty string', () => {
       render(<Disclaimer termsHref="" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
     })
 
     it('renders a disabled placeholder when termsHref is whitespace-only', () => {
       render(<Disclaimer termsHref="   " />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
       expect(screen.getByText('Full terms & conditions')).toHaveAttribute('aria-disabled', 'true')
     })
 
     it('renders a real link for a same-site relative path', () => {
       render(<Disclaimer termsHref="/legal/terms" />)
-      const link = screen.getByRole('link', { name: /read full terms/i })
+      const link = screen.getByRole('link', { name: /full terms & conditions/i })
       expect(link).toHaveAttribute('href', '/legal/terms')
     })
 
     it('renders a real link for an absolute https URL', () => {
       render(<Disclaimer termsHref="https://example.com/terms" />)
-      const link = screen.getByRole('link', { name: /read full terms/i })
+      const link = screen.getByRole('link', { name: /full terms & conditions/i })
       expect(link).toHaveAttribute('href', 'https://example.com/terms')
     })
 
     it('renders a real link for an absolute http URL', () => {
       render(<Disclaimer termsHref="http://example.com/terms" />)
-      expect(screen.getByRole('link', { name: /read full terms/i })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: /full terms & conditions/i })).toHaveAttribute(
         'href',
         'http://example.com/terms'
       )
@@ -69,23 +71,23 @@ describe('Disclaimer', () => {
       // The canonical XSS-via-href payload. If this ever renders as a real
       // <a href>, clicking the disclaimer's terms link executes script.
       render(<Disclaimer termsHref="javascript:alert(1)" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
       expect(screen.getByText('Full terms & conditions')).toHaveAttribute('aria-disabled', 'true')
     })
 
     it('does not render a link for a data: URI', () => {
       render(<Disclaimer termsHref="data:text/html,<script>alert(1)</script>" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
     })
 
     it('does not render a link for a vbscript: URI', () => {
       render(<Disclaimer termsHref="vbscript:msgbox(1)" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
     })
 
     it('does not render a link for a protocol-relative URL (resolves to an external host, not same-site)', () => {
       render(<Disclaimer termsHref="//evil.example/terms" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
     })
 
     it('does not render a link for a malformed absolute URL that the URL constructor itself rejects', () => {
@@ -93,7 +95,7 @@ describe('Disclaimer', () => {
       // base supplied — the one case that actually exercises isSafeHref's
       // own catch branch, as opposed to a resolvable-but-harmless string.
       render(<Disclaimer termsHref="http://" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
     })
 
     it('treats a non-scheme string as a same-site relative reference, not a security concern', () => {
@@ -104,7 +106,7 @@ describe('Disclaimer', () => {
       // documented behavior, not a gap: isSafeHref's job is blocking
       // dangerous schemes, not validating that every href is well-formed.
       render(<Disclaimer termsHref="not a url" />)
-      expect(screen.getByRole('link', { name: /read full terms/i })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /full terms & conditions/i })).toBeInTheDocument()
     })
   })
 
@@ -147,7 +149,7 @@ describe('Disclaimer', () => {
 
     it('termsHref and learnMoreHref are validated independently: an unsafe termsHref does not suppress a safe learnMoreHref', () => {
       render(<Disclaimer termsHref="javascript:alert(1)" learnMoreHref="/docs/risks" />)
-      expect(screen.queryByRole('link', { name: /read full terms/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /full terms & conditions/i })).not.toBeInTheDocument()
       expect(screen.getByRole('link', { name: /learn more/i })).toHaveAttribute(
         'href',
         '/docs/risks'
@@ -196,9 +198,50 @@ describe('Disclaimer', () => {
           <Disclaimer termsHref="javascript:alert(1)" />
         </>
       )
-      const links = screen.getAllByRole('link', { name: /read full terms/i })
+      const links = screen.getAllByRole('link', { name: /full terms & conditions/i })
       expect(links).toHaveLength(1)
       expect(links[0]).toHaveAttribute('href', '/a')
+    })
+  })
+
+  describe('Spanish localization', () => {
+    afterEach(async () => {
+      await act(async () => {
+        await i18n.changeLanguage('en')
+      })
+    })
+
+    it('renders disclaimer copy and links in Spanish', async () => {
+      await act(async () => {
+        await loadLocale('es')
+        await i18n.changeLanguage('es')
+      })
+
+      render(<Disclaimer termsHref="/legal/terms" learnMoreHref="/docs/risks" />)
+
+      expect(screen.getByRole('complementary', { name: 'Aviso de riesgo' })).toBeInTheDocument()
+      expect(screen.getByText(/Esto no es asesoramiento financiero\./i)).toBeInTheDocument()
+      expect(
+        screen.getByRole('link', { name: 'Términos y condiciones completos' })
+      ).toHaveAttribute('href', '/legal/terms')
+      expect(
+        screen.getByRole('link', { name: 'Más información sobre los términos' })
+      ).toHaveAttribute('href', '/docs/risks')
+    })
+
+    it('renders Coming soon tooltip in Spanish when links are placeholders', async () => {
+      await act(async () => {
+        await loadLocale('es')
+        await i18n.changeLanguage('es')
+      })
+
+      render(<Disclaimer termsHref="#" learnMoreHref="#" />)
+
+      expect(screen.getByText('Términos y condiciones completos')).toHaveAttribute(
+        'title',
+        'Próximamente'
+      )
+      expect(screen.getByText('Más información')).toHaveAttribute('title', 'Próximamente')
     })
   })
 })

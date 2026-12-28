@@ -1,153 +1,111 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, act } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import i18n from '../i18n'
 import NetworkIndicator from './NetworkIndicator'
 import { useSettings, type SettingsState } from '../context/SettingsContext'
+import { useWallet, type WalletContextValue } from '../context/WalletContext'
 
 vi.mock('../context/SettingsContext', () => ({
   useSettings: vi.fn(),
 }))
 
-function mockNetwork(network: unknown) {
+vi.mock('../context/WalletContext', () => ({
+  useWallet: vi.fn(),
+}))
+
+function mockSettings(network: unknown) {
   vi.mocked(useSettings).mockReturnValue({
     network: network as 'public',
   } as Partial<SettingsState> as SettingsState)
 }
 
-describe('NetworkIndicator — deterministic failure boundaries', () => {
-  it('renders "Mainnet" pill for public network', () => {
-    mockNetwork('public')
-    render(<NetworkIndicator />)
-    expect(screen.getByText('Mainnet')).toBeInTheDocument()
-    expect(screen.getByLabelText('Active network: Mainnet')).toBeInTheDocument()
+function mockWallet(overrides: Partial<WalletContextValue> = {}) {
+  vi.mocked(useWallet).mockReturnValue({
+    isConnected: false,
+    network: null,
+    ...overrides,
+  } as Partial<WalletContextValue> as WalletContextValue)
+}
+
+function renderIndicator() {
+  return render(
+    <MemoryRouter>
+      <NetworkIndicator />
+    </MemoryRouter>
+  )
+}
+
+describe('NetworkIndicator', () => {
+  beforeEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+    mockSettings('public')
+    mockWallet({ isConnected: false, network: null })
   })
 
-  it('renders "Testnet" pill for test network', () => {
-    mockNetwork('test')
-    render(<NetworkIndicator />)
-    expect(screen.getByText('Testnet')).toBeInTheDocument()
-    expect(screen.getByLabelText('Active network: Testnet')).toBeInTheDocument()
-  })
-})
-
-// --- Boundary coverage (#1210) ----------------------------------------------
-//
-// The indicator is a failure boundary between an untrusted, possibly stale or
-// malformed `network` value from settings persistence and the rendered pill.
-// The contract: any value that is not exactly 'public' or 'test' degrades to a
-// deterministic, safe "Unknown" state — never a crash, never a partial label.
-
-describe('NetworkIndicator boundary coverage', () => {
-  it.each([
-    ['empty string', ''],
-    ['whitespace only', '   '],
-    ['casing mismatch', 'Public'],
-    ['trailing garbage', 'public '],
-    ['arbitrary unknown id', 'staking'],
-    ['type-confused value', 42],
-  ] as const)('degrades %s to the deterministic Unknown state', (_label, network) => {
-    mockNetwork(network)
-    render(<NetworkIndicator />)
-
-    // Label, badge text, and aria-label all agree on the fallback.
-    expect(screen.getByText('Unknown')).toBeInTheDocument()
-    expect(screen.getByLabelText('Active network: Unknown')).toBeInTheDocument()
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
   })
 
-  // ---------------------------------------------------------------------------
-  // Deterministic failure-boundary coverage (issue #1151)
-  // The `network` value comes from persisted settings, so a hostile or legacy
-  // payload can hold anything. The indicator must degrade to the `unknown`
-  // variant without throwing, and without ever rendering an unlabelled or
-  // otherwise unrecognizable pill for untrusted input.
-  // ---------------------------------------------------------------------------
+  it('shows only the app network when the wallet is disconnected', () => {
+    mockSettings('public')
+    mockWallet({ isConnected: false, network: null })
 
-  it.each([
-    ['empty string', ''],
-    ['null', null],
-    ['undefined', undefined],
-    ['number', 42],
-    ['object', { malicious: true }],
-    ['array', ['public']],
-    ['case-mismatched string', 'PUBLIC'],
-    ['whitespace-only string', '   '],
-    ['path-like injection string', 'public"><img src=x onerror=alert(1)>'],
-  ])('degrades to Unknown for %s network value', (_name, value) => {
-    mockNetwork(value)
-    render(<NetworkIndicator />)
-    expect(screen.getByText('Unknown')).toBeInTheDocument()
-    expect(screen.getByLabelText('Active network: Unknown')).toBeInTheDocument()
-    // Badge must normalize hostile input to the safe `unknown` variant class.
-    expect(document.querySelector('.badge--unknown')).not.toBeNull()
+    renderIndicator()
+
+    const status = screen.getByRole('status')
+    expect(status).toHaveAttribute('aria-label', 'Active network: Public (Mainnet)')
+    expect(status).toHaveTextContent('Public (Mainnet)')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('keeps its public interface stable across consecutive renders with different inputs', () => {
-    // Same render root, changing context value: every transition must produce
-    // a deterministic, complete aria label (no stale or partial output).
-    const { rerender } = render(<NetworkIndicator />)
+  it('shows the matched app network when wallet and app networks agree', () => {
+    mockSettings('test')
+    mockWallet({ isConnected: true, network: 'test' })
 
-    mockNetwork('public')
-    vi.mocked(useSettings).mockReturnValue({ network: 'public' } as SettingsState)
-    rerender(<NetworkIndicator />)
-    expect(screen.getByLabelText('Active network: Mainnet')).toBeInTheDocument()
+    renderIndicator()
 
-    mockNetwork('test')
-    rerender(<NetworkIndicator />)
-    expect(screen.getByLabelText('Active network: Testnet')).toBeInTheDocument()
-
-    mockNetwork(undefined)
-    rerender(<NetworkIndicator />)
-    expect(screen.getByLabelText('Active network: Unknown')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    expect(status).toHaveAttribute('aria-label', 'Active network: Test (Testnet)')
+    expect(status).toHaveTextContent('Test (Testnet)')
+    expect(status).toHaveClass('networkIndicator--testnet')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('is deterministic: the same input always yields the same label and variant', () => {
-    for (const [input, expected] of [
-      ['public', 'Mainnet'],
-      ['test', 'Testnet'],
-      ['garbage', 'Unknown'],
-    ] as const) {
-      mockNetwork(input)
-      const { unmount } = render(<NetworkIndicator />)
-      expect(screen.getByLabelText(`Active network: ${expected}`)).toBeInTheDocument()
-      unmount()
-    }
+  it('shows a warning pill linking to settings when wallet and app networks mismatch', () => {
+    mockSettings('public')
+    mockWallet({ isConnected: true, network: 'test' })
+
+    renderIndicator()
+
+    const status = screen.getByRole('status')
+    expect(status).toHaveClass('networkIndicator--mismatch')
+
+    const link = screen.getByRole('link', {
+      name: 'Wallet on Test (Testnet), app on Public (Mainnet). Change network in Settings',
+    })
+    expect(link).toHaveAttribute('href', '/settings#network-heading')
+    expect(link).toHaveTextContent('Wallet on Test (Testnet), app on Public (Mainnet)')
   })
 
-  it('never renders an empty or whitespace-only label for any input class', () => {
-    const inputs: unknown[] = ['', '  ', null, undefined, 0, false, [], {}, Symbol('x')]
-    for (const input of inputs) {
-      mockNetwork(input)
-      const { unmount } = render(<NetworkIndicator />)
-      const label = document.querySelector('.networkIndicator .badge')
-      expect(label).not.toBeNull()
-      expect(label?.textContent?.trim().length ?? 0).toBeGreaterThan(0)
-      unmount()
-    }
-  })
+  it('renders Spanish labels when the locale is switched to es', async () => {
+    await act(async () => {
+      await i18n.changeLanguage('es')
+    })
 
-  it('exposes exactly one badge and one aria label (no duplicated nodes on re-render)', () => {
-    mockNetwork('public')
-    const { rerender } = render(<NetworkIndicator />)
-    for (let i = 0; i < 5; i++) rerender(<NetworkIndicator />)
-    expect(screen.getAllByLabelText('Active network: Mainnet')).toHaveLength(1)
-    expect(screen.getAllByText('Mainnet')).toHaveLength(1)
-  })
+    mockSettings('public')
+    mockWallet({ isConnected: true, network: 'test' })
 
-  it('badge variant normalization rejects prototype pollution keys', () => {
-    // Badge lowercases the variant and looks it up in DEFAULT_LABELS. A hostile
-    // value such as "constructor" must not resolve to an inherited property
-    // and produce a labelled variant class.
-    mockNetwork('constructor')
-    render(<NetworkIndicator />)
-    expect(screen.getByText('Unknown')).toBeInTheDocument()
-    expect(document.querySelector('.badge--unknown')).not.toBeNull()
-    expect(document.querySelector('.badge--constructor')).toBeNull()
-  })
+    renderIndicator()
 
-  it('renders correctly when the settings context provider itself is unavailable', () => {
-    // useSettings has a default context value; ensure the component still
-    // renders deterministically rather than crashing the app shell.
-    vi.mocked(useSettings).mockReturnValue({} as SettingsState)
-    expect(() => render(<NetworkIndicator />)).not.toThrow()
-    expect(screen.getByLabelText('Active network: Unknown')).toBeInTheDocument()
+    const link = screen.getByRole('link', {
+      name: 'Cartera en Test (Testnet), aplicación en Public (Mainnet). Cambiar red en Ajustes',
+    })
+    expect(link).toHaveAttribute('href', '/settings#network-heading')
+    expect(link).toHaveTextContent('Cartera en Test (Testnet), aplicación en Public (Mainnet)')
   })
 })

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
-import { useFocusTrap } from '../hooks/useFocusTrap'
-import { useScrollPreserver } from '../hooks/useScrollPreserver'
+import { useTranslation } from 'react-i18next'
 import Button from './Button'
+import Modal from './Modal'
 import './ConfirmDialog.css'
+
+export type ReauthReason = 'create-bond' | 'withdraw-bond' | 'sensitive-action'
 
 export interface ReauthPromptProps {
   open: boolean
   onConfirm: () => Promise<void>
   onCancel: () => void
+  reason?: ReauthReason
   returnFocusRef?: RefObject<HTMLElement | null>
 }
 
@@ -16,29 +18,22 @@ export default function ReauthPrompt({
   open,
   onConfirm,
   onCancel,
+  reason,
   returnFocusRef,
 }: ReauthPromptProps) {
+  const { t } = useTranslation()
   const titleId = useId()
   const descId = useId()
   const announcementId = useId()
-  const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const ns = reason ?? 'generic'
+
   const handleCancel = useCallback(() => {
     onCancel()
   }, [onCancel])
-
-  useScrollPreserver({ isActive: open })
-
-  useFocusTrap({
-    containerRef: dialogRef,
-    isActive: open,
-    initialFocusRef: cancelRef,
-    returnFocusRef,
-    onEscape: handleCancel,
-  })
 
   useEffect(() => {
     if (!open) {
@@ -55,41 +50,34 @@ export default function ReauthPrompt({
     }
   }, [onConfirm])
 
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (isSubmitting) return
-    if (event.target === event.currentTarget) {
-      handleCancel()
-    }
-  }
-
-  if (!open) return null
-
-  return createPortal(
-    <div className="confirm-dialog__backdrop" onClick={handleBackdropClick} aria-hidden={true}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        className="confirm-dialog confirm-dialog--info"
-      >
+  return (
+    <Modal
+      open={open}
+      onClose={handleCancel}
+      labelledBy={titleId}
+      describedBy={descId}
+      className="confirm-dialog confirm-dialog--info"
+      backdropClassName="confirm-dialog__backdrop"
+      initialFocusRef={cancelRef}
+      returnFocusRef={returnFocusRef}
+      busy={isSubmitting}
+    >
         <div id={announcementId} className="sr-only" aria-live="assertive" aria-atomic="true">
-          Re-authentication required
+          {t(`session.reauth.${ns}.announcement`)}
         </div>
 
         <header className="confirm-dialog__header">
           <h2 id={titleId} className="confirm-dialog__title">
-            Re-authenticate to view balances
+            {t(`session.reauth.${ns}.title`)}
           </h2>
           <p className="confirm-dialog__subtitle">
-            For your security, we need to verify your wallet connection again.
+            {t(`session.reauth.${ns}.subtitle`)}
           </p>
         </header>
 
         <div id={descId} className="confirm-dialog__body">
           <div className="confirm-dialog__description">
-            Your session has expired. Please reconnect your wallet to continue.
+            {t(`session.reauth.${ns}.description`)}
           </div>
         </div>
 
@@ -101,7 +89,7 @@ export default function ReauthPrompt({
             onClick={handleCancel}
             disabled={isSubmitting}
           >
-            Cancel
+            {t('session.reauth.cancel')}
           </Button>
           <Button
             ref={confirmRef}
@@ -112,11 +100,9 @@ export default function ReauthPrompt({
             onClick={handleConfirm}
             aria-disabled={isSubmitting}
           >
-            Reconnect Wallet
+            {t('session.reauth.confirm')}
           </Button>
         </footer>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   )
 }

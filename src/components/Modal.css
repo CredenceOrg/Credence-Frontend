@@ -1,0 +1,62 @@
+.modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--credence-space-4);
+}
+
+.modal__backdrop--end {
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.modal__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--credence-backdrop-light);
+  animation: modal-fade-in var(--credence-motion-duration-fast)
+    var(--credence-motion-easing-decelerate);
+}
+
+[data-theme='dark'] .modal__scrim {
+  background: var(--credence-backdrop-dark);
+}
+
+.modal__dialog {
+  position: relative;
+  z-index: 1;
+  outline: none;
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal__scrim {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .modal__backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .modal__backdrop {
+    padding: var(--credence-space-2);
+  }
+}

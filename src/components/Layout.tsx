@@ -13,6 +13,9 @@ import NetworkIndicator from './NetworkIndicator'
 import HeaderWallet from './HeaderWallet'
 import MobileNav from './navigation/MobileNav'
 import BottomNav from './navigation/BottomNav'
+import { isWalletRequired } from './navigation/navLinkState'
+import LockIcon from './icons/LockIcon'
+import { useWallet } from '../context/WalletContext'
 import RouteAnnouncer from './RouteAnnouncer'
 import Banner from './Banner'
 import RateLimitBanner from './RateLimitBanner'
@@ -37,6 +40,7 @@ import './Layout.css'
 export default function Layout() {
   const { t } = useTranslation()
   const location = useLocation()
+  const { isConnected } = useWallet()
   const { needRefresh, isUpdateDeferred, updateError, applyUpdate } = usePwaUpdate()
   
   const themeNames = {
@@ -155,19 +159,32 @@ export default function Layout() {
 
           {/* Desktop: inline nav (hidden <640px via CSS) */}
           <nav aria-label="Main navigation" className="appNav">
-            {NAV_LINKS.map(({ to, labelKey }) => (
-              <PrefetchNavLink
-                key={to}
-                to={to}
-                end
-                preload={PRELOADS_BY_PATH[to]}
-                className={({ isActive }) =>
-                  isActive ? 'appNav-link appNav-link--active' : 'appNav-link'
-                }
-              >
-                {t(labelKey)}
-              </PrefetchNavLink>
-            ))}
+            {NAV_LINKS.map(({ to, labelKey }) => {
+              const label = t(labelKey)
+              const showLock = !isConnected && isWalletRequired(to)
+              const requiresWalletText = t('nav.requiresWallet')
+
+              return (
+                <PrefetchNavLink
+                  key={to}
+                  to={to}
+                  end
+                  preload={PRELOADS_BY_PATH[to]}
+                  title={showLock ? `${label} ${requiresWalletText}` : undefined}
+                  className={({ isActive }) =>
+                    isActive ? 'appNav-link appNav-link--active' : 'appNav-link'
+                  }
+                >
+                  {label}
+                  {showLock && (
+                    <>
+                      <LockIcon className="appNav-lockIcon" aria-hidden="true" />
+                      <span className="sr-only"> {requiresWalletText}</span>
+                    </>
+                  )}
+                </PrefetchNavLink>
+              )
+            })}
           </nav>
 
           <HeaderWallet />

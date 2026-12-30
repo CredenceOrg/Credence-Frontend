@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import './TrustSummary.css'
 import Badge from '../components/Badge'
@@ -21,6 +22,7 @@ function trustScoreErrorType(error: ApiError): 'network' | 'backend' | 'validati
 }
 
 export default function TrustSummary() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const paramAddress = searchParams.get('address')?.trim() ?? ''
   const address = isValidStellarAddress(paramAddress) ? paramAddress : ''
@@ -32,7 +34,7 @@ export default function TrustSummary() {
   // so only show data that belongs to the address in the URL.
   const data = fetched && fetched.address === address ? fetched : null
 
-  useDocumentTitle('Trust Summary')
+  useDocumentTitle(t('trustSummary.documentTitle'))
 
   // useTrustScore is lookup-driven and never fetches on its own, so request the
   // score whenever the page has a valid address. `refetch` is referentially stable.
@@ -44,19 +46,19 @@ export default function TrustSummary() {
     return (
       <div className="trustSummary">
         <EmptyState
-          title="No address supplied"
-          description="Provide a valid Stellar address via the ?address= query parameter."
+          title={t('trustSummary.noAddressTitle')}
+          description={t('trustSummary.noAddressDescription')}
         />
       </div>
     )
   }
 
-  const tierLabel = data ? `${TIERS[data.tier]?.label ?? data.tier} Tier` : undefined
+  const tierLabel = data ? t('trustSummary.tierLabel', { tier: TIERS[data.tier]?.label ?? data.tier }) : undefined
 
   return (
     <div className="trustSummary">
       <header className="trustSummary__header">
-        <h1 className="trustSummary__title">Trust Summary</h1>
+        <h1 className="trustSummary__title">{t('trustSummary.pageTitle')}</h1>
         <div className="trustSummary__addressRow">
           <AddressDisplay address={address} />
         </div>
@@ -64,7 +66,7 @@ export default function TrustSummary() {
           <Badge variant={data.tier} label={tierLabel} className="trustSummary__tierBadge" />
         )}
         <button className="trustSummary__printBtn" onClick={() => window.print()}>
-          Print / Save as PDF
+          {t('trustSummary.printButton')}
         </button>
       </header>
 
@@ -73,9 +75,9 @@ export default function TrustSummary() {
       {error && !data && (
         <ErrorState
           type={trustScoreErrorType(error)}
-          title="Unable to load trust score"
+          title={t('trustSummary.errorTitle')}
           message={error.message}
-          action={{ label: 'Try again', onClick: refetch }}
+          action={{ label: t('trustSummary.errorAction'), onClick: refetch }}
         />
       )}
 

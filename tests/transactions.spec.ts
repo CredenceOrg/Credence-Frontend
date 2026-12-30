@@ -1,59 +1,49 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, type Page } from '@playwright/test'
+import { buildTransaction, expect, test } from './fixtures/api'
 import { TEST_IDS } from '../src/config/testIds'
 import { EXPORT_COLUMNS } from '../src/lib/transactionsExport'
-import type { Transaction } from '../src/api/types'
 
-const FIXTURE_TRANSACTIONS: Transaction[] = [
-  {
+const FIXTURE_TRANSACTIONS = [
+  buildTransaction({
     id: 'tx-confirmed-1',
     type: 'bond',
     amountUsdc: 250,
     status: 'confirmed',
     timestamp: '2026-01-15T12:00:00Z',
     hash: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
-  },
-  {
+  }),
+  buildTransaction({
     id: 'tx-pending-1',
     type: 'bond',
     amountUsdc: 100,
     status: 'pending',
     timestamp: '2026-01-16T09:30:00Z',
     hash: 'GBPENDINGTXHASH00000000000000000000000000000000000000001',
-  },
-  {
+  }),
+  buildTransaction({
     id: 'tx-failed-1',
     type: 'withdraw',
     amountUsdc: 75,
     status: 'failed',
     timestamp: '2026-01-17T14:15:00Z',
-    hash: '=CMD|\' /C calc\'!A0',
-  },
-  {
+    hash: "=CMD|' /C calc'!A0",
+  }),
+  buildTransaction({
     id: 'tx-pending-2',
     type: 'bond',
     amountUsdc: 500,
     status: 'pending',
     timestamp: '2026-01-18T16:45:00Z',
     hash: 'GBPENDINGTXHASH00000000000000000000000000000000000000002',
-  },
+  }),
 ]
-
-async function mockTransactionsApi(page: Page, items: Transaction[] = FIXTURE_TRANSACTIONS) {
-  await page.route('**/api/transactions**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      json: { items },
-    })
-  })
-}
 
 test.describe('Transactions page', () => {
   test('filters by status, clamps bulk selection on filter change, and downloads neutralised CSV', async ({
     page,
+    api,
   }) => {
-    await mockTransactionsApi(page)
+    api.use({ transactions: FIXTURE_TRANSACTIONS })
 
     await page.goto('/transactions')
     await page.waitForLoadState('networkidle')

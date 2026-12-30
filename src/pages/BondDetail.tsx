@@ -9,6 +9,12 @@ import { useToast } from '../components/ToastProvider'
 import { useWallet } from '../context/WalletContext'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useBond } from '../hooks/useBond'
+import { useBondMutation } from '../hooks/useBondMutation'
+import { useTransactions } from '../hooks/useTransactions'
+import {
+  bondMutationErrorMessage,
+  createPendingBondTransaction,
+} from '../lib/bondTransactions'
 import { useLocaleFormatters } from '../i18n/useLocaleFormatters'
 import { formatUsdc } from '../lib/format'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -56,7 +62,9 @@ export default function BondDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { addToast } = useToast()
-  const { isConnected } = useWallet()
+  const { isConnected, network: walletNetwork } = useWallet()
+  const { withdrawBond } = useBondMutation()
+  const { addPendingTransaction } = useTransactions()
   const withdrawTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [connectModalOpen, setConnectModalOpen] = useState(false)
   const connectTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -69,6 +77,7 @@ export default function BondDetail() {
 
   const [extendedDays, setExtendedDays] = useState(0)
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
+  const [isWithdrawing, setIsWithdrawing] = useState(false)
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
   const liveRegionId = useId()
 
@@ -208,7 +217,7 @@ export default function BondDetail() {
     const nextUnlockMs = Number.isFinite(maturesAtMs)
       ? maturesAtMs + nextExtendedDays * MS_PER_DAY
       : Date.now() + nextExtendedDays * MS_PER_DAY
-    const nextUnlockDate = formatDate(new Date(nextUnlockMs))
+    const nextUnlockDate = formatLocaleDate(nextUnlockMs, 'medium')
 
     setExtendedDays(nextExtendedDays)
     setLiveAnnouncement(
@@ -231,17 +240,38 @@ export default function BondDetail() {
     setIsWithdrawOpen(true)
   }
 
-  const confirmWithdraw = () => {
-    setIsWithdrawOpen(false)
-    if (breakdown.penaltyUsdc > 0) {
-      addToast(
-        'warning',
-        t('bond.detail.withdrawnWithPenalty', { penalty: formatUsdc(breakdown.penaltyUsdc) })
+  const confirmWithdraw = async () => {
+    if (isWithdrawing) return
+    setIsWithdrawing(true)
+    setLiveAnnouncement(t('bond.txSubmitting', { defaultValue: 'Submitting transaction…' }))
+
+    try {
+      const result = await withdrawBond({
+        bondId: bond.id,
+        expectedAmount: amountUsdc,
+      })
+      if (!result.ok) throw new Error(bondMutationErrorMessage(result))
+
+      const transactionHash = result.data.transactionHash
+      addPendingTransaction(
+        createPendingBondTransaction('withdraw', transactionHash, amountUsdc)
       )
-    } else {
-      addToast('success', t('bond.detail.withdrawnSuccess'))
+      const toastOptions = { txHash: transactionHash, network: walletNetwork ?? 'public' }
+      if (breakdown.penaltyUsdc > 0) {
+        addToast(
+          'warning',
+          t('bond.detail.withdrawnWithPenalty', { penalty: formatUsdc(breakdown.penaltyUsdc) }),
+          toastOptions
+        )
+      } else {
+        addToast('success', t('bond.detail.withdrawnSuccess'), toastOptions)
+      }
+      setIsWithdrawOpen(false)
+      navigate('/bond')
+    } finally {
+      setIsWithdrawing(false)
+      setLiveAnnouncement('')
     }
-    navigate('/bond')
   }
 
   return (
@@ -417,6 +447,7 @@ export default function BondDetail() {
           onConfirm={confirmWithdraw}
           onCancel={() => setIsWithdrawOpen(false)}
           returnFocusRef={withdrawTriggerRef}
+          isSubmitting={isWithdrawing}
         />
       )}
 

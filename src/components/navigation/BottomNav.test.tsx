@@ -1,9 +1,36 @@
-import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import i18n from '../../i18n'
+import i18n, { loadLocale } from '../../i18n/config'
 import { PRELOADS_BY_PATH } from '../../config/routes'
 import BottomNav from './BottomNav'
+
+const mockIsConnected = { current: false }
+vi.mock('../../context/WalletContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../context/WalletContext')>()
+  return {
+    ...actual,
+    useWallet: () => ({
+      address: mockIsConnected.current ? 'GABC1234567890' : '',
+      isConnected: mockIsConnected.current,
+      connected: mockIsConnected.current,
+      isConnecting: false,
+      isRestoring: false,
+      error: null,
+      network: null,
+      adapterId: undefined,
+      availableAdapters: undefined,
+      lastReauthTime: null,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      selectAdapter: undefined,
+      signTransaction: undefined,
+      reauth: vi.fn(),
+      requestReauth: vi.fn(),
+      isReauthRequired: () => false,
+    }),
+  }
+})
 
 beforeAll(() => {
   // JSDOM does not implement matchMedia; stub it so useMediaQuery-style hooks don't throw.
@@ -31,6 +58,10 @@ function renderBottomNav(initialPath = '/dashboard') {
 }
 
 describe('BottomNav', () => {
+  beforeEach(() => {
+    mockIsConnected.current = false
+  })
+
   // --- structure ---
 
   it('renders a nav element with aria-label "Bottom navigation"', () => {
@@ -139,6 +170,8 @@ describe('BottomNav', () => {
   })
 
   it('uses translated visible labels as accessible names and translates the nav landmark', async () => {
+    mockIsConnected.current = true
+    await loadLocale('es')
     await i18n.changeLanguage('es')
     renderBottomNav('/dashboard')
 
@@ -147,6 +180,40 @@ describe('BottomNav', () => {
     expect(dashboardLink).toBeInTheDocument()
     expect(dashboardLink).not.toHaveAttribute('aria-label')
     expect(screen.getByRole('link', { name: 'Bono' })).toBeInTheDocument()
+  })
+
+  it('shows lock icon, sr-only suffix, and title on private tabs only when disconnected', () => {
+    mockIsConnected.current = false
+    renderBottomNav('/dashboard')
+
+    const privatePaths = ['/dashboard', '/bond', '/attestations', '/transactions']
+    for (const link of screen.getAllByRole('link')) {
+      const href = link.getAttribute('href') ?? ''
+      const lockIcon = link.querySelector('svg.bottomNav-lockIcon')
+      const srSuffix = link.querySelector('.sr-only')
+
+      if (privatePaths.includes(href)) {
+        expect(lockIcon).toBeInTheDocument()
+        expect(lockIcon).toHaveAttribute('aria-hidden', 'true')
+        expect(srSuffix).toHaveTextContent('(requires wallet)')
+        expect(link.getAttribute('title')).toMatch(/\(requires wallet\)$/)
+      } else {
+        expect(lockIcon).not.toBeInTheDocument()
+        expect(srSuffix).not.toBeInTheDocument()
+        expect(link).not.toHaveAttribute('title')
+      }
+    }
+  })
+
+  it('shows no lock icon, sr-only suffix, or title on any tab when connected', () => {
+    mockIsConnected.current = true
+    renderBottomNav('/dashboard')
+
+    for (const link of screen.getAllByRole('link')) {
+      expect(link.querySelector('svg.bottomNav-lockIcon')).not.toBeInTheDocument()
+      expect(link.querySelector('.sr-only')).not.toBeInTheDocument()
+      expect(link).not.toHaveAttribute('title')
+    }
   })
 
   it('preloads route chunks on touch and hover', () => {

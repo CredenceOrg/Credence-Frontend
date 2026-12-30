@@ -1,9 +1,37 @@
 import { describe, it, expect, beforeEach, beforeAll, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import Layout from './Layout'
+import RequireWallet from './RequireWallet'
 import { SettingsProvider } from '../context/SettingsContext'
 import { KEYBOARD_SHORTCUTS } from '../data/keyboardShortcuts'
+
+const mockIsConnected = { current: false }
+vi.mock('../context/WalletContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../context/WalletContext')>()
+  return {
+    ...actual,
+    useWallet: () => ({
+      address: mockIsConnected.current ? 'GABC1234567890' : '',
+      isConnected: mockIsConnected.current,
+      connected: mockIsConnected.current,
+      isConnecting: false,
+      isRestoring: false,
+      error: null,
+      network: null,
+      adapterId: undefined,
+      availableAdapters: undefined,
+      lastReauthTime: null,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      selectAdapter: undefined,
+      signTransaction: undefined,
+      reauth: vi.fn(),
+      requestReauth: vi.fn(),
+      isReauthRequired: () => false,
+    }),
+  }
+})
 
 const mockMarkAllRead = vi.fn()
 const mockRefetch = vi.fn()
@@ -59,6 +87,7 @@ function renderLayout(initialPath = '/') {
 describe('Layout Integration', () => {
   beforeEach(() => {
     document.body.style.overflow = ''
+    mockIsConnected.current = false
   })
 
   it('renders skip link and main branding', () => {
@@ -210,6 +239,75 @@ describe('Layout Integration', () => {
     const bottomNav = screen.getByRole('navigation', { name: /bottom navigation/i })
     const tabs = Array.from(bottomNav.querySelectorAll('a'))
     expect(tabs).toHaveLength(5)
+  })
+
+  it('shows lock icon, sr-only suffix, and title on private desktop nav links when disconnected', () => {
+    mockIsConnected.current = false
+    renderLayout()
+
+    const desktopNav = screen.getByRole('navigation', { name: /main navigation/i })
+    const links = Array.from(desktopNav.querySelectorAll('a'))
+    const privatePaths = ['/dashboard', '/bond', '/attestations', '/transactions', '/settings']
+
+    for (const link of links) {
+      const href = link.getAttribute('href') ?? ''
+      const isPrivate = privatePaths.includes(href)
+      const lockIcon = link.querySelector('svg.appNav-lockIcon')
+      const srSuffix = link.querySelector('.sr-only')
+
+      if (isPrivate) {
+        expect(lockIcon).toBeInTheDocument()
+        expect(lockIcon).toHaveAttribute('aria-hidden', 'true')
+        expect(srSuffix).toHaveTextContent('(requires wallet)')
+        expect(link.getAttribute('title')).toMatch(/\(requires wallet\)$/)
+      } else {
+        expect(lockIcon).not.toBeInTheDocument()
+        expect(srSuffix).not.toBeInTheDocument()
+        expect(link).not.toHaveAttribute('title')
+      }
+    }
+  })
+
+  it('shows no lock icon, sr-only suffix, or title on desktop nav links when connected', () => {
+    mockIsConnected.current = true
+    renderLayout()
+
+    const desktopNav = screen.getByRole('navigation', { name: /main navigation/i })
+    const links = Array.from(desktopNav.querySelectorAll('a'))
+
+    for (const link of links) {
+      expect(link.querySelector('svg.appNav-lockIcon')).not.toBeInTheDocument()
+      expect(link.querySelector('.sr-only')).not.toBeInTheDocument()
+      expect(link).not.toHaveAttribute('title')
+    }
+  })
+
+  it('keeps private desktop nav links clickable and redirects to /signin with next when disconnected', () => {
+    mockIsConnected.current = false
+    function SignInEcho() {
+      const loc = useLocation()
+      return <div>Sign In Page {loc.search}</div>
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<div>Home Page Content</div>} />
+            <Route path="signin" element={<SignInEcho />} />
+            <Route element={<RequireWallet />}>
+              <Route path="transactions" element={<div>Transactions Page</div>} />
+            </Route>
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+
+    const desktopNav = screen.getByRole('navigation', { name: /main navigation/i })
+    const txLink = desktopNav.querySelector('a[href="/transactions"]') as HTMLAnchorElement
+    expect(txLink).toBeInTheDocument()
+
+    fireEvent.click(txLink)
+    expect(screen.getByText('Sign In Page ?next=%2Ftransactions')).toBeInTheDocument()
   })
 })
 

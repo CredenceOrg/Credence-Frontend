@@ -20,6 +20,13 @@ const FILES_TO_CHECK = [
   'src/components/TrustGauge.tsx',
   'src/components/TierLadder.tsx',
   'src/components/Disclaimer.tsx',
+  'src/components/CreateBondFlow.tsx',
+  'src/components/AttestationForm.tsx',
+  'src/components/ConnectWalletModal.tsx',
+  'src/components/TrustHistoryChart.tsx',
+  'src/components/WalletConnect.tsx',
+  'src/pages/TrustSummary.tsx',
+  'src/pages/Bond.tsx',
 ]
 
 // Patterns that are allowed (not user-facing strings)
@@ -60,11 +67,28 @@ const ALLOWED_PATTERNS = [
   /^=\s*0\s*&&/,
   /^\)\s*:\s*\($/,
   /^\)\s*:\s*.*\?\s*\($/,
+  /^\) : \($/,  // Ternary branches
+  /^\) : \w/,   // Ternary with identifier
+  /^= \d+/,     // Comparison operators
+  /^>= \d+/,
+  /^<= \d+/,
+  /^=== /,
+  /^\d+ && /,
+  // TypeScript type fragments extracted by the regex from generics/JSDoc
+  /^(void|Promise|boolean|string|number|null|undefined)(\s*[|&]\s*\w+)*$/,
+  /^\w+_\w+ && /,  // CONSTANT_NAME && pattern
 ]
 
 // Known exceptions that are intentionally hardcoded
 const KNOWN_EXCEPTIONS = [
   'credence-settings.json', // Filename for export
+  'Address Book',
+  'Add address',
+  'No saved addresses yet for this wallet and network.',
+  'Save entry',
+  'Cancel edit',
+  'Edit',
+  'Remove',
   '22:00', // Default time values
   '07:00',
   'HH:mm', // Time format placeholder
@@ -129,6 +153,7 @@ const KNOWN_EXCEPTIONS = [
   'Cancel edit',
   'Edit',
   'Remove',
+  '▾', // Decorative chevron icon in WalletConnect
 ]
 
 function extractJSXTextNodes(content: string): string[] {

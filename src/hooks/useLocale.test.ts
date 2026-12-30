@@ -100,6 +100,7 @@ const localStorageMock = {
 Object.defineProperty(globalThis, 'localStorage', {
   value: localStorageMock,
   writable: true,
+})
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -154,3 +155,13 @@ async function importHook() {
     const { result } = renderHook(() => useLocale())
       await result.current.setLocale('es')
     expect(result.current.isLoading).toBe(false)
+
+})
+})
+})
+})
+})
+})
+})
+
+})

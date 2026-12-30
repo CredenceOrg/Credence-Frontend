@@ -33,18 +33,61 @@ project and is not part of `npm run typecheck`.
 ### Playwright end-to-end tests
 
 The Playwright configuration starts the app with `E2E_MOCK_WALLET=true`. E2E
-specs connect through the mock Freighter API, and intercept Stellar Horizon and
-application API requests with `page.route`, so they do not require a real wallet
-extension or a backend service.
+specs connect through the mock Freighter API and intercept application API
+(`API_BASE_URL` in `src/api/client.ts`) and Stellar Horizon requests through the
+shared typed fixture in `tests/fixtures/api.ts`, so they do not require a real
+wallet extension or a backend service.
 
 ```bash
 npx playwright install chromium   # one-time browser setup
 npx playwright test tests/create-bond.spec.ts tests/withdraw-bond.spec.ts
 ```
 
+#### Typed API fixture & scenario builders
+
+Import `test`, `expect`, and builders from `./fixtures/api` instead of building
+inline `page.route` JSON in specs:
+
+```ts
+import { buildBond, buildTrustScore, expect, test } from './fixtures/api'
+
+test('renders dashboard', async ({ page, api }) => {
+  api.mockHorizonBalance('5000.0000000')
+  api.use({
+    bonds: [buildBond({ id: 'bond-1', amount: '1000.00' })],
+    trustScore: buildTrustScore({ score: 840, tier: 'gold' }),
+  })
+  api.fail('/activity/**', 500, { once: true })
+  api.delay('/bonds', 150)
+
+  await page.goto('/dashboard')
+})
+```
+
+- `tests/fixtures/builders.ts` exports builders typed against the OpenAPI
+  interfaces in `src/api/types.ts` (`Bond`, `BondList`, `TrustScore`,
+  `TrustScoreHistory`, `Transaction`, `TransactionList`, `ActivityItem`,
+  `ActivityList`, `Attestation`, `AttestationList`, and Horizon payloads). Any
+  breaking schema change fails `npm run typecheck:tests` and `npm run typecheck`.
+- `api.use({ bonds, trustScore, history, transactions, activity, attestations })`
+  configures typed responses (lists, objects, or per-request factory functions
+  receiving `{ cursor, limit, url }`).
+- `api.fail(path, status, { method?, body?, once? })` overrides a route with an
+  error status; use `once: true` to test error recovery and retry flows.
+- `api.delay(path, ms, { method?, once? })` delays matching responses for loading
+  and race-condition assertions.
+- `api.mockHorizonBalance(balance)` and `api.mockHorizonTransaction(hash, tx, ops)`
+  replace ad-hoc Horizon route mocks.
+- `tests/helpers/wallet.ts` keeps UI wallet connection helpers
+  (`connectMockWallet`).
+
 `tests/create-bond.spec.ts` covers amount validation, the four-step bond wizard,
 and back navigation with amount preservation. `tests/withdraw-bond.spec.ts`
 covers early-withdrawal penalty details, confirmation, and cancellation.
+`tests/dashboard.spec.ts` covers the trust gauge, bonds summary, activity
+timeline, widget pinning/unpinning, empty states, and error + retry.
+`tests/bond-detail.spec.ts` covers loading a bond by ID, 404 handling, server
+error retry, and the withdraw dialog breakdown.
 
 #### Wallet session lifecycle tests
 

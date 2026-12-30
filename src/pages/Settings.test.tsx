@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import Settings from './Settings'
 
 // ── Mocks ───────────────────────────────────────────────────────────
@@ -17,6 +18,8 @@ vi.mock('../context/SettingsContext', () => ({
     quietHoursEnabled: false,
     quietHoursStart: '22:00',
     quietHoursEnd: '07:00',
+    unlockRemindersEnabled: false,
+    locale: 'en',
   },
   useSettings: () => mockUseSettings(),
 }))
@@ -70,6 +73,7 @@ const BASE_SETTINGS = {
   quietHoursStart: '22:00',
   quietHoursEnd: '07:00',
   unlockRemindersEnabled: false,
+  locale: 'en',
 }
 
 /** Build a complete useSettings return value with the given overrides. */
@@ -85,10 +89,16 @@ function settingsFixture(overrides: Partial<ReturnType<typeof mockUseSettings>> 
     setQuietHoursStart: vi.fn(),
     setQuietHoursEnd: vi.fn(),
     setUnlockRemindersEnabled: vi.fn(),
+    setLocale: vi.fn(),
+    isLocaleLoading: false,
     saveSettings: vi.fn(),
+    applyThemeMode: vi.fn(),
     resetToDefaults: vi.fn(),
     cancelSettings: vi.fn(),
+    flushPendingOfflineSaves: vi.fn(),
     hasUnsavedChanges: false,
+    hasPendingOfflineSave: false,
+    pendingOfflineSaveCount: 0,
     ...overrides,
   }
 }
@@ -105,6 +115,27 @@ afterEach(() => {
 })
 
 // ── Helpers ─────────────────────────────────────────────────────────
+function renderSettings() {
+  let forceRerender = () => {}
+  function SettingsHost() {
+    const [, setTick] = useState(0)
+    forceRerender = () => setTick((n) => n + 1)
+    return <Settings />
+  }
+  const router = createMemoryRouter([{ path: '/settings', element: <SettingsHost /> }], {
+    initialEntries: ['/settings'],
+  })
+  const view = render(<RouterProvider router={router} />)
+  return {
+    ...view,
+    rerender: () => {
+      act(() => {
+        forceRerender()
+      })
+    },
+  }
+}
+
 async function selectTheme(mode: 'Light' | 'Dark' | 'System') {
   const user = userEvent.setup()
   await user.click(screen.getByRole('radio', { name: mode }))
@@ -125,52 +156,47 @@ function setContext(overrides: Partial<ReturnType<typeof mockUseSettings>> = {})
 // ── Tests ───────────────────────────────────────────────────────────
 describe('Settings — unsaved-changes guard', () => {
   describe('prompt-on-navigate (Cancel button)', () => {
-    it('does NOT show window.confirm when there are no unsaved changes', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm')
-
-      render(<Settings />)
+    it('does NOT show the discard dialog when there are no unsaved changes', async () => {
+      renderSettings()
       await clickCancel()
 
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
+      expect(addToastMock).toHaveBeenCalledWith('info', 'Settings reverted to last saved state')
     })
 
-    it('shows window.confirm when there are unsaved changes', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
-
-      render(<Settings />)
+    it('shows the discard dialog when there are unsaved changes', async () => {
+      renderSettings()
       await selectTheme('Dark')
       await clickCancel()
 
-      expect(confirmSpy).toHaveBeenCalledTimes(1)
-      expect(confirmSpy).toHaveBeenCalledWith(
-        'You have unsaved changes. Are you sure you want to discard them?'
-      )
+      expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument()
     })
 
-    it('discards changes and resets draft when confirm returns true', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
-
-      render(<Settings />)
+    it('discards changes and resets draft when Discard changes is confirmed', async () => {
+      const user = userEvent.setup()
+      renderSettings()
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
 
       await selectTheme('Dark')
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 
       await clickCancel()
+      await user.click(screen.getByRole('button', { name: 'Discard changes' }))
 
       expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument()
       expect(addToastMock).toHaveBeenCalledWith('info', 'Settings reverted to last saved state')
     })
 
-    it('keeps changes when confirm returns false (user cancels the navigation)', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(false)
-
-      render(<Settings />)
+    it('keeps changes when Keep editing is clicked in the discard dialog', async () => {
+      const user = userEvent.setup()
+      renderSettings()
       await selectTheme('Dark')
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
 
       await clickCancel()
+      await user.click(screen.getByRole('button', { name: 'Keep editing' }))
 
+      expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
       expect(addToastMock).not.toHaveBeenCalled()
     })
@@ -180,7 +206,7 @@ describe('Settings — unsaved-changes guard', () => {
     it('registers a beforeunload handler when there are unsaved changes', async () => {
       const addListenerSpy = vi.spyOn(window, 'addEventListener')
 
-      render(<Settings />)
+      renderSettings()
       expect(addListenerSpy.mock.calls.filter(([event]) => event === 'beforeunload')).toHaveLength(
         0
       )
@@ -198,7 +224,7 @@ describe('Settings — unsaved-changes guard', () => {
     it('does NOT register a beforeunload handler when there are no unsaved changes', () => {
       const addListenerSpy = vi.spyOn(window, 'addEventListener')
 
-      render(<Settings />)
+      renderSettings()
 
       const beforeunloadCalls = addListenerSpy.mock.calls.filter(
         ([event]) => event === 'beforeunload'
@@ -209,8 +235,9 @@ describe('Settings — unsaved-changes guard', () => {
     it('removes the beforeunload handler when changes are discarded via Cancel', async () => {
       const addListenerSpy = vi.spyOn(window, 'addEventListener')
       const removeListenerSpy = vi.spyOn(window, 'removeEventListener')
+      const user = userEvent.setup()
 
-      render(<Settings />)
+      renderSettings()
 
       await selectTheme('Dark')
 
@@ -220,8 +247,8 @@ describe('Settings — unsaved-changes guard', () => {
       expect(registeredHandlers).toHaveLength(1)
       const handler = registeredHandlers[0][1]
 
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       await clickCancel()
+      await user.click(screen.getByRole('button', { name: 'Discard changes' }))
 
       const removedCalls = removeListenerSpy.mock.calls.filter(
         ([event]) => event === 'beforeunload'
@@ -234,7 +261,7 @@ describe('Settings — unsaved-changes guard', () => {
       const addListenerSpy = vi.spyOn(window, 'addEventListener')
       const removeListenerSpy = vi.spyOn(window, 'removeEventListener')
 
-      const { rerender } = render(<Settings />)
+      const { rerender } = renderSettings()
       await selectTheme('Dark')
 
       const registeredHandlers = addListenerSpy.mock.calls.filter(
@@ -246,7 +273,7 @@ describe('Settings — unsaved-changes guard', () => {
       // Simulate the context values catching up after saveSettings propagates
       // through React state — context now matches the draft.
       setContext({ themeMode: 'dark' })
-      rerender(<Settings />)
+      rerender()
 
       const removedCalls = removeListenerSpy.mock.calls.filter(
         ([event]) => event === 'beforeunload'
@@ -259,7 +286,7 @@ describe('Settings — unsaved-changes guard', () => {
       const addListenerSpy = vi.spyOn(window, 'addEventListener')
       const removeListenerSpy = vi.spyOn(window, 'removeEventListener')
 
-      const { rerender } = render(<Settings />)
+      const { rerender } = renderSettings()
 
       // Cycle 1: dirty → register.
       await selectTheme('Dark')
@@ -267,20 +294,20 @@ describe('Settings — unsaved-changes guard', () => {
 
       // Cycle 1: save → clean → deregister.
       setContext({ themeMode: 'dark' })
-      rerender(<Settings />)
+      rerender()
       expect(removeListenerSpy.mock.calls.filter(([e]) => e === 'beforeunload')).toHaveLength(1)
 
       // Cycle 2: dirty again → re-register.
       // Move context to a third value so isDirty re-computes as true when
       // the user changes the draft below.
       setContext({ themeMode: 'system' })
-      rerender(<Settings />)
+      rerender()
       await selectTheme('Light')
       expect(addListenerSpy.mock.calls.filter(([e]) => e === 'beforeunload')).toHaveLength(2)
     })
 
     it('Save button is disabled when there are no unsaved changes', () => {
-      render(<Settings />)
+      renderSettings()
 
       const saveButton = screen.getByRole('button', { name: 'Saved' })
       expect(saveButton).toBeDisabled()
@@ -290,7 +317,7 @@ describe('Settings — unsaved-changes guard', () => {
     it('calls preventDefault when beforeunload fires while dirty', async () => {
       const addListenerSpy = vi.spyOn(window, 'addEventListener')
 
-      render(<Settings />)
+      renderSettings()
       await selectTheme('Dark')
       await act(async () => {})
 
@@ -317,7 +344,7 @@ describe('Settings — Address Book', () => {
 
   it('adds, edits, and removes an address book entry', async () => {
     const user = userEvent.setup()
-    render(<Settings />)
+    renderSettings()
 
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Alice' } })
     fireEvent.change(screen.getByLabelText('Stellar address'), { target: { value: VALID_KEY } })
@@ -340,7 +367,7 @@ describe('Settings — Address Book', () => {
 
   it('rejects invalid and duplicate addresses with clear messages', async () => {
     const user = userEvent.setup()
-    render(<Settings />)
+    renderSettings()
 
     // Invalid address
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Bad' } })
@@ -360,6 +387,9 @@ describe('Settings — Address Book', () => {
     fireEvent.change(screen.getByLabelText('Stellar address'), { target: { value: VALID_KEY } })
     await user.click(screen.getByRole('button', { name: 'Add address' }))
     expect(screen.getByRole('alert')).toHaveTextContent(/already in your address book/i)
+  })
+})
+
 describe('Settings — network switch confirmation', () => {
   const TEST_ADDRESS = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF'
 
@@ -383,7 +413,7 @@ describe('Settings — network switch confirmation', () => {
     mockReadPendingTransactions.mockReturnValue([])
 
     const user = userEvent.setup()
-    render(<Settings />)
+    renderSettings()
 
     const networkSelect = screen.getByLabelText('Stellar Network') as HTMLSelectElement
     expect(networkSelect.value).toBe('public')
@@ -397,7 +427,7 @@ describe('Settings — network switch confirmation', () => {
 
   it('skips ConfirmDialog when wallet is disconnected', async () => {
     const user = userEvent.setup()
-    render(<Settings />)
+    renderSettings()
 
     const networkSelect = screen.getByLabelText('Stellar Network') as HTMLSelectElement
     await user.selectOptions(networkSelect, 'test')
@@ -415,55 +445,9 @@ describe('Settings — network switch confirmation', () => {
       network: 'public',
     })
     mockReadPendingTransactions.mockReturnValue([makePendingTx({ status: 'failed' })])
-describe('Settings — unlock reminders', () => {
-  const originalNotificationDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'Notification')
-
-  const stubNotification = (
-    permission: NotificationPermission,
-    requestPermission?: () => Promise<NotificationPermission>
-  ) => {
-    Object.defineProperty(globalThis, 'Notification', {
-      configurable: true,
-      writable: true,
-      value: { permission, requestPermission: requestPermission ?? vi.fn() },
-    })
-  }
-
-  afterEach(() => {
-    if (originalNotificationDescriptor) {
-      Object.defineProperty(globalThis, 'Notification', originalNotificationDescriptor)
-    } else {
-      // jsdom does not implement Notification; remove the stub we installed.
-      delete (globalThis as { Notification?: unknown }).Notification
-    }
-  })
-
-  it('renders the toggle and, when enabled, the permission status', async () => {
-    stubNotification('granted')
-    mockUseSettings.mockReturnValue(settingsFixture({ unlockRemindersEnabled: true }))
-
-    render(<Settings />)
-
-    expect(screen.getByRole('switch', { name: 'Enable unlock reminders' })).toBeChecked()
-    expect(screen.getByText('Browser notifications are allowed for this site.')).toBeInTheDocument()
-  })
-
-  it('explains how to unblock reminders when permission was denied', async () => {
-    stubNotification('denied')
-    mockUseSettings.mockReturnValue(settingsFixture({ unlockRemindersEnabled: true }))
-
-    render(<Settings />)
-
-    expect(screen.getByText(/notifications are blocked/i)).toBeInTheDocument()
-  })
-
-  it('offers a permission request button while permission is undecided', async () => {
-    const requestPermission = vi.fn().mockResolvedValue('granted')
-    stubNotification('default', requestPermission)
-    mockUseSettings.mockReturnValue(settingsFixture({ unlockRemindersEnabled: true }))
 
     const user = userEvent.setup()
-    render(<Settings />)
+    renderSettings()
 
     const networkSelect = screen.getByLabelText('Stellar Network') as HTMLSelectElement
     await user.selectOptions(networkSelect, 'test')
@@ -482,7 +466,7 @@ describe('Settings — unlock reminders', () => {
     mockReadPendingTransactions.mockReturnValue([makePendingTx()])
 
     const user = userEvent.setup()
-    render(<Settings />)
+    renderSettings()
 
     const networkSelect = screen.getByLabelText('Stellar Network') as HTMLSelectElement
     await user.selectOptions(networkSelect, 'test')
@@ -512,6 +496,77 @@ describe('Settings — unlock reminders', () => {
       makePendingTx({ id: 'tx-1', hash: 'hash-1' }),
       makePendingTx({ id: 'tx-2', hash: 'hash-2' }),
     ])
+
+    const user = userEvent.setup()
+    renderSettings()
+
+    const networkSelect = screen.getByLabelText('Stellar Network') as HTMLSelectElement
+    await user.selectOptions(networkSelect, 'test')
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent(/2 pending transactions/i)
+
+    const confirmInput = screen.getByPlaceholderText('CONFIRM')
+    await user.type(confirmInput, 'CONFIRM')
+
+    const confirmButton = screen.getByRole('button', { name: 'Switch network' })
+    await user.click(confirmButton)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(networkSelect.value).toBe('test')
+  })
+})
+
+describe('Settings — unlock reminders', () => {
+  const originalNotificationDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'Notification')
+
+  const stubNotification = (
+    permission: NotificationPermission,
+    requestPermission?: () => Promise<NotificationPermission>
+  ) => {
+    Object.defineProperty(globalThis, 'Notification', {
+      configurable: true,
+      writable: true,
+      value: { permission, requestPermission: requestPermission ?? vi.fn() },
+    })
+  }
+
+  afterEach(() => {
+    if (originalNotificationDescriptor) {
+      Object.defineProperty(globalThis, 'Notification', originalNotificationDescriptor)
+    } else {
+      // jsdom does not implement Notification; remove the stub we installed.
+      delete (globalThis as { Notification?: unknown }).Notification
+    }
+  })
+
+  it('renders the toggle and, when enabled, the permission status', async () => {
+    stubNotification('granted')
+    mockUseSettings.mockReturnValue(settingsFixture({ unlockRemindersEnabled: true }))
+
+    renderSettings()
+
+    expect(screen.getByRole('switch', { name: 'Enable unlock reminders' })).toBeChecked()
+    expect(screen.getByText('Browser notifications are allowed for this site.')).toBeInTheDocument()
+  })
+
+  it('explains how to unblock reminders when permission was denied', async () => {
+    stubNotification('denied')
+    mockUseSettings.mockReturnValue(settingsFixture({ unlockRemindersEnabled: true }))
+
+    renderSettings()
+
+    expect(screen.getByText(/notifications are blocked/i)).toBeInTheDocument()
+  })
+
+  it('offers a permission request button while permission is undecided', async () => {
+    const requestPermission = vi.fn().mockResolvedValue('granted')
+    stubNotification('default', requestPermission)
+    mockUseSettings.mockReturnValue(settingsFixture({ unlockRemindersEnabled: true }))
+
+    const user = userEvent.setup()
+    renderSettings()
+
     await user.click(screen.getByRole('button', { name: 'Allow browser notifications' }))
 
     expect(requestPermission).toHaveBeenCalledTimes(1)
@@ -524,7 +579,7 @@ describe('Settings — unlock reminders', () => {
     const saveSettings = vi.fn()
     mockUseSettings.mockReturnValue(settingsFixture({ saveSettings }))
 
-    const { container } = render(<Settings />)
+    const { container } = renderSettings()
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
     const file = new File(
@@ -552,13 +607,14 @@ describe('Settings — unlock reminders', () => {
     stubNotification('default', requestPermission)
 
     const user = userEvent.setup()
-    render(<Settings />)
+    renderSettings()
 
-    const networkSelect = screen.getByLabelText('Stellar Network') as HTMLSelectElement
-    await user.selectOptions(networkSelect, 'test')
+    await user.click(screen.getByRole('switch', { name: 'Enable unlock reminders' }))
 
-    const dialog = screen.getByRole('dialog')
-    expect(dialog).toHaveTextContent(/2 pending transactions/i)
+    expect(requestPermission).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('Settings — reset to defaults', () => {
   const CUSTOM_SETTINGS = {
     themeMode: 'dark' as const,
@@ -576,7 +632,7 @@ describe('Settings — reset to defaults', () => {
     const resetToDefaults = vi.fn()
     setContext({ ...CUSTOM_SETTINGS, resetToDefaults })
 
-    render(<Settings />)
+    renderSettings()
 
     await user.click(screen.getByRole('button', { name: 'Reset to defaults' }))
 
@@ -606,7 +662,7 @@ describe('Settings — reset to defaults', () => {
     const resetToDefaults = vi.fn()
     setContext({ ...CUSTOM_SETTINGS, resetToDefaults })
 
-    render(<Settings />)
+    renderSettings()
 
     await user.click(screen.getByRole('button', { name: 'Reset to defaults' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -630,21 +686,13 @@ describe('Settings — reset to defaults', () => {
     })
     setContext({ ...CUSTOM_SETTINGS, resetToDefaults })
 
-    render(<Settings />)
+    renderSettings()
 
     await user.click(screen.getByRole('button', { name: 'Reset to defaults' }))
 
     const confirmInput = screen.getByPlaceholderText('CONFIRM')
     await user.type(confirmInput, 'CONFIRM')
 
-    const confirmButton = screen.getByRole('button', { name: 'Switch network' })
-    await user.click(confirmButton)
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(networkSelect.value).toBe('test')
-    await user.click(screen.getByRole('switch', { name: 'Enable unlock reminders' }))
-
-    expect(requestPermission).toHaveBeenCalledTimes(1)
     const confirmButtons = screen.getAllByRole('button', { name: 'Reset to defaults' })
     const dialogConfirmButton = confirmButtons[confirmButtons.length - 1]
     await user.click(dialogConfirmButton)

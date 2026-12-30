@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { PrefetchNavLink } from '../PrefetchNavLink'
 import { PRIMARY_NAV_LINKS } from '../../config/navLinks'
 import { PRELOADS_BY_PATH } from '../../config/routes'
+import { useWallet } from '../../context/WalletContext'
+import LockIcon from '../icons/LockIcon'
+import { isWalletRequired } from './navLinkState'
 import './BottomNav.css'
 
 /**
@@ -14,14 +17,35 @@ import './BottomNav.css'
  */
 export default function BottomNav() {
   const { t } = useTranslation()
+  const { isConnected } = useWallet()
 
   return (
     <nav className="bottomNav" aria-label={t('nav.bottomNavigation')}>
       <ul className="bottomNav-list">
         {PRIMARY_NAV_LINKS.map(({ to, labelKey }) => {
           const preload = PRELOADS_BY_PATH[to]
+          const label = t(labelKey)
+          const showLock = !isConnected && isWalletRequired(to)
+          const requiresWalletText = t('nav.requiresWallet')
+          const title = showLock ? `${label} ${requiresWalletText}` : undefined
           const tabClassName = ({ isActive }: { isActive: boolean }) =>
             isActive ? 'bottomNav-tab bottomNav-tab--active' : 'bottomNav-tab'
+          const content = (
+            <span className="bottomNav-label">
+              {label}
+              {showLock && (
+                <>
+                  <LockIcon
+                    width={10}
+                    height={10}
+                    className="bottomNav-lockIcon"
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only"> {requiresWalletText}</span>
+                </>
+              )}
+            </span>
+          )
 
           return (
             <li key={to} className="bottomNav-item">
@@ -30,13 +54,14 @@ export default function BottomNav() {
                   to={to}
                   end={to === '/'}
                   preload={preload}
+                  title={title}
                   className={tabClassName}
                 >
-                  <span className="bottomNav-label">{t(labelKey)}</span>
+                  {content}
                 </PrefetchNavLink>
               ) : (
-                <NavLink to={to} end={to === '/'} className={tabClassName}>
-                  <span className="bottomNav-label">{t(labelKey)}</span>
+                <NavLink to={to} end={to === '/'} title={title} className={tabClassName}>
+                  {content}
                 </NavLink>
               )}
             </li>

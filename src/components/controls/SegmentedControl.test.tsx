@@ -234,3 +234,8 @@ const THEME_OPTIONS: SegmentedControlOption<ThemeMode>[] = [
       expect(radio).toBeDisabled()
       await user.click(radio)
     }
+  })
+})
+})
+})
+})

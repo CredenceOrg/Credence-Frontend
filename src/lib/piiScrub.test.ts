@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { scrubPII, scrubTelemetryPII, PIIScrubError } from './piiScrub'
+import { scrubPII, scrubTelemetryPII, scrubDiagnosticText, PIIScrubError } from './piiScrub'
 
 // ---------------------------------------------------------------------------
 // Happy path — non-PII data is returned unchanged (structurally equal)
@@ -210,5 +210,58 @@ describe('scrubTelemetryPII', () => {
     expect(result.retries).toBe(2)
     expect(result.ok).toBe(false)
     expect(result.at).toBe(date)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Diagnostic text scrubbing — free-form crash/diagnostic strings. Emails,
+// every Stellar StrKey kind (including secret seeds) and hex addresses are
+// replaced, while the surrounding message stays readable.
+// ---------------------------------------------------------------------------
+
+describe('scrubDiagnosticText', () => {
+  const ACCOUNT = `G${'A'.repeat(55)}`
+  const SECRET_SEED = `S${'B'.repeat(55)}`
+  const MUXED_ACCOUNT = `M${'C'.repeat(68)}`
+  const HEX_ADDRESS = `0x${'a1b2c3d4'.repeat(5)}`
+
+  it('redacts an email address inside a sentence', () => {
+    const result = scrubDiagnosticText('Request failed for alice@example.com while loading bonds')
+    expect(result).not.toContain('alice@example.com')
+    expect(result).toBe('Request failed for [REDACTED] while loading bonds')
+  })
+
+  it('redacts a G... account address inside a sentence', () => {
+    const result = scrubDiagnosticText(`Transfer to ${ACCOUNT} failed`)
+    expect(result).not.toContain(ACCOUNT)
+    expect(result).toBe('Transfer to [REDACTED] failed')
+  })
+
+  it('redacts an S... secret seed inside a sentence', () => {
+    const result = scrubDiagnosticText(`Signer rejected seed ${SECRET_SEED} during submit`)
+    expect(result).not.toContain(SECRET_SEED)
+    expect(result).toBe('Signer rejected seed [REDACTED] during submit')
+  })
+
+  it('redacts muxed M... StrKeys', () => {
+    const result = scrubDiagnosticText(`Muxed source ${MUXED_ACCOUNT} not allowed`)
+    expect(result).not.toContain(MUXED_ACCOUNT)
+    expect(result).toBe('Muxed source [REDACTED] not allowed')
+  })
+
+  it('redacts a 0x-prefixed hex address inside a sentence', () => {
+    const result = scrubDiagnosticText(`Balance lookup for ${HEX_ADDRESS} reverted`)
+    expect(result).not.toContain(HEX_ADDRESS)
+    expect(result).toBe('Balance lookup for [REDACTED] reverted')
+  })
+
+  it('returns text with no PII unchanged', () => {
+    const text = 'RPC timeout after 3 retries on horizon.stellar.org'
+    expect(scrubDiagnosticText(text)).toBe(text)
+  })
+
+  it('does not mutate diagnostics that only mention short base-32 tokens', () => {
+    const text = 'Offer id GABC123 could not be parsed'
+    expect(scrubDiagnosticText(text)).toBe(text)
   })
 })

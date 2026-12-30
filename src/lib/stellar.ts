@@ -57,6 +57,70 @@ async function loadSorobanSdk() {
   return import('@stellar/stellar-sdk')
 }
 
+interface RawSimulationResult {
+  error?: string
+  transactionData?: string
+  minResourceFee?: string
+  results?: Array<{ xdr?: string; auth?: string[] }>
+}
+
+type SorobanSdk = Awaited<ReturnType<typeof loadSorobanSdk>>
+
+type SorobanServer = InstanceType<SorobanSdk['rpc']['Server']> & {
+  _simulateTransaction: (tx: unknown) => Promise<RawSimulationResult>
+}
+
+async function simulateRaw(server: SorobanServer, transaction: unknown): Promise<RawSimulationResult> {
+  return server._simulateTransaction(transaction)
+}
+
+/**
+ * Assemble a simulated Soroban transaction, including transactions with more
+ * than one invokeHostFunction operation (the SDK helper supports only one).
+ */
+function assembleSorobanTransaction(
+  sdk: SorobanSdk,
+  transaction: ReturnType<InstanceType<SorobanSdk['TransactionBuilder']>['build']>,
+  simulation: RawSimulationResult
+) {
+  if (typeof simulation.error === 'string') {
+    throw new Error(`Soroban transaction simulation failed: ${simulation.error}`)
+  }
+  if (!simulation.transactionData) {
+    throw new Error('Soroban transaction simulation did not return resource data.')
+  }
+
+  const classicFee = BigInt(transaction.fee || '0')
+  const minResourceFee = BigInt(simulation.minResourceFee || '0')
+  const builder = sdk.TransactionBuilder.cloneFrom(transaction, {
+    fee: (classicFee + minResourceFee).toString(),
+    sorobanData: new sdk.SorobanDataBuilder(simulation.transactionData).build(),
+    networkPassphrase: transaction.networkPassphrase,
+  })
+
+  const operations = transaction.operations
+  builder.clearOperations()
+  operations.forEach((operation, index) => {
+    if (operation.type !== 'invokeHostFunction') {
+      builder.addOperation(operation as never)
+      return
+    }
+    const existingAuth = operation.auth ?? []
+    const simulatedAuth = (simulation.results?.[index]?.auth ?? []).map((entry) =>
+      sdk.xdr.SorobanAuthorizationEntry.fromXDR(entry, 'base64')
+    )
+    builder.addOperation(
+      sdk.Operation.invokeHostFunction({
+        source: operation.source,
+        func: operation.func,
+        auth: existingAuth.length > 0 ? existingAuth : simulatedAuth,
+      })
+    )
+  })
+
+  return builder.build()
+}
+
 function getRecordField(value: unknown, fieldName: string): unknown {
   if (value instanceof Map) {
     for (const [key, entry] of value.entries()) {
@@ -97,7 +161,7 @@ export async function buildCreateBondTransactionXdr(
   const networkPassphrase = getNetworkPassphrase(network)
   const amount = toContractAmount(amountUsdc)
 
-  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), { allowHttp: false })
+  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), { allowHttp: false }) as SorobanServer
   const latestLedger = await server.getLatestLedger()
   const tokenContractId = new sdk.Asset('USDC', getUsdcIssuer(network)).contractId(networkPassphrase)
 
@@ -127,12 +191,8 @@ export async function buildCreateBondTransactionXdr(
     .setTimeout(TRANSACTION_TIMEOUT_SECONDS)
     .build()
 
-  const simulation = await server.simulateTransaction(transaction)
-  if (sdk.rpc.Api.isSimulationError(simulation)) {
-    throw new Error(`Soroban transaction simulation failed: ${simulation.error}`)
-  }
-
-  return sdk.rpc.assembleTransaction(transaction, simulation).build().toXDR()
+  const simulation = await simulateRaw(server, transaction)
+  return assembleSorobanTransaction(sdk, transaction, simulation).toXDR()
 }
 
 /**
@@ -149,7 +209,7 @@ export async function buildWithdrawBondTransactionXdr(
   const accountInfo = await loadAccount(address, network)
   const contract = new sdk.Contract(getBondContractId(network))
   const account = new sdk.Account(address, accountInfo.sequence)
-  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), { allowHttp: false })
+  const server = new sdk.rpc.Server(getSorobanRpcUrl(network), { allowHttp: false }) as SorobanServer
   const networkPassphrase = getNetworkPassphrase(network)
 
   const readTransaction = new sdk.TransactionBuilder(account, {
@@ -162,15 +222,16 @@ export async function buildWithdrawBondTransactionXdr(
     .setTimeout(TRANSACTION_TIMEOUT_SECONDS)
     .build()
 
-  const readSimulation = await server.simulateTransaction(readTransaction)
-  if (sdk.rpc.Api.isSimulationError(readSimulation)) {
+  const readSimulation = await simulateRaw(server, readTransaction)
+  if (typeof readSimulation.error === 'string') {
     throw new Error(`Unable to load bond state: ${readSimulation.error}`)
   }
 
-  const returnValue = readSimulation.result?.retval
-  if (!returnValue) {
+  const returnValueXdr = readSimulation.results?.[0]?.xdr
+  if (!returnValueXdr) {
     throw new Error('The bond contract did not return the current bond state.')
   }
+  const returnValue = sdk.xdr.ScVal.fromXDR(returnValueXdr, 'base64')
 
   const bondState = sdk.scValToNative(returnValue)
   if (!bondState) {
@@ -200,12 +261,8 @@ export async function buildWithdrawBondTransactionXdr(
     .setTimeout(TRANSACTION_TIMEOUT_SECONDS)
     .build()
 
-  const simulation = await server.simulateTransaction(transaction)
-  if (sdk.rpc.Api.isSimulationError(simulation)) {
-    throw new Error(`Soroban transaction simulation failed: ${simulation.error}`)
-  }
-
-  return sdk.rpc.assembleTransaction(transaction, simulation).build().toXDR()
+  const simulation = await simulateRaw(server, transaction)
+  return assembleSorobanTransaction(sdk, transaction, simulation).toXDR()
 }
 
 /**

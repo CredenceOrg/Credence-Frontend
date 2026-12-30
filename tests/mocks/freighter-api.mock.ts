@@ -17,7 +17,35 @@ export const getNetwork = async () => ({
   networkPassphrase: 'Public Global Stellar Network ; September 2015',
   error: null,
 })
+
+// --- Network / Account switching controls for tests ---
+let mockNetwork: 'PUBLIC' | 'TESTNET' = 'PUBLIC'
+let mockAddress: string = MOCK_WALLET_ADDRESS
+
+export const setMockNetwork = (network: 'PUBLIC' | 'TESTNET') => {
+  mockNetwork = network
+}
+
+export const setMockAddress = (address: string) => {
+  mockAddress = address
+}
+
+export const requestAccess = async () => ({
+  address: mockAddress,
+  error: null,
+})
+
+export const getNetwork = async () => ({
+  network: mockNetwork,
+  networkPassphrase:
+    mockNetwork === 'PUBLIC'
+      ? 'Public Global Stellar Network ; September 2015'
+      : 'Test Global Stellar Network ; March 2015',
+  error: null,
+})
+
 export const signTransaction = async () => ({ signedTxXdr: '', error: null })
+
 export class WatchWalletChanges {
   watch(_cb: unknown) {}
   stop() {}

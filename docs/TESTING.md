@@ -46,6 +46,30 @@ npx playwright test tests/create-bond.spec.ts tests/withdraw-bond.spec.ts
 and back navigation with amount preservation. `tests/withdraw-bond.spec.ts`
 covers early-withdrawal penalty details, confirmation, and cancellation.
 
+#### Wallet session lifecycle tests
+
+New in this release: Playwright specs under `tests/wallet-session.spec.ts` drive
+the mocked Freighter wallet through the full session lifecycle, including:
+
+- **Idle warning and "Stay logged in"**: Uses `page.clock` to fast-forward time;
+  the warning appears at the threshold and clicking "Stay logged in" resets it.
+- **Idle expiry redirect**: Fast-forward past 15 minutes of inactivity redirects to
+  `/signin` with the toast `'Logged out due to inactivity.'`.
+- **Cross-tab teardown**: Two pages in the same browser context share a
+  `BroadcastChannel`/`storage` message bus. Disconnecting in one tab tears down
+  the session in the other with a cross-tab warning toast.
+- **Network change teardown**: Switching the mock wallet's network via
+  `setMockNetwork()` triggers a `network-change` message that tears down the
+  session.
+- **Re-auth prompt**: After the 15-minute re-auth threshold, gated actions (e.g.
+  sign transaction) are blocked until the user confirms the re-auth prompt.
+- **`?next=` return path**: The sign-in page honours `?next=/internal-path` for
+  same-origin routes but rejects external URLs.
+
+```bash
+npx playwright test tests/wallet-session.spec.ts --repeat-each=5
+```
+
 ---
 
 ## Configuration
